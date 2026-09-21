@@ -3,7 +3,10 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
+import { AuthGate } from '@/components/AuthGate';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { ToastProvider } from '@/components/ui/Toast';
+import { AuthProvider } from '@/lib/session';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -43,13 +46,24 @@ export default function RootLayout() {
 
   if (!fontsLoaded && !fontError) return null;
 
+  // Order matters:
+  // - SafeAreaProvider is outermost because toasts position themselves below the status bar.
+  // - ToastProvider sits above AuthProvider because sign-in and sign-out show toasts.
+  // - AuthGate decides whether the app or the sign-in screen is drawn. Nothing inside it
+  //   (including every route) renders until the server has confirmed a valid session.
   return (
     <SafeAreaProvider>
       <ErrorBoundary>
         <QueryClientProvider client={queryClient}>
-          <GestureHandlerRootView>
+          <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>
-              <RootLayoutNav />
+              <ToastProvider>
+                <AuthProvider>
+                  <AuthGate>
+                    <RootLayoutNav />
+                  </AuthGate>
+                </AuthProvider>
+              </ToastProvider>
             </KeyboardProvider>
           </GestureHandlerRootView>
         </QueryClientProvider>
