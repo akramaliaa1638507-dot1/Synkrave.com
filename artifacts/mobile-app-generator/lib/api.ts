@@ -295,6 +295,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
 }
 
+/** A function call, so TypeScript re-reads the flag after awaits instead of trusting an earlier check. */
+function isAborted(signal: AbortSignal | undefined): boolean {
+  return signal?.aborted === true;
+}
+
 async function readToken(): Promise<string | null> {
   if (config.getToken === undefined) {
     return null;
@@ -352,7 +357,7 @@ async function request<T>(options: RequestOptions<T>): Promise<T> {
     }
   }
 
-  if (options.signal?.aborted === true) {
+  if (isAborted(options.signal)) {
     throw new ApiError(0, "aborted", "The request was cancelled.");
   }
 
@@ -389,7 +394,7 @@ async function request<T>(options: RequestOptions<T>): Promise<T> {
     if (timedOut) {
       throw new ApiError(0, "timeout", "The request took too long. Please try again.");
     }
-    if (options.signal?.aborted === true) {
+    if (isAborted(options.signal)) {
       throw new ApiError(0, "aborted", "The request was cancelled.");
     }
     throw new ApiError(0, "network_error", "Can't reach Synkrave. Check your connection and try again.");
