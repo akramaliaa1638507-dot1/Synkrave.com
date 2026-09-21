@@ -1,73 +1,536 @@
-import { createInsertSchema } from "drizzle-zod";
+import { relations, sql } from "drizzle-orm";
 import {
+  bigint,
+  boolean,
+  check,
+  index,
   integer,
   jsonb,
   pgEnum,
   pgTable,
   text,
   timestamp,
+  uniqueIndex,
   uuid,
+  type AnyPgColumn,
 } from "drizzle-orm/pg-core";
-import { relations } from "drizzle-orm";
-import { z } from "zod";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod/v4";
+import { blueprintSchema, type Blueprint } from "./blueprint";
 
+export * from "./blueprint";
+export * from "./normalize";
+export * from "./validation";
+
+/**
+ * Database schema for Synkrave. This file is the only place the schema is defined.
+ *
+ * Locking rules:
+ * - The schema changes only through `drizzle-kit generate` plus a reviewed migration file.
+ *   `drizzle-kit push` is not exposed anywhere.
+ * - Roles, tiers and subscription state are written by trusted backend code only.
+ *   Nothing in this file is meant to be filled from a raw request body.
+ * - Rules Postgres can enforce are enforced by Postgres (CHECK, UNIQUE, FK). Zod runs
+ *   before writes for anything Postgres cannot express.
+ * - `users.tier` is the entitlement the backend reads for gating. `subscriptions`
+ *   records billing state from Lemon Squeezy. The webhook handler updates both in one
+ *   transaction.
+ *
+ * Free tier rule (enforced here, not only in code):
+ * - A user can never have more than one non-failed generation billed to the free tier
+ *   (partial unique index), and a free-tier generation can only use FREE_TEMPLATE_ID
+ *   (CHECK). A failed generation does not use up the quota.
+ * - Backend flow: mark stale `pending` rows as failed, insert a `pending` row (unique
+ *   violation means the quota is gone or a run is in flight), call the model, then set
+ *   the row to `completed` or `failed`.
+ * - Plan limits (lifetime 1 for free, monthly caps for paid) live in backend code, not here.
+ */
+
+/** Template id of the only template free-tier accounts may generate. Matches the frontend catalog id. */
+export const FREE_TEMPLATE_ID = "grocery" as const;
+
+/* -------------------------------------------------------------------------- */
+/* Enums                                                                      */
+/* -------------------------------------------------------------------------- */
+
+export const userRole = pgEnum("user_role", ["user", "admin"]);
+export const membershipTier = pgEnum("membership_tier", ["free", "starter", "growth"]);
 export const projectStatus = pgEnum("project_status", ["active", "archived"]);
 export const generationStatus = pgEnum("generation_status", ["pending", "completed", "failed"]);
+export const billingProvider = pgEnum("billing_provider", ["lemonsqueezy"]);
+export const subscriptionStatus = pgEnum("subscription_status", [
+  "on_trial",
+  "active",
+  "paused",
+  "past_due",
+  "unpaid",
+  "cancelled",
+  "expired",
+]);
+export const billingInterval = pgEnum("billing_interval", ["month", "year"]);
+export const exportChannel = pgEnum("export_channel", ["github", "bitbucket", "download"]);
+export const exportStatus = pgEnum("export_status", ["pending", "completed", "failed"]);
+export const feedbackStatus = pgEnum("feedback_status", ["new", "reviewed", "archived"]);
 
-export const users = pgTable("users", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  email: text("email").notNull().unique(),
-  displayName: text("display_name"),
-  passwordHash: text("password_hash"),
-  freeGenerationUsed: integer("free_generation_used").notNull().default(0),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export const USER_ROLES = userRole.enumValues;
+export const MEMBERSHIP_TIERS = membershipTier.enumValues;
+export const EXPORT_CHANNELS = exportChannel.enumValues;
 
-export const projects = pgTable("projects", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  name: text("name").notNull(),
-  description: text("description"),
-  status: projectStatus("status").notNull().default("active"),
-  latestBlueprint: jsonb("latest_blueprint"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
-});
+export type UserRole = (typeof userRole.enumValues)[number];
+export type MembershipTier = (typeof membershipTier.enumValues)[number];
+export type ProjectStatus = (typeof projectStatus.enumValues)[number];
+export type GenerationStatus = (typeof generationStatus.enumValues)[number];
+export type BillingProvider = (typeof billingProvider.enumValues)[number];
+export type SubscriptionStatus = (typeof subscriptionStatus.enumValues)[number];
+export type BillingInterval = (typeof billingInterval.enumValues)[number];
+export type ExportChannel = (typeof exportChannel.enumValues)[number];
+export type ExportStatus = (typeof exportStatus.enumValues)[number];
+export type FeedbackStatus = (typeof feedbackStatus.enumValues)[number];
 
-export const generationHistory = pgTable("generation_history", {
-  id: uuid("id").defaultRandom().primaryKey(),
-  userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
-  projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
-  prompt: text("prompt").notNull(),
-  blueprint: jsonb("blueprint"),
-  status: generationStatus("status").notNull().default("pending"),
-  errorMessage: text("error_message"),
-  createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
-});
+/* -------------------------------------------------------------------------- */
+/* Shared SQL helpers                                                         */
+/* -------------------------------------------------------------------------- */
+
+const blueprintShapeCheck = (column: AnyPgColumn) =>
+  sql`${column} is null or (
+    jsonb_typeof(${column}) = 'object'
+    and (${column} ->> 'app_name') is not null
+    and (${column} ->> 'schema_version') is not null
+  )`;
+
+/* -------------------------------------------------------------------------- */
+/* Users and sessions                                                         */
+/* -------------------------------------------------------------------------- */
+
+export const users = pgTable(
+  "users",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    email: text("email").notNull().unique(),
+    displayName: text("display_name"),
+    passwordHash: text("password_hash"),
+    googleSub: text("google_sub").unique(),
+    emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
+    role: userRole("role").notNull().default("user"),
+    tier: membershipTier("tier").notNull().default("free"),
+    disabledAt: timestamp("disabled_at", { withTimezone: true }),
+    lastLoginAt: timestamp("last_login_at", { withTimezone: true }),
+    failedLoginAttempts: integer("failed_login_attempts").notNull().default(0),
+    lockedUntil: timestamp("locked_until", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    check("users_email_lowercase", sql`${t.email} = lower(${t.email})`),
+    check("users_email_trimmed", sql`${t.email} = btrim(${t.email})`),
+    check("users_email_length", sql`char_length(${t.email}) between 3 and 320`),
+    check(
+      "users_display_name_length",
+      sql`${t.displayName} is null or char_length(${t.displayName}) between 1 and 100`,
+    ),
+    check(
+      "users_has_credential",
+      sql`${t.passwordHash} is not null or ${t.googleSub} is not null`,
+    ),
+    check("users_failed_login_attempts_non_negative", sql`${t.failedLoginAttempts} >= 0`),
+  ],
+);
+
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    tokenHash: text("token_hash").notNull().unique(),
+    userAgent: text("user_agent"),
+    ipAddress: text("ip_address"),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }).notNull().defaultNow(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("sessions_user_id_idx").on(t.userId),
+    index("sessions_expires_at_idx").on(t.expiresAt),
+    check("sessions_token_hash_sha256_hex", sql`${t.tokenHash} ~ '^[0-9a-f]{64}$'`),
+    check("sessions_expiry_after_creation", sql`${t.expiresAt} > ${t.createdAt}`),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Projects and generation history                                            */
+/* -------------------------------------------------------------------------- */
+
+export const projects = pgTable(
+  "projects",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    description: text("description"),
+    status: projectStatus("status").notNull().default("active"),
+    latestBlueprint: jsonb("latest_blueprint").$type<Blueprint>(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    index("projects_user_id_idx").on(t.userId),
+    check("projects_name_length", sql`char_length(btrim(${t.name})) between 1 and 120`),
+    check(
+      "projects_description_length",
+      sql`${t.description} is null or char_length(${t.description}) <= 2000`,
+    ),
+    check("projects_latest_blueprint_shape", blueprintShapeCheck(t.latestBlueprint)),
+  ],
+);
+
+export const generationHistory = pgTable(
+  "generation_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+    templateId: text("template_id"),
+    tierAtGeneration: membershipTier("tier_at_generation").notNull(),
+    prompt: text("prompt").notNull(),
+    blueprint: jsonb("blueprint").$type<Blueprint>(),
+    status: generationStatus("status").notNull().default("pending"),
+    errorMessage: text("error_message"),
+    model: text("model"),
+    inputTokens: integer("input_tokens"),
+    outputTokens: integer("output_tokens"),
+    costMicroUsd: bigint("cost_micro_usd", { mode: "number" }),
+    /** How many plan runs this generation consumes. 1 for the default model, more for expensive models. */
+    runCost: integer("run_cost").notNull().default(1),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("generation_history_user_created_idx").on(t.userId, t.createdAt),
+    index("generation_history_project_id_idx").on(t.projectId),
+    uniqueIndex("generation_history_one_free_per_user_uidx")
+      .on(t.userId)
+      .where(sql`${t.tierAtGeneration} = 'free' and ${t.status} in ('pending', 'completed')`),
+    check("generation_history_prompt_length", sql`char_length(btrim(${t.prompt})) between 1 and 4000`),
+    check("generation_history_blueprint_shape", blueprintShapeCheck(t.blueprint)),
+    check(
+      "generation_history_completed_has_blueprint",
+      sql`${t.status} <> 'completed' or ${t.blueprint} is not null`,
+    ),
+    check(
+      "generation_history_failed_has_error",
+      sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`,
+    ),
+    check(
+      "generation_history_free_tier_template_only",
+      sql`${t.tierAtGeneration} <> 'free' or ${t.templateId} is not distinct from ${sql.raw(`'${FREE_TEMPLATE_ID}'`)}`,
+    ),
+    check("generation_history_run_cost_range", sql`${t.runCost} between 1 and 20`),
+    check(
+      "generation_history_usage_non_negative",
+      sql`(${t.inputTokens} is null or ${t.inputTokens} >= 0)
+        and (${t.outputTokens} is null or ${t.outputTokens} >= 0)
+        and (${t.costMicroUsd} is null or ${t.costMicroUsd} >= 0)`,
+    ),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Billing: Lemon Squeezy subscriptions and webhook events                    */
+/* -------------------------------------------------------------------------- */
+
+export const subscriptions = pgTable(
+  "subscriptions",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    provider: billingProvider("provider").notNull().default("lemonsqueezy"),
+    providerCustomerId: text("provider_customer_id").notNull(),
+    providerSubscriptionId: text("provider_subscription_id").notNull(),
+    providerVariantId: text("provider_variant_id").notNull(),
+    tier: membershipTier("tier").notNull(),
+    status: subscriptionStatus("status").notNull(),
+    billingInterval: billingInterval("billing_interval").notNull(),
+    cancelled: boolean("cancelled").notNull().default(false),
+    trialEndsAt: timestamp("trial_ends_at", { withTimezone: true }),
+    renewsAt: timestamp("renews_at", { withTimezone: true }),
+    endsAt: timestamp("ends_at", { withTimezone: true }),
+    lastPaymentCurrency: text("last_payment_currency"),
+    lastPaymentAmountMinor: bigint("last_payment_amount_minor", { mode: "number" }),
+    providerUpdatedAt: timestamp("provider_updated_at", { withTimezone: true }).notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true })
+      .notNull()
+      .defaultNow()
+      .$onUpdate(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex("subscriptions_provider_subscription_uidx").on(t.provider, t.providerSubscriptionId),
+    index("subscriptions_user_id_idx").on(t.userId),
+    index("subscriptions_provider_customer_idx").on(t.provider, t.providerCustomerId),
+    check("subscriptions_paid_tier_only", sql`${t.tier} <> 'free'`),
+    check(
+      "subscriptions_last_payment_currency_iso4217",
+      sql`${t.lastPaymentCurrency} is null or ${t.lastPaymentCurrency} ~ '^[A-Z]{3}$'`,
+    ),
+    check(
+      "subscriptions_last_payment_amount_non_negative",
+      sql`${t.lastPaymentAmountMinor} is null or ${t.lastPaymentAmountMinor} >= 0`,
+    ),
+    check(
+      "subscriptions_last_payment_pair",
+      sql`(${t.lastPaymentCurrency} is null) = (${t.lastPaymentAmountMinor} is null)`,
+    ),
+  ],
+);
+
+/**
+ * Raw webhook deliveries, kept for audit and idempotency.
+ * `providerEventId` is a unique delivery key derived by the handler (for example a
+ * SHA-256 of the raw request body), so a replayed delivery is rejected by the unique index.
+ * Payloads can contain customer PII: apply a retention job.
+ */
+export const webhookEvents = pgTable(
+  "webhook_events",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    provider: billingProvider("provider").notNull().default("lemonsqueezy"),
+    providerEventId: text("provider_event_id").notNull(),
+    eventType: text("event_type").notNull(),
+    payload: jsonb("payload").$type<Record<string, unknown>>().notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    processedAt: timestamp("processed_at", { withTimezone: true }),
+    processingError: text("processing_error"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    uniqueIndex("webhook_events_provider_event_uidx").on(t.provider, t.providerEventId),
+    index("webhook_events_unprocessed_idx")
+      .on(t.createdAt)
+      .where(sql`${t.processedAt} is null`),
+    check("webhook_events_attempts_non_negative", sql`${t.attempts} >= 0`),
+    check("webhook_events_payload_is_object", sql`jsonb_typeof(${t.payload}) = 'object'`),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Exports (GitHub, Bitbucket, local download)                                */
+/* -------------------------------------------------------------------------- */
+
+export const exportHistory = pgTable(
+  "export_history",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    projectId: uuid("project_id").references(() => projects.id, { onDelete: "set null" }),
+    generationId: uuid("generation_id").references(() => generationHistory.id, {
+      onDelete: "set null",
+    }),
+    channel: exportChannel("channel").notNull(),
+    status: exportStatus("status").notNull().default("pending"),
+    destination: text("destination"),
+    errorMessage: text("error_message"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    completedAt: timestamp("completed_at", { withTimezone: true }),
+  },
+  (t) => [
+    index("export_history_user_created_idx").on(t.userId, t.createdAt),
+    check(
+      "export_history_remote_has_destination",
+      sql`${t.channel} = 'download' or ${t.destination} is not null`,
+    ),
+    check(
+      "export_history_failed_has_error",
+      sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`,
+    ),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Feedback (written by the in-app support menu, read by the admin dashboard) */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * `user_id` is set to null if the user is removed, so ratings survive as anonymous data.
+ * One submission per user per day is a backend rule, not a database rule.
+ */
+export const feedback = pgTable(
+  "feedback",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id").references(() => users.id, { onDelete: "set null" }),
+    tierAtSubmission: membershipTier("tier_at_submission").notNull(),
+    rating: integer("rating").notNull(),
+    comment: text("comment"),
+    status: feedbackStatus("status").notNull().default("new"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("feedback_user_id_idx").on(t.userId),
+    index("feedback_created_idx").on(t.createdAt),
+    index("feedback_status_created_idx").on(t.status, t.createdAt),
+    check("feedback_rating_range", sql`${t.rating} between 1 and 5`),
+    check(
+      "feedback_comment_length",
+      sql`${t.comment} is null or char_length(btrim(${t.comment})) between 1 and 2000`,
+    ),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
+/* Relations                                                                  */
+/* -------------------------------------------------------------------------- */
 
 export const usersRelations = relations(users, ({ many }) => ({
+  sessions: many(sessions),
   projects: many(projects),
   generationHistory: many(generationHistory),
+  subscriptions: many(subscriptions),
+  exportHistory: many(exportHistory),
+  feedback: many(feedback),
+}));
+
+export const sessionsRelations = relations(sessions, ({ one }) => ({
+  user: one(users, { fields: [sessions.userId], references: [users.id] }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
   user: one(users, { fields: [projects.userId], references: [users.id] }),
   generationHistory: many(generationHistory),
+  exportHistory: many(exportHistory),
 }));
 
-export const generationHistoryRelations = relations(generationHistory, ({ one }) => ({
+export const generationHistoryRelations = relations(generationHistory, ({ one, many }) => ({
   user: one(users, { fields: [generationHistory.userId], references: [users.id] }),
   project: one(projects, { fields: [generationHistory.projectId], references: [projects.id] }),
+  exportHistory: many(exportHistory),
 }));
 
-export const insertUserSchema = createInsertSchema(users).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertProjectSchema = createInsertSchema(projects).omit({ id: true, createdAt: true, updatedAt: true });
-export const insertGenerationHistorySchema = createInsertSchema(generationHistory).omit({ id: true, createdAt: true });
+export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
+  user: one(users, { fields: [subscriptions.userId], references: [users.id] }),
+}));
+
+export const exportHistoryRelations = relations(exportHistory, ({ one }) => ({
+  user: one(users, { fields: [exportHistory.userId], references: [users.id] }),
+  project: one(projects, { fields: [exportHistory.projectId], references: [projects.id] }),
+  generation: one(generationHistory, {
+    fields: [exportHistory.generationId],
+    references: [generationHistory.id],
+  }),
+}));
+
+export const feedbackRelations = relations(feedback, ({ one }) => ({
+  user: one(users, { fields: [feedback.userId], references: [users.id] }),
+}));
+
+/* -------------------------------------------------------------------------- */
+/* Safe projections                                                           */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * Use `db.select(publicUserColumns)` for anything that can reach a client.
+ * It cannot leak password_hash or google_sub.
+ */
+export const publicUserColumns = {
+  id: users.id,
+  email: users.email,
+  displayName: users.displayName,
+  role: users.role,
+  tier: users.tier,
+  emailVerifiedAt: users.emailVerifiedAt,
+  createdAt: users.createdAt,
+} as const;
+
+/* -------------------------------------------------------------------------- */
+/* Insert schemas (trusted backend code only, never a raw request body)       */
+/* -------------------------------------------------------------------------- */
+
+/** Email as accepted anywhere in the backend: trimmed, lowercased, valid, at most 320 characters. */
+export const emailInputSchema = z.string().trim().toLowerCase().pipe(z.email().max(320));
+
+export const insertUserSchema = createInsertSchema(users, {
+  email: emailInputSchema,
+  displayName: z.string().trim().min(1).max(100).nullable().optional(),
+})
+  .omit({
+    id: true,
+    role: true,
+    tier: true,
+    emailVerifiedAt: true,
+    disabledAt: true,
+    lastLoginAt: true,
+    failedLoginAttempts: true,
+    lockedUntil: true,
+    createdAt: true,
+    updatedAt: true,
+  })
+  .refine((value) => value.passwordHash != null || value.googleSub != null, {
+    message: "A user needs a password hash or a Google identity",
+  });
+
+export const insertProjectSchema = createInsertSchema(projects, {
+  name: z.string().trim().min(1).max(120),
+  description: z.string().trim().max(2000).nullable().optional(),
+  latestBlueprint: blueprintSchema.nullable().optional(),
+}).omit({
+  id: true,
+  createdAt: true,
+  updatedAt: true,
+});
+
+export const insertGenerationHistorySchema = createInsertSchema(generationHistory, {
+  prompt: z.string().trim().min(1).max(4000),
+  blueprint: blueprintSchema.nullable().optional(),
+}).omit({
+  id: true,
+  createdAt: true,
+  completedAt: true,
+});
+
+export const insertFeedbackSchema = createInsertSchema(feedback, {
+  rating: z.number().int().min(1).max(5),
+  comment: z.string().trim().min(1).max(2000).nullable().optional(),
+}).omit({
+  id: true,
+  status: true,
+  createdAt: true,
+});
+
+/* -------------------------------------------------------------------------- */
+/* Types                                                                      */
+/* -------------------------------------------------------------------------- */
 
 export type User = typeof users.$inferSelect;
+export type PublicUser = Pick<User, keyof typeof publicUserColumns>;
+export type Session = typeof sessions.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type GenerationHistory = typeof generationHistory.$inferSelect;
+export type Subscription = typeof subscriptions.$inferSelect;
+export type WebhookEvent = typeof webhookEvents.$inferSelect;
+export type ExportHistory = typeof exportHistory.$inferSelect;
+export type Feedback = typeof feedback.$inferSelect;
+
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
 export type InsertGenerationHistory = z.infer<typeof insertGenerationHistorySchema>;
+export type InsertSession = typeof sessions.$inferInsert;
+export type InsertSubscription = typeof subscriptions.$inferInsert;
+export type InsertWebhookEvent = typeof webhookEvents.$inferInsert;
+export type InsertExportHistory = typeof exportHistory.$inferInsert;
+export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
