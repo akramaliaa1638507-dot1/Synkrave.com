@@ -3,23 +3,32 @@
   "version": "0.0.0",
   "private": true,
   "license": "MIT",
-  "packageManager": "pnpm@8",
+  "packageManager": "pnpm@10.19.0",
+  "engines": {
+    "node": "22.x"
+  },
   "scripts": {
     "preinstall": "sh -c 'rm -f package-lock.json yarn.lock; case \"$npm_config_user_agent\" in pnpm/*) ;; *) echo \"Use pnpm instead\" >&2; exit 1 ;; esac'",
     "build": "pnpm -r --if-present run build",
     "typecheck:libs": "tsc --build",
-    "typecheck": "echo 'Skipping typecheck during deployment'"
+    "typecheck": "pnpm run typecheck:libs && pnpm -r --if-present run typecheck",
+    "db:generate": "pnpm --filter @workspace/db run generate",
+    "db:check": "pnpm --filter @workspace/db run check",
+    "db:migrate": "pnpm --filter @workspace/db run migrate",
+    "db:release": "pnpm run db:check && pnpm run db:migrate"
   },
   "dependencies": {
-    "@replit/connectors-sdk": "^0.4.1",
+    "@workspace/db": "workspace:*",
     "cors": "^2.8.5",
+    "drizzle-orm": "catalog:",
     "express": "^4.19.2",
-    "openai": "^4.0.0"
+    "openai": "^4.0.0",
+    "zod": "catalog:"
   },
   "devDependencies": {
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
-    "@types/node": "^20.0.0",
+    "@types/node": "^22.0.0",
     "prettier": "^3.9.6",
     "typescript": "~5.9.3"
   }
