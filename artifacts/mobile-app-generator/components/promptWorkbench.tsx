@@ -13,7 +13,7 @@ import {
   View,
 } from "react-native";
 import { useToast } from "@/components/ui/Toast";
-import { DEFAULT_VOICE_LANGUAGE, VOICE_LANGUAGES } from "@/constants/voiceLanguages";
+import { DEFAULT_VOICE_LANGUAGE, VOICE_LANGUAGES } from "@/constants/voiceLanguage";
 import { useColors } from "@/hooks/useColors";
 import type { Template } from "@/lib/api";
 
