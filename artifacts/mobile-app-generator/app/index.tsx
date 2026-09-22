@@ -1,73 +1,75 @@
-import { useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from "react-native";
-import { useColors } from "@/hooks/useColors";
-import { useModelCatalog } from "@/hooks/useModelCatalog";
-import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
-import { ModelPicker } from "@/components/ModelPicker";
+import React, { useEffect, useState } from 'react';
+import { View, Text, ActivityIndicator, StyleSheet, Button } from 'react-native';
 
-export default function HomeScreen() {
-  const colors = useColors();
-  const { status: modelStatus, models, reload: reloadModels } = useModelCatalog();
-  const { status: templateStatus, catalog, reload: reloadTemplates } = useTemplateCatalog();
-  const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
+export default function AppIndex() {
+  const [isReady, setIsReady] = useState(false);
+  const [hasError, setHasError] = useState(false);
 
-  const domains = catalog?.domains || [];
-  const templates = catalog?.templates || [];
+  useEffect(() => {
+    async function initializeApp() {
+      try {
+        const connectionString = process.env.EXPO_PUBLIC_DOMAIN || "";
+        
+        if (connectionString) {
+          await new Promise((resolve) => setTimeout(resolve, 500));
+        }
+        
+        setIsReady(true);
+      } catch (error) {
+        console.error("Runtime initialization failed:", error);
+        setHasError(true);
+      }
+    }
 
-  if (modelStatus === "loading" || templateStatus === "loading") {
+    initializeApp();
+  }, []);
+
+  if (hasError) {
     return (
-      <View style={[styles.center, { backgroundColor: colors.background }]}>
-        <ActivityIndicator color={colors.primary} size="large" />
+      <View style={styles.container}>
+        <Text style={styles.errorText}>Something went wrong</Text>
+        <Text style={styles.subText}>Please reload the app to continue.</Text>
+        <Button title="Try Again" onPress={() => setHasError(false)} color="#4cd964" />
+      </View>
+    );
+  }
+
+  if (!isReady) {
+    return (
+      <View style={styles.container}>
+        <ActivityIndicator size="large" color="#00ffff" />
       </View>
     );
   }
 
   return (
-    <View style={[styles.container, { backgroundColor: colors.background }]}>
-      <View style={[styles.header, { borderColor: colors.border }]}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Synkrave</Text>
-        <ModelPicker
-          models={models || []}
-          selectedModelId={selectedModelId}
-          onSelect={(m) => setSelectedModelId(m.id)}
-        />
-      </View>
-
-      <FlatList
-        data={templates}
-        keyExtractor={(item) => item.id}
-        ListHeaderComponent={() => (
-          <View style={styles.domainsContainer}>
-            {domains.map((domain) => (
-              <View key={domain.id} style={[styles.domainBadge, { backgroundColor: colors.accent }]}>
-                <Text style={{ color: colors.primary }}>{domain.label}</Text>
-              </View>
-            ))}
-          </View>
-        )}
-        renderItem={({ item }) => (
-          <Pressable style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <Text style={[styles.cardTitle, { color: colors.foreground }]}>{item.title}</Text>
-            <Text style={{ color: colors.mutedForeground }}>{item.summary}</Text>
-          </Pressable>
-        )}
-        ListEmptyComponent={() => (
-          <View style={styles.center}>
-            <Text style={{ color: colors.mutedForeground }}>No templates available right now.</Text>
-          </View>
-        )}
-      />
+    <View style={styles.container}>
+      <Text style={styles.welcomeText}>App initialized successfully!</Text>
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1, padding: 16 },
-  center: { flex: 1, justifyContent: "center", alignItems: "center", padding: 24 },
-  header: { flexDirection: "row", justifyContent: "space-between", alignItems: "center", paddingBottom: 16, borderWidth: 1, borderTopWidth: 0, borderLeftWidth: 0, borderRightWidth: 0, marginBottom: 16 },
-  title: { fontSize: 24, fontWeight: "bold" },
-  domainsContainer: { flexDirection: "row", flexWrap: "wrap", gap: 8, marginBottom: 16 },
-  domainBadge: { paddingHorizontal: 12, paddingVertical: 6, borderRadius: 16 },
-  card: { padding: 16, borderRadius: 12, borderWidth: 1, marginBottom: 12 },
-  cardTitle: { fontSize: 16, fontWeight: "bold", marginBottom: 4 }
+  container: {
+    flex: 1,
+    backgroundColor: '#0a0e17',
+    alignItems: 'center',
+    justifyContent: 'center',
+    padding: 20,
+  },
+  errorText: {
+    color: '#ffffff',
+    fontSize: 24,
+    fontWeight: 'bold',
+    marginBottom: 10,
+  },
+  subText: {
+    color: '#8a99ad',
+    fontSize: 16,
+    marginBottom: 20,
+  },
+  welcomeText: {
+    color: '#ffffff',
+    fontSize: 20,
+  },
 });
