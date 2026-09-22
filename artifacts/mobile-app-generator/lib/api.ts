@@ -45,9 +45,7 @@ const modelSchema = z.object({
   recommended: z.boolean(),
 });
 
-const modelCatalogSchema = z.object({
-  models: z.array(modelSchema),
-});
+const modelCatalogSchema = z.object({ models: z.array(modelSchema) });
 
 export type User = z.infer<typeof userSchema>;
 export type Template = z.infer<typeof templateSchema>;
@@ -115,7 +113,11 @@ export const api = {
       ...options,
       method: "POST",
       path: "/api/generate",
-      body: input,
+      body: { 
+        ...(input.templateId ? { templateId: input.templateId } : {}), 
+        ...(input.prompt ? { prompt: input.prompt } : {}), 
+        ...(input.model ? { model: input.model } : {}) 
+      },
       parse: (d) => d,
     });
   },
@@ -126,7 +128,7 @@ export const api = {
       method: "POST",
       path: "/api/auth/google",
       body: { idToken },
-      parse: expectShape(authSessionSchema),
+      parse: expectShape(z.object({ token: z.string(), expiresAt: z.string(), user: userSchema })),
     });
   },
 };
