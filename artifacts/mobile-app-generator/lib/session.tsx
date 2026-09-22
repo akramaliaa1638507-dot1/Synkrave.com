@@ -1,145 +1,62 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
-import {
-  createContext,
-  useCallback,
-  useContext,
-  useEffect,
-  useMemo,
-  useRef,
-  useSyncExternalStore,
-  type ReactNode,
-} from "react";
-import { useToast } from "@/components/ui/Toast";
-import {
-  api,
-  configureApi,
-  isUnauthenticated,
-  userFacingMessage,
-  type AuthUser,
-  type LoginInput,
-  type RegisterInput,
-} from "@/lib/api";
-import {
-  createSessionController,
-  createSessionVault,
-  type SessionController,
-  type SessionStatus,
-} from "@/lib/sessionController";
+import React, { createContext, useContext, useState } from 'react';
+import { api, LoginInput, RegisterInput } from './api';
 
-export interface SessionContextValue {
-  status: SessionStatus;
-  user: AuthUser | null;
-  error: string | null;
-  isSignedIn: boolean;
+interface SessionContextType {
+  user: any;
+  loading: boolean;
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
-  logout: () => Promise<void>;
-  logoutAll: () => Promise<void>;
-  refreshUser: () => Promise<void>;
-  retry: () => Promise<void>;
+  loginWithGoogle: (token: string) => Promise<void>;
+  logout: () => void;
 }
 
-const SessionContext = createContext<SessionContextValue | null>(null);
+const SessionContext = createContext<SessionContextType | null>(null);
 
-const FALLBACK_USER: AuthUser = {
-  id: "guest",
-  email: "guest@synkrave.local",
-  role: "user",
-  createdAt: new Date().toISOString()
-};
+export function SessionProvider({ children }: { children: React.ReactNode }) {
+  const [user, setUser] = useState<any>(null);
+  const [loading, setLoading] = useState(false);
 
-export function AuthProvider({ children }: { children: ReactNode }) {
-  const toast = useToast();
-  const controllerRef = useRef<SessionController | null>(null);
-
-  if (controllerRef.current === null) {
-    controllerRef.current = createSessionController({
-      api,
-      vault: createSessionVault(AsyncStorage),
-      notifier: {
-        success: (title, message) => toast.success(title, message),
-        info: (title, message) => toast.info(title, message),
-        warning: (title, message) => toast.warning(title, message),
-        error: (title, message) => toast.error(title, message),
-      },
-    });
-  }
-  const controller = controllerRef.current;
-
-  useEffect(() => {
-    configureApi({
-      getToken: () => controller.getToken(),
-      onUnauthorized: () => controller.handleUnauthorized(),
-    });
-    void controller.bootstrap();
-  }, [controller]);
-
-  const state = useSyncExternalStore(controller.subscribe, controller.getState, controller.getState);
-
-  const login = useCallback((input: LoginInput) => controller.login(input), [controller]);
-  const register = useCallback((input: RegisterInput) => controller.register(input), [controller]);
-  const logout = useCallback(() => controller.logout(), [controller]);
-  const retry = useCallback(() => controller.bootstrap(), [controller]);
-
-  const logoutAll = useCallback(async () => {
+  const login = async (input: LoginInput) => {
+    setLoading(true);
     try {
-      await controller.logoutAll();
-    } catch (error) {
-      if (!isUnauthenticated(error)) {
-        toast.error("Couldn't sign out everywhere", userFacingMessage(error));
-      }
+      const data = await api.login(input);
+      setUser(data.user);
+    } finally {
+      setLoading(false);
     }
-  }, [controller, toast]);
+  };
 
-  const refreshUser = useCallback(async () => {
+  const register = async (input: RegisterInput) => {
+    setLoading(true);
     try {
-      await controller.refreshUser();
-    } catch {
+      const data = await api.register(input);
+      setUser(data.user);
+    } finally {
+      setLoading(false);
     }
-  }, [controller]);
+  };
 
-  const value = useMemo<SessionContextValue>(
-    () => ({
-      status: state.status || "signedOut",
-      user: state.user,
-      error: state.error,
-      isSignedIn: state.status === "signedIn",
-      login,
-      register,
-      logout,
-      logoutAll,
-      refreshUser,
-      retry,
-    }),
-    [state, login, register, logout, logoutAll, refreshUser, retry],
+  const loginWithGoogle = async (token: string) => {
+    setLoading(true);
+    try {
+      const data = await api.loginWithGoogle(token);
+      setUser(data.user);
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const logout = () => setUser(null);
+
+  return (
+    <SessionContext.Provider value={{ user, loading, login, register, loginWithGoogle, logout }}>
+      {children}
+    </SessionContext.Provider>
   );
-
-  return <SessionContext.Provider value={value}>{children}</SessionContext.Provider>;
 }
 
-export function useSession(): SessionContextValue {
+export function useSession() {
   const context = useContext(SessionContext);
-  if (context === null) {
-    return {
-      status: "signedOut",
-      user: null,
-      error: null,
-      isSignedIn: false,
-      login: async () => {},
-      register: async () => {},
-      logout: async () => {},
-      logoutAll: async () => {},
-      refreshUser: async () => {},
-      retry: async () => {},
-    };
-  }
+  if (!context) throw new Error('useSession must be used within SessionProvider');
   return context;
-}
-
-export function useSignedInUser(): AuthUser {
-  const session = useContext(SessionContext);
-  if (!session || !session.user) {
-    return FALLBACK_USER;
-  }
-  return session.user;
 }
