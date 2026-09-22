@@ -61,13 +61,7 @@ export interface GenerateInput {
 }
 
 function expectShape<T extends z.ZodTypeAny>(schema: T) {
-  return (data: unknown): z.infer<T> => {
-    try {
-      return schema.parse(data);
-    } catch {
-      return data as any;
-    }
-  };
+  return (data: unknown): z.infer<T> => schema.parse(data);
 }
 
 async function request<T>(
@@ -138,5 +132,6 @@ export const api = {
 };
 
 export function userFacingMessage(error: unknown, fallback: string): string {
+  if (error instanceof Error) return error.message;
   return fallback;
 }
