@@ -44,7 +44,6 @@ const modelSchema = z.object({
   status: z.enum(["active", "coming_soon"]),
   recommended: z.boolean(),
 });
-
 const modelCatalogSchema = z.object({ models: z.array(modelSchema) });
 
 export type User = z.infer<typeof userSchema>;
@@ -98,6 +97,7 @@ export const api = {
     });
   },
 
+  // inside the `api` object, alongside getTemplates:
   getModels(options: CallOptions = {}): Promise<ModelCatalog> {
     return request({
       ...options,
@@ -113,11 +113,7 @@ export const api = {
       ...options,
       method: "POST",
       path: "/api/generate",
-      body: { 
-        ...(input.templateId ? { templateId: input.templateId } : {}), 
-        ...(input.prompt ? { prompt: input.prompt } : {}), 
-        ...(input.model ? { model: input.model } : {}) 
-      },
+      body: input,
       parse: (d) => d,
     });
   },
