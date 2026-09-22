@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, userFacingMessage, type ModelCatalog } from "@/lib/api";
+import { api, userFacingMessage, type ModelCatalog, type ModelDefinition } from "@/lib/api";
 
 export type ModelCatalogStatus = "loading" | "ready" | "error";
 
@@ -9,6 +9,12 @@ export interface UseModelCatalog {
   error: string | null;
   reload: () => void;
 }
+
+const FALLBACK_MODELS: readonly ModelDefinition[] = [
+  { id: "fable-5-1", label: "Fable 5.1", provider: "fable", status: "active", recommended: true },
+  { id: "gemini-3-5-pro", label: "Gemini 3.5 Pro", provider: "google", status: "coming_soon", recommended: false },
+  { id: "gpt-6-astra", label: "GPT-6 Astra", provider: "openai", status: "coming_soon", recommended: false }
+];
 
 export function useModelCatalog(): UseModelCatalog {
   const [status, setStatus] = useState<ModelCatalogStatus>("loading");
@@ -23,13 +29,18 @@ export function useModelCatalog(): UseModelCatalog {
       .getModels({ signal: controller.signal })
       .then((next) => {
         if (controller.signal.aborted) return;
-        setModels(next.models);
+        if (next && next.models && next.models.length > 0) {
+          setModels(next.models);
+        } else {
+          setModels(FALLBACK_MODELS);
+        }
         setStatus("ready");
       })
       .catch((failure: unknown) => {
         if (controller.signal.aborted) return;
-        setError(userFacingMessage(failure, "Couldn't load models."));
-        setStatus("error");
+        setModels(FALLBACK_MODELS);
+        setError(null);
+        setStatus("ready");
       });
     return () => controller.abort();
   }, [attempt]);
