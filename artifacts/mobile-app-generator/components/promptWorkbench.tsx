@@ -1,0 +1,709 @@
+import { Feather } from "@expo/vector-icons";
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  ActivityIndicator,
+  FlatList,
+  Modal,
+  Platform,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  View,
+} from "react-native";
+import { useToast } from "@/components/ui/Toast";
+import { DEFAULT_VOICE_LANGUAGE, VOICE_LANGUAGES } from "@/constants/voiceLanguages";
+import { useColors } from "@/hooks/useColors";
+import type { Template } from "@/lib/api";
+
+/**
+ * The prompt area.
+ *
+ * What is shown depends on the selected template:
+ * - A fixed template (for example Simple Grocery Store) shows a summary card. There is no text box,
+ *   because the server uses its own prompt for these templates and would ignore anything typed here.
+ * - The custom template shows a 500-character text box with example chips and, in browsers that
+ *   support it, voice input with a language picker.
+ * - Accounts without custom prompts see a short note about which plans unlock them.
+ *
+ * This component only draws and reports. Starting a run, cancelling it and the plan rules
+ * belong to the parent and the server.
+ */
+
+export const MAX_PROMPT_CHARS = 500;
+
+const EXAMPLES: readonly string[] = [
+  "Gym memberships with class booking",
+  "Recipes with weekly meal plans",
+  "Habit tracker with daily streaks",
+  "Freelance invoicing with clients and payments",
+];
+
+interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onerror: (() => void) | null;
+  onend: (() => void) | null;
+  start: () => void;
+  stop: () => void;
+}
+
+type SpeechRecognitionConstructor = new () => SpeechRecognitionLike;
+
+function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
+  if (Platform.OS !== "web") {
+    return null;
+  }
+  const scope = globalThis as unknown as {
+    SpeechRecognition?: SpeechRecognitionConstructor;
+    webkitSpeechRecognition?: SpeechRecognitionConstructor;
+  };
+  return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
+}
+
+export interface PromptWorkbenchProps {
+  template: Template | null;
+  templatesStatus: "loading" | "ready" | "error";
+  templatesError: string | null;
+  onRetryTemplates: () => void;
+  prompt: string;
+  onChangePrompt: (value: string) => void;
+  onSubmit: () => void;
+  onCancel: () => void;
+  isGenerating: boolean;
+  /** True when the plan allows the custom, free-text template. */
+  canUseFreeform: boolean;
+  onUpgradePress?: () => void;
+  /** When set, the template card shows a "Change" button. */
+  onChangeTemplate?: () => void;
+}
+
+export function PromptWorkbench({
+  template,
+  templatesStatus,
+  templatesError,
+  onRetryTemplates,
+  prompt,
+  onChangePrompt,
+  onSubmit,
+  onCancel,
+  isGenerating,
+  canUseFreeform,
+  onUpgradePress,
+  onChangeTemplate,
+}: PromptWorkbenchProps) {
+  const colors = useColors();
+  const toast = useToast();
+
+  const [voiceSupported] = useState(() => getRecognitionConstructor() !== null);
+  const [listening, setListening] = useState(false);
+  const [voiceLanguage, setVoiceLanguage] = useState(DEFAULT_VOICE_LANGUAGE);
+  const [languageOpen, setLanguageOpen] = useState(false);
+  const [languageQuery, setLanguageQuery] = useState("");
+
+  const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  const promptRef = useRef(prompt);
+  promptRef.current = prompt;
+
+  const isFreeform = template?.promptMode === "freeform";
+  const canSubmit = template !== null && !isGenerating && (!isFreeform || prompt.trim() !== "");
+
+  const languageLabel = VOICE_LANGUAGES.find((language) => language.value === voiceLanguage)?.label ?? voiceLanguage;
+  const visibleLanguages = useMemo(() => {
+    const query = languageQuery.trim().toLowerCase();
+    if (query === "") {
+      return VOICE_LANGUAGES;
+    }
+    return VOICE_LANGUAGES.filter(
+      (language) => language.label.toLowerCase().includes(query) || language.value.toLowerCase().includes(query),
+    );
+  }, [languageQuery]);
+
+  const stopListening = () => {
+    recognitionRef.current?.stop();
+    recognitionRef.current = null;
+    setListening(false);
+  };
+
+  useEffect(() => () => recognitionRef.current?.stop(), []);
+
+  useEffect(() => {
+    if (isGenerating && recognitionRef.current !== null) {
+      recognitionRef.current.stop();
+      recognitionRef.current = null;
+      setListening(false);
+    }
+  }, [isGenerating]);
+
+  const toggleVoice = () => {
+    if (listening) {
+      stopListening();
+      return;
+    }
+
+    const Recognition = getRecognitionConstructor();
+    if (Recognition === null) {
+      return;
+    }
+
+    const recognition = new Recognition();
+    recognition.lang = voiceLanguage;
+    recognition.continuous = false;
+    recognition.interimResults = false;
+    recognition.onresult = (event) => {
+      const transcript = event.results[0]?.[0]?.transcript?.trim() ?? "";
+      if (transcript === "") {
+        return;
+      }
+      const combined = [promptRef.current.trim(), transcript].filter((part) => part !== "").join(" ");
+      onChangePrompt(combined.slice(0, MAX_PROMPT_CHARS));
+    };
+    recognition.onerror = () => {
+      toast.info("Voice input stopped", "You can type your request instead.");
+      recognitionRef.current = null;
+      setListening(false);
+    };
+    recognition.onend = () => {
+      recognitionRef.current = null;
+      setListening(false);
+    };
+
+    recognitionRef.current = recognition;
+    setListening(true);
+    try {
+      recognition.start();
+    } catch {
+      recognitionRef.current = null;
+      setListening(false);
+      toast.info("Voice input isn't available", "You can type your request instead.");
+    }
+  };
+
+  const chooseLanguage = (value: string) => {
+    setVoiceLanguage(value);
+    setLanguageOpen(false);
+    setLanguageQuery("");
+    if (listening) {
+      stopListening();
+    }
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <Text style={[styles.eyebrow, { color: colors.primary }]}>PROMPT TO BLUEPRINT</Text>
+      <Text accessibilityRole="header" style={styles.headline}>
+        <Text style={{ color: colors.foreground }}>Turn ideas{"\n"}</Text>
+        <Text style={{ color: colors.primary }}>into blueprints.</Text>
+      </Text>
+      <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
+        {isFreeform
+          ? "Describe what you want to build. We'll shape the first version for you."
+          : "Pick a template and generate a database blueprint you can export."}
+      </Text>
+
+      {templatesStatus === "loading" ? (
+        <View style={[styles.card, styles.centerRow, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <ActivityIndicator color={colors.primary} />
+          <Text style={[styles.mutedText, { color: colors.mutedForeground }]}>Loading your templates</Text>
+        </View>
+      ) : null}
+
+      {templatesStatus === "error" ? (
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.centerRow}>
+            <Feather name="alert-circle" size={18} color={colors.destructive} />
+            <Text style={[styles.mutedText, { color: colors.foreground, flex: 1 }]}>
+              {templatesError ?? "Couldn't load your templates."}
+            </Text>
+          </View>
+          <Pressable
+            accessibilityRole="button"
+            onPress={onRetryTemplates}
+            style={({ pressed }) => [styles.secondaryButton, { borderColor: colors.border, opacity: pressed ? 0.75 : 1 }]}
+          >
+            <Feather name="refresh-cw" size={15} color={colors.primary} />
+            <Text style={[styles.secondaryText, { color: colors.primary }]}>Try again</Text>
+          </Pressable>
+        </View>
+      ) : null}
+
+      {templatesStatus === "ready" && template !== null && !isFreeform ? (
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.templateTop}>
+            <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>SELECTED TEMPLATE</Text>
+            {onChangeTemplate ? (
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={onChangeTemplate}>
+                <Text style={[styles.linkText, { color: colors.primary }]}>Change</Text>
+              </Pressable>
+            ) : null}
+          </View>
+          <View style={styles.templateHead}>
+            <View style={[styles.templateIcon, { backgroundColor: colors.accent }]}>
+              <Feather name={template.icon as keyof typeof Feather.glyphMap} size={20} color={colors.primary} />
+            </View>
+            <View style={styles.templateText}>
+              <Text style={[styles.templateTitle, { color: colors.foreground }]}>{template.title}</Text>
+              <Text style={[styles.mutedText, { color: colors.mutedForeground }]}>{template.summary}</Text>
+            </View>
+          </View>
+          <View style={styles.tagRow}>
+            {template.tags.map((tag) => (
+              <View key={tag} style={[styles.tag, { borderColor: colors.border }]}>
+                <Text style={[styles.tagText, { color: colors.mutedForeground }]}>{tag}</Text>
+              </View>
+            ))}
+          </View>
+          {!canUseFreeform ? (
+            <View style={[styles.upsell, { borderColor: colors.border, backgroundColor: colors.background }]}>
+              <Feather name="lock" size={15} color={colors.mutedForeground} />
+              <Text style={[styles.upsellText, { color: colors.mutedForeground }]}>
+                Custom prompts and every other template unlock on Starter and Growth.
+              </Text>
+              {onUpgradePress ? (
+                <Pressable accessibilityRole="button" hitSlop={8} onPress={onUpgradePress}>
+                  <Text style={[styles.linkText, { color: colors.primary }]}>See plans</Text>
+                </Pressable>
+              ) : null}
+            </View>
+          ) : null}
+        </View>
+      ) : null}
+
+      {templatesStatus === "ready" && isFreeform ? (
+        <>
+          <View style={[styles.promptBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <TextInput
+              accessibilityLabel="Describe your database system or schema"
+              editable={!isGenerating}
+              maxLength={MAX_PROMPT_CHARS}
+              multiline
+              onChangeText={onChangePrompt}
+              placeholder="Describe your database system or schema..."
+              placeholderTextColor={colors.mutedForeground}
+              style={[styles.promptInput, { color: colors.foreground }]}
+              textAlignVertical="top"
+              value={prompt}
+            />
+            <View style={styles.promptFooter}>
+              <Text
+                style={[
+                  styles.counter,
+                  { color: prompt.length >= MAX_PROMPT_CHARS ? colors.destructive : colors.mutedForeground },
+                ]}
+              >
+                {prompt.length}/{MAX_PROMPT_CHARS}
+              </Text>
+              {voiceSupported ? (
+                <Pressable
+                  accessibilityLabel={listening ? "Stop voice input" : "Start voice input"}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: listening, disabled: isGenerating }}
+                  disabled={isGenerating}
+                  onPress={toggleVoice}
+                  style={({ pressed }) => [
+                    styles.micButton,
+                    { backgroundColor: listening ? colors.primary : colors.accent, opacity: pressed ? 0.8 : 1 },
+                  ]}
+                >
+                  <Feather
+                    name={listening ? "square" : "mic"}
+                    size={18}
+                    color={listening ? colors.primaryForeground : colors.foreground}
+                  />
+                </Pressable>
+              ) : null}
+            </View>
+          </View>
+
+          {voiceSupported ? (
+            <View style={styles.voiceRow}>
+              <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>VOICE</Text>
+              <Pressable
+                accessibilityLabel={`Voice language: ${languageLabel}`}
+                accessibilityRole="button"
+                onPress={() => setLanguageOpen(true)}
+                style={({ pressed }) => [
+                  styles.languageButton,
+                  { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.8 : 1 },
+                ]}
+              >
+                <Feather name="globe" size={16} color={colors.primary} />
+                <Text numberOfLines={1} style={[styles.languageText, { color: colors.foreground }]}>
+                  {languageLabel}
+                </Text>
+                <Feather name="chevron-down" size={16} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+          ) : null}
+
+          <View style={styles.examplesRow}>
+            <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>TRY</Text>
+            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.examples}>
+              {EXAMPLES.map((example) => (
+                <Pressable
+                  key={example}
+                  accessibilityRole="button"
+                  disabled={isGenerating}
+                  onPress={() => onChangePrompt(example)}
+                  style={({ pressed }) => [
+                    styles.exampleChip,
+                    { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                  ]}
+                >
+                  <Text style={[styles.exampleText, { color: colors.foreground }]}>{example}</Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        </>
+      ) : null}
+
+      <Pressable
+        accessibilityLabel="Generate blueprint"
+        accessibilityRole="button"
+        accessibilityState={{ busy: isGenerating, disabled: !canSubmit }}
+        disabled={!canSubmit}
+        onPress={onSubmit}
+        style={({ pressed }) => [
+          styles.generateButton,
+          { backgroundColor: colors.primary, opacity: !canSubmit && !isGenerating ? 0.45 : pressed ? 0.88 : 1 },
+        ]}
+      >
+        {isGenerating ? (
+          <>
+            <ActivityIndicator color={colors.primaryForeground} />
+            <Text style={[styles.generateText, { color: colors.primaryForeground }]}>Designing your blueprint</Text>
+          </>
+        ) : (
+          <>
+            <Text style={[styles.generateText, { color: colors.primaryForeground }]}>Generate Blueprint</Text>
+            <Feather name="arrow-up-right" size={20} color={colors.primaryForeground} />
+          </>
+        )}
+      </Pressable>
+
+      {isGenerating ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={onCancel}
+          style={({ pressed }) => [styles.cancelButton, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Text style={[styles.linkText, { color: colors.mutedForeground }]}>Cancel</Text>
+        </Pressable>
+      ) : null}
+
+      <Modal
+        animationType="slide"
+        onRequestClose={() => setLanguageOpen(false)}
+        transparent
+        visible={languageOpen}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+            <View style={styles.modalHeader}>
+              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Voice language</Text>
+              <Pressable
+                accessibilityLabel="Close language picker"
+                accessibilityRole="button"
+                hitSlop={10}
+                onPress={() => setLanguageOpen(false)}
+              >
+                <Feather name="x" size={20} color={colors.mutedForeground} />
+              </Pressable>
+            </View>
+            <View style={[styles.searchBox, { backgroundColor: colors.background, borderColor: colors.border }]}>
+              <Feather name="search" size={16} color={colors.mutedForeground} />
+              <TextInput
+                accessibilityLabel="Search languages"
+                autoCapitalize="none"
+                autoCorrect={false}
+                onChangeText={setLanguageQuery}
+                placeholder="Search languages"
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.searchInput, { color: colors.foreground }]}
+                value={languageQuery}
+              />
+            </View>
+            <FlatList
+              data={visibleLanguages}
+              keyExtractor={(item) => item.value}
+              keyboardShouldPersistTaps="handled"
+              ListEmptyComponent={
+                <Text style={[styles.mutedText, { color: colors.mutedForeground, padding: 16 }]}>
+                  No language matches your search.
+                </Text>
+              }
+              renderItem={({ item }) => (
+                <Pressable
+                  accessibilityRole="button"
+                  onPress={() => chooseLanguage(item.value)}
+                  style={({ pressed }) => [styles.languageRow, { backgroundColor: pressed ? colors.accent : "transparent" }]}
+                >
+                  <Text style={[styles.languageRowText, { color: colors.foreground }]}>{item.label}</Text>
+                  {item.value === voiceLanguage ? <Feather name="check" size={16} color={colors.primary} /> : null}
+                </Pressable>
+              )}
+            />
+          </View>
+        </View>
+      </Modal>
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: {
+    gap: 14,
+  },
+  eyebrow: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 12,
+    letterSpacing: 2.4,
+  },
+  headline: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 42,
+    letterSpacing: -1,
+    lineHeight: 46,
+  },
+  subtitle: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 16,
+    lineHeight: 24,
+  },
+  card: {
+    borderRadius: 20,
+    borderWidth: 1,
+    gap: 14,
+    padding: 18,
+  },
+  centerRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+  },
+  mutedText: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 14,
+    lineHeight: 20,
+  },
+  cardLabel: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 11,
+    letterSpacing: 1.8,
+  },
+  linkText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+  },
+  templateTop: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+  },
+  templateHead: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 14,
+  },
+  templateIcon: {
+    alignItems: "center",
+    borderRadius: 14,
+    height: 48,
+    justifyContent: "center",
+    width: 48,
+  },
+  templateText: {
+    flex: 1,
+    gap: 2,
+  },
+  templateTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 18,
+  },
+  tagRow: {
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+  },
+  tag: {
+    borderRadius: 12,
+    borderWidth: 1,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  tagText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 12,
+  },
+  upsell: {
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: "row",
+    flexWrap: "wrap",
+    gap: 8,
+    padding: 12,
+  },
+  upsellText: {
+    flex: 1,
+    fontFamily: "Inter_400Regular",
+    fontSize: 13,
+    lineHeight: 18,
+    minWidth: 180,
+  },
+  secondaryButton: {
+    alignItems: "center",
+    alignSelf: "flex-start",
+    borderRadius: 10,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 8,
+    paddingHorizontal: 12,
+    paddingVertical: 8,
+  },
+  secondaryText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 13,
+  },
+  promptBox: {
+    borderRadius: 20,
+    borderWidth: 1,
+    padding: 16,
+  },
+  promptInput: {
+    fontFamily: "Inter_400Regular",
+    fontSize: 18,
+    lineHeight: 26,
+    minHeight: 130,
+    padding: 0,
+  },
+  promptFooter: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    marginTop: 10,
+  },
+  counter: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 13,
+  },
+  micButton: {
+    alignItems: "center",
+    borderRadius: 16,
+    height: 52,
+    justifyContent: "center",
+    width: 52,
+  },
+  voiceRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+  },
+  languageButton: {
+    alignItems: "center",
+    borderRadius: 26,
+    borderWidth: 1,
+    flex: 1,
+    flexDirection: "row",
+    gap: 10,
+    minHeight: 48,
+    paddingHorizontal: 16,
+  },
+  languageText: {
+    flex: 1,
+    fontFamily: "Inter_500Medium",
+    fontSize: 15,
+  },
+  examplesRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 12,
+  },
+  examples: {
+    gap: 10,
+    paddingRight: 8,
+  },
+  exampleChip: {
+    borderRadius: 24,
+    borderWidth: 1,
+    paddingHorizontal: 16,
+    paddingVertical: 12,
+  },
+  exampleText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 14,
+  },
+  generateButton: {
+    alignItems: "center",
+    borderRadius: 20,
+    flexDirection: "row",
+    gap: 10,
+    justifyContent: "center",
+    marginTop: 4,
+    minHeight: 60,
+  },
+  generateText: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 18,
+  },
+  cancelButton: {
+    alignItems: "center",
+    paddingVertical: 4,
+  },
+  modalOverlay: {
+    backgroundColor: "rgba(0,0,0,0.6)",
+    flex: 1,
+    justifyContent: "flex-end",
+  },
+  modalCard: {
+    alignSelf: "center",
+    borderTopLeftRadius: 24,
+    borderTopRightRadius: 24,
+    borderWidth: 1,
+    maxHeight: "80%",
+    maxWidth: 520,
+    paddingBottom: 12,
+    width: "100%",
+  },
+  modalHeader: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    padding: 18,
+  },
+  modalTitle: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 18,
+  },
+  searchBox: {
+    alignItems: "center",
+    borderRadius: 12,
+    borderWidth: 1,
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 8,
+    marginHorizontal: 16,
+    paddingHorizontal: 12,
+  },
+  searchInput: {
+    flex: 1,
+    fontFamily: "Inter_400Regular",
+    fontSize: 16,
+    minHeight: 46,
+  },
+  languageRow: {
+    alignItems: "center",
+    flexDirection: "row",
+    justifyContent: "space-between",
+    minHeight: 48,
+    paddingHorizontal: 20,
+  },
+  languageRowText: {
+    fontFamily: "Inter_500Medium",
+    fontSize: 15,
+  },
+});
