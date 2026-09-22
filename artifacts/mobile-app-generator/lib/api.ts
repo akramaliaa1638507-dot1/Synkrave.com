@@ -3,12 +3,7 @@ loginWithGoogle(idToken: string, options: CallOptions = {}): Promise<AuthSession
     ...options,
     method: "POST",
     path: "/api/auth/google",
-    body: { token: idToken },
-    parse: (data: any) => {
-      if (!data || !data.token) {
-        throw new Error("Invalid response: Missing token");
-      }
-      return data as AuthSession;
-    },
+    body: { idToken },
+    parse: expectShape(z.object({ token: z.string(), expiresAt: z.string(), user: userSchema })),
   });
 },
