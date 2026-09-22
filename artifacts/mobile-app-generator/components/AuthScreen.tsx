@@ -16,7 +16,7 @@ export function AuthScreen() {
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
 
-  const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "://googleusercontent.com";
+  const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "placeholder.apps.googleusercontent.com";
   const [, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({ clientId: googleClientId });
 
   useEffect(() => {
@@ -26,6 +26,7 @@ export function AuthScreen() {
   }, [googleResponse]);
 
   const handleSubmit = async () => {
+    if (!email || !password) return;
     try {
       if (isRegistering) {
         await register({ email, password });
