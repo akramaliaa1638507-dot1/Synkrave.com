@@ -1,20 +1,31 @@
-import { pgTable } from 'drizzle-orm/pg-core';
-import { drizzle } from 'drizzle-orm/node-postgres';
-import { Pool } from 'pg';
-import { getEnv } from '../../../src/config/env';
+import { drizzle } from 'drizzle-orm/postgres-js';
+import postgres from 'postgres';
+import * as schema from './schema';
 
-const globalPool = globalThis as unknown as { pool: Pool | undefined };
+let client: postgres.Sql | null = null;
+let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
-const databaseUrl = process.env.DATABASE_URL || '';
-
-if (!globalPool.pool) {
-  globalPool.pool = new Pool({
-    connectionString: databaseUrl,
-    max: 10,
-    idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 2000,
-  });
+export function getDB() {
+  if (!dbInstance) {
+    const connectionString = process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/synkrave";
+    
+    try {
+      client = postgres(connectionString, { 
+        max: process.env.DB_MAX_CONNECTIONS ? parseInt(process.env.DB_MAX_CONNECTIONS) : 10,
+        ssl: connectionString.includes('localhost') ? false : { rejectUnauthorized: false }
+      });
+      dbInstance = drizzle(client, { schema });
+    } catch (error) {
+      console.error("Database initialization failed:", error);
+      throw error;
+    }
+  }
+  return dbInstance;
 }
 
-export const pool = globalPool.pool;
-export const db = drizzle(pool);
+export const db = new Proxy({} as any, {
+  get(_, prop) {
+    const instance = getDB();
+    return Reflect.get(instance, prop);
+  }
+});
