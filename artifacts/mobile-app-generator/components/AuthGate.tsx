@@ -5,18 +5,14 @@ import { AuthScreen } from "@/components/AuthScreen";
 import { useColors } from "@/hooks/useColors";
 import { useSession } from "@/lib/session";
 
-/**
- * Nothing behind this gate renders until the server has confirmed a valid session.
- *
- *   loading    checking the saved session
- *   error      could not reach the server, offer a retry (the saved session is kept)
- *   signedOut  the sign-in screen
- *   signedIn   the app
- *
- * This only decides what to draw. Every protected API call is checked again by the server.
- */
 export function AuthGate({ children }: { children: ReactNode }) {
-  const { status, error, retry } = useSession();
+  const session = useSession();
+
+  if (!session) {
+    return <AuthScreen />;
+  }
+
+  const { status, error, retry } = session;
 
   if (status === "signedIn") {
     return <>{children}</>;
@@ -27,7 +23,11 @@ export function AuthGate({ children }: { children: ReactNode }) {
   if (status === "error") {
     return <ConnectionProblem message={error} onRetry={retry} />;
   }
-  return <LoadingScreen />;
+  if (status === "loading") {
+    return <LoadingScreen />;
+  }
+
+  return <AuthScreen />;
 }
 
 function LoadingScreen() {
