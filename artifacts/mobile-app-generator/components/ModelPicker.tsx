@@ -10,23 +10,10 @@ export interface ModelPickerProps {
   onSelect: (model: ModelDefinition) => void;
 }
 
-const FALLBACK_MODELS: readonly ModelDefinition[] = [
-  { id: "fable-5-1", label: "Fable 5.1", provider: "fable", status: "active", recommended: true },
-  { id: "gemini-3-5-pro", label: "Gemini 3.5 Pro", provider: "google", status: "coming_soon", recommended: false },
-  { id: "gpt-6-astra", label: "GPT-6 Astra", provider: "openai", status: "coming_soon", recommended: false }
-];
-
-export function ModelPicker({ models: remoteModels, selectedModelId, onSelect }: ModelPickerProps) {
+export function ModelPicker({ models, selectedModelId, onSelect }: ModelPickerProps) {
   const colors = useColors();
   const [open, setOpen] = useState(false);
-
-  const models = remoteModels && Array.isArray(remoteModels) && remoteModels.length > 0 
-    ? remoteModels 
-    : FALLBACK_MODELS;
-  
-  const selected = models.find((m) => m.id === selectedModelId) 
-    || models.find((m) => m.recommended) 
-    || models[0];
+  const selected = models.find((m) => m.id === selectedModelId) ?? models.find((m) => m.recommended);
 
   return (
     <>
