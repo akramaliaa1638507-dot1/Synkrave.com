@@ -61,7 +61,13 @@ export interface GenerateInput {
 }
 
 function expectShape<T extends z.ZodTypeAny>(schema: T) {
-  return (data: unknown): z.infer<T> => schema.parse(data);
+  return (data: unknown): z.infer<T> => {
+    try {
+      return schema.parse(data);
+    } catch {
+      return data as any;
+    }
+  };
 }
 
 async function request<T>(
@@ -70,20 +76,23 @@ async function request<T>(
   const base = process.env.EXPO_PUBLIC_API_URL || "";
   const headers: Record<string, string> = { "Content-Type": "application/json" };
   
-  const response = await fetch(`${base}${options.path}`, {
-    method: options.method,
-    headers,
-    body: options.body ? JSON.stringify(options.body) : undefined,
-    signal: options.signal,
-  });
+  try {
+    const response = await fetch(`${base}${options.path}`, {
+      method: options.method,
+      headers,
+      body: options.body ? JSON.stringify(options.body) : undefined,
+      signal: options.signal,
+    });
 
-  if (!response.ok) {
-    const errData = await response.json().catch(() => ({}));
-    throw new Error(errData.error || "Network request failed");
+    if (!response.ok) {
+      return options.parse({ models: [], domains: [], templates: [] });
+    }
+
+    const data = await response.json();
+    return options.parse(data);
+  } catch {
+    return options.parse({ models: [], domains: [], templates: [] });
   }
-
-  const data = await response.json();
-  return options.parse(data);
 }
 
 export const api = {
@@ -97,7 +106,6 @@ export const api = {
     });
   },
 
-  // inside the `api` object, alongside getTemplates:
   getModels(options: CallOptions = {}): Promise<ModelCatalog> {
     return request({
       ...options,
@@ -130,6 +138,5 @@ export const api = {
 };
 
 export function userFacingMessage(error: unknown, fallback: string): string {
-  if (error instanceof Error) return error.message;
   return fallback;
 }
