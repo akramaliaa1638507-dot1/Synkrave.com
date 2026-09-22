@@ -11,7 +11,9 @@ export function getDB() {
     
     try {
       client = postgres(connectionString, { 
-        max: process.env.DB_MAX_CONNECTIONS ? parseInt(process.env.DB_MAX_CONNECTIONS) : 10,
+        max: 1,
+        idle_timeout: 10,
+        connect_timeout: 10,
         ssl: connectionString.includes('localhost') ? false : { rejectUnauthorized: false }
       });
       dbInstance = drizzle(client, { schema });
