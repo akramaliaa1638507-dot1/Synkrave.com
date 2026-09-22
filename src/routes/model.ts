@@ -3,7 +3,6 @@ import { requireAuth } from '../middleware/auth';
 
 const router = Router();
 
-// Endpoint to provide the active and coming soon flagship models catalog
 router.get('/models', requireAuth, async (req: Request, res: Response) => {
   try {
     const modelsCatalog = {
