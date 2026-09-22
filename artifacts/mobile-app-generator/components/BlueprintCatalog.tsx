@@ -1,0 +1,203 @@
+import { Feather } from "@expo/vector-icons";
+import { useMemo, useState } from "react";
+import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { useColors } from "@/hooks/useColors";
+import type { Template, TemplateDomain } from "@/lib/api";
+
+/**
+ * Template grid: domain filter chips ("All" + one per server-provided domain), a card per
+ * template with lock state, and a "View all" toggle that caps the grid at INITIAL_COUNT until
+ * pressed. Locking is decided by the server (`template.locked`) — this component only reads it.
+ */
+
+const INITIAL_COUNT = 6;
+const ALL_DOMAIN_ID = "all";
+
+export interface BlueprintCatalogProps {
+  domains: readonly TemplateDomain[];
+  templates: readonly Template[];
+  selectedTemplateId: string | null;
+  onSelectTemplate: (template: Template) => void;
+  onLockedTemplatePress?: (template: Template) => void;
+}
+
+export function BlueprintCatalog({
+  domains,
+  templates,
+  selectedTemplateId,
+  onSelectTemplate,
+  onLockedTemplatePress,
+}: BlueprintCatalogProps) {
+  const colors = useColors();
+  const [activeDomain, setActiveDomain] = useState<string>(ALL_DOMAIN_ID);
+  const [expanded, setExpanded] = useState(false);
+
+  const filtered = useMemo(
+    () => (activeDomain === ALL_DOMAIN_ID ? templates : templates.filter((t) => t.domain === activeDomain)),
+    [templates, activeDomain],
+  );
+
+  const visible = expanded ? filtered : filtered.slice(0, INITIAL_COUNT);
+  const hasMore = filtered.length > visible.length;
+
+  const chooseDomain = (domainId: string) => {
+    setActiveDomain(domainId);
+    setExpanded(false);
+  };
+
+  return (
+    <View style={styles.wrap}>
+      <View style={styles.headRow}>
+        <Text style={[styles.eyebrow, { color: colors.primary }]}>TEMPLATES</Text>
+        <Text style={[styles.count, { color: colors.mutedForeground }]}>
+          {filtered.length} {filtered.length === 1 ? "template" : "templates"}
+        </Text>
+      </View>
+
+      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+        <DomainChip
+          label="All"
+          active={activeDomain === ALL_DOMAIN_ID}
+          onPress={() => chooseDomain(ALL_DOMAIN_ID)}
+        />
+        {domains.map((domain) => (
+          <DomainChip
+            key={domain.id}
+            label={domain.label}
+            active={activeDomain === domain.id}
+            onPress={() => chooseDomain(domain.id)}
+          />
+        ))}
+      </ScrollView>
+
+      <View style={styles.grid}>
+        {visible.map((template) => (
+          <TemplateCard
+            key={template.id}
+            template={template}
+            selected={template.id === selectedTemplateId}
+            onPress={() => {
+              if (template.locked) {
+                onLockedTemplatePress?.(template);
+                return;
+              }
+              onSelectTemplate(template);
+            }}
+          />
+        ))}
+      </View>
+
+      {filtered.length === 0 ? (
+        <Text style={[styles.emptyText, { color: colors.mutedForeground }]}>
+          No templates in this category yet.
+        </Text>
+      ) : null}
+
+      {hasMore || expanded ? (
+        <Pressable
+          accessibilityRole="button"
+          onPress={() => setExpanded((current) => !current)}
+          style={({ pressed }) => [styles.viewAllButton, { opacity: pressed ? 0.7 : 1 }]}
+        >
+          <Text style={[styles.viewAllText, { color: colors.primary }]}>
+            {expanded ? "Show less" : `View all ${filtered.length}`}
+          </Text>
+          <Feather name={expanded ? "chevron-up" : "chevron-down"} size={16} color={colors.primary} />
+        </Pressable>
+      ) : null}
+    </View>
+  );
+}
+
+function DomainChip({ label, active, onPress }: { label: string; active: boolean; onPress: () => void }) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityState={{ selected: active }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.chip,
+        {
+          backgroundColor: active ? colors.primary : colors.card,
+          borderColor: active ? colors.primary : colors.border,
+          opacity: pressed ? 0.85 : 1,
+        },
+      ]}
+    >
+      <Text style={[styles.chipText, { color: active ? colors.primaryForeground : colors.foreground }]}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
+function TemplateCard({
+  template,
+  selected,
+  onPress,
+}: {
+  template: Template;
+  selected: boolean;
+  onPress: () => void;
+}) {
+  const colors = useColors();
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel={template.locked ? `${template.title}, locked` : template.title}
+      accessibilityState={{ selected }}
+      onPress={onPress}
+      style={({ pressed }) => [
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: selected ? colors.primary : colors.border,
+          opacity: pressed ? 0.85 : template.locked ? 0.7 : 1,
+        },
+      ]}
+    >
+      <View style={styles.cardTop}>
+        <View style={[styles.iconWrap, { backgroundColor: colors.accent }]}>
+          <Feather name={template.icon as keyof typeof Feather.glyphMap} size={18} color={colors.primary} />
+        </View>
+        {template.locked ? <Feather name="lock" size={14} color={colors.mutedForeground} /> : null}
+      </View>
+      <Text numberOfLines={1} style={[styles.cardTitle, { color: colors.foreground }]}>
+        {template.title}
+      </Text>
+      <Text numberOfLines={2} style={[styles.cardSummary, { color: colors.mutedForeground }]}>
+        {template.summary}
+      </Text>
+      <View style={styles.tagRow}>
+        {template.tags.slice(0, 2).map((tag) => (
+          <View key={tag} style={[styles.tag, { borderColor: colors.border }]}>
+            <Text style={[styles.tagText, { color: colors.mutedForeground }]}>{tag}</Text>
+          </View>
+        ))}
+      </View>
+    </Pressable>
+  );
+}
+
+const styles = StyleSheet.create({
+  wrap: { gap: 12 },
+  headRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  eyebrow: { fontFamily: "Inter_700Bold", fontSize: 12, letterSpacing: 2.2 },
+  count: { fontFamily: "Inter_500Medium", fontSize: 13 },
+  chipRow: { gap: 8, paddingRight: 8 },
+  chip: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
+  chipText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
+  grid: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  card: { borderRadius: 16, borderWidth: 1, gap: 8, minWidth: 160, flexBasis: "47%", flexGrow: 1, padding: 14 },
+  cardTop: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  iconWrap: { alignItems: "center", borderRadius: 10, height: 36, justifyContent: "center", width: 36 },
+  cardTitle: { fontFamily: "Inter_700Bold", fontSize: 15 },
+  cardSummary: { fontFamily: "Inter_400Regular", fontSize: 12.5, lineHeight: 17 },
+  tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
+  tag: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 },
+  tagText: { fontFamily: "Inter_500Medium", fontSize: 10.5 },
+  emptyText: { fontFamily: "Inter_400Regular", fontSize: 14, paddingVertical: 12, textAlign: "center" },
+  viewAllButton: { alignItems: "center", alignSelf: "center", flexDirection: "row", gap: 4, paddingVertical: 8 },
+  viewAllText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
+});
