@@ -1,21 +1,16 @@
-import express, { json, type Request, type Response, type NextFunction } from "express";
+import express, { json } from "express";
 import cors from "cors";
 import router from "./routes";
+import { errorHandler, notFoundHandler } from "./lib/http";
 
 const app = express();
 
 app.use(cors());
 app.use(json());
 
-app.use(router);
+app.use("/api", router);
 
-app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-  res.status(err.status || 500).json({
-    error: err.message || "Internal Server Error",
-    models: [],
-    domains: [],
-    templates: []
-  });
-});
+app.use(notFoundHandler);
+app.use(errorHandler);
 
 export default app;
