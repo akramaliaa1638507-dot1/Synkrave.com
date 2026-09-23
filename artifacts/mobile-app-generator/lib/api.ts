@@ -1,3 +1,4 @@
+import { Platform } from "react-native";
 import { z } from "zod";
 
 export interface CallOptions {
@@ -147,11 +148,20 @@ export function userFacingMessage(error: unknown, fallback = "Something went wro
 }
 
 /**
- * EXPO_PUBLIC_DOMAIN is expected to be a bare host (see scripts/build.js), but this
- * tolerates a value that already includes a scheme, and falls back to same-origin
- * relative requests when it's unset.
+ * On web, this app is always served from the same origin as the API (via the
+ * `/api/:path*` rewrite in vercel.json), so it must ALWAYS use relative paths —
+ * never an absolute URL — regardless of what EXPO_PUBLIC_DOMAIN happens to be
+ * set to in the build environment. EXPO_PUBLIC_DOMAIN is inlined at build time
+ * by Expo and is meant for the native Expo Go path (see scripts/build.js), which
+ * has no "origin" of its own and genuinely needs an absolute URL. Letting it leak
+ * into the web build silently hardcodes a cross-origin endpoint that bypasses the
+ * rewrite entirely.
  */
 function resolveApiBaseUrl(rawDomain: string | undefined): string {
+  if (Platform.OS === "web") {
+    return "";
+  }
+
   const domain = (rawDomain ?? "").trim();
   if (domain === "") {
     return "";
