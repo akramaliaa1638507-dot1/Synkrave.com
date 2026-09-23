@@ -108,12 +108,6 @@ export interface ErrorDetail {
   message: string;
 }
 
-/**
- * Every error the server sends back has the shape
- *   { "error": { "code": string, "message": string, "details"?: [...], "id"?: string } }
- * ApiError carries that through to callers so they can branch on `.code` / `.status`
- * instead of parsing message strings.
- */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -147,33 +141,10 @@ export function userFacingMessage(error: unknown, fallback = "Something went wro
   return fallback;
 }
 
-/**
- * On web, this app is always served from the same origin as the API (via the
- * `/api/:path*` rewrite in vercel.json), so it must ALWAYS use relative paths —
- * never an absolute URL — regardless of what EXPO_PUBLIC_DOMAIN happens to be
- * set to in the build environment. EXPO_PUBLIC_DOMAIN is inlined at build time
- * by Expo and is meant for the native Expo Go path (see scripts/build.js), which
- * has no "origin" of its own and genuinely needs an absolute URL. Letting it leak
- * into the web build silently hardcodes a cross-origin endpoint that bypasses the
- * rewrite entirely.
- */
-function resolveApiBaseUrl(rawDomain: string | undefined): string {
-  if (Platform.OS === "web") {
-    return "";
-  }
-
-  const domain = (rawDomain ?? "").trim();
-  if (domain === "") {
-    return "";
-  }
-  return /^https?:\/\//i.test(domain) ? domain.replace(/\/+$/, "") : `https://${domain}`;
-}
-
-const API_URL = resolveApiBaseUrl(process.env.EXPO_PUBLIC_DOMAIN);
+const API_URL = "https://vercel.app";
 
 let authToken: string | null = null;
 
-/** Called by the session layer whenever the signed-in token changes. */
 export function setAuthToken(token: string | null): void {
   authToken = token;
 }
@@ -227,7 +198,6 @@ async function request<T = any>(config: RequestConfig): Promise<T> {
         details = err.details;
       }
     } catch {
-      // Body wasn't JSON (or was empty) — keep the generic status-based message.
     }
 
     throw new ApiError(response.status, code, message, details);
