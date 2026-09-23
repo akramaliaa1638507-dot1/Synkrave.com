@@ -3,7 +3,7 @@ import { db, publicUserColumns, sessions, users, type PublicUser } from "@worksp
 import { and, desc, eq, gt, isNull, notInArray, or, sql } from "drizzle-orm";
 import { getEnv } from "../config/env";
 
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}\$/;
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_ACTIVE_SESSIONS_PER_USER = 10;
 const TOUCH_INTERVAL_MS = 5 * 60 * 1000;
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -39,7 +39,7 @@ export function extractBearerToken(header: string | undefined): string | undefin
   if (header === undefined || header.length > 200) {
     return undefined;
   }
-  const match = /^Bearer\s+(\S+)\$/i.exec(header);
+  const match = /^Bearer\s+(\S+)$/i.exec(header);
   return match?.[1];
 }
 
