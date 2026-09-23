@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { api, userFacingMessage, type ModelCatalog, type ModelDefinition } from "@/lib/api";
+import { api, type ModelCatalog, type ModelDefinition } from "@/lib/api";
 
 export type ModelCatalogStatus = "loading" | "ready" | "error";
 
@@ -36,7 +36,7 @@ export function useModelCatalog(): UseModelCatalog {
         }
         setStatus("ready");
       })
-      .catch((failure: unknown) => {
+      .catch(() => {
         if (controller.signal.aborted) return;
         setModels(FALLBACK_MODELS);
         setError(null);
