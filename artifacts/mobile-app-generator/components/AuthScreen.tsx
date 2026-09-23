@@ -13,10 +13,10 @@ const colors = {
   mutedForeground: '#64748b'
 };
 
-// Fixed, deterministic redirect target — do NOT let this default to the
-// current page's path, since this app is a client-routed SPA and the
-// "current path" changes depending on where the user opened the login
-// screen from. Register this exact value in Google Cloud Console.
+// Fixed, deterministic redirect target — must not depend on __DEV__ or on
+// the current page path, since this is a client-routed SPA. Register the
+// value shown on screen below in Google Cloud Console, then delete the
+// debug line once it's working.
 const GOOGLE_REDIRECT_URI = makeRedirectUri({ path: "" });
 
 export function AuthScreen() {
@@ -34,23 +34,11 @@ export function AuthScreen() {
   });
 
   useEffect(() => {
-    if (__DEV__) {
-      // One-time: copy this exact value into Google Cloud Console → Credentials →
-      // your OAuth client → Authorized redirect URIs.
-      console.log("Google OAuth redirect URI:", GOOGLE_REDIRECT_URI);
-    }
-  }, []);
-
-  // ...rest unchanged
-
-  useEffect(() => {
     if (googleResponse?.type === "success" && googleResponse.params?.id_token) {
       loginWithGoogle(googleResponse.params.id_token).catch((err) => {
         toast.error("Google sign-in failed", userFacingMessage(err));
       });
     }
-    // loginWithGoogle intentionally omitted: it's stable across renders for our purposes
-    // and re-running this effect on every identity change would double-fire the request.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [googleResponse]);
 
@@ -82,6 +70,15 @@ export function AuthScreen() {
         <Text style={styles.googleButtonText}>Continue with Google</Text>
       </Pressable>
 
+      {/* TEMPORARY — delete this Text block once Google sign-in works.
+          Copy this exact string into Google Cloud Console → Credentials →
+          your OAuth client → Authorized redirect URIs. */}
+      {Platform.OS === "web" && (
+        <Text selectable style={styles.debugText}>
+          redirect_uri: {GOOGLE_REDIRECT_URI}
+        </Text>
+      )}
+
       <View style={styles.dividerRow}>
         <View style={[styles.divider, { backgroundColor: colors.border }]} />
         <Text style={{ color: colors.mutedForeground, fontSize: 12 }}>OR</Text>
@@ -104,6 +101,7 @@ const styles = StyleSheet.create({
   toggle: { color: '#00ffff', textAlign: 'center', marginTop: 15 },
   googleButton: { alignItems: "center", borderRadius: 14, borderWidth: 1.5, flexDirection: "row", gap: 10, justifyContent: "center", minHeight: 52, marginBottom: 16, borderColor: colors.border, backgroundColor: '#1e293b' },
   googleButtonText: { fontFamily: Platform.OS === 'web' ? 'System, -apple-system, sans-serif' : 'Inter_600SemiBold', fontSize: 15, fontWeight: '600' },
+  debugText: { color: '#f59e0b', fontSize: 11, textAlign: 'center', marginBottom: 12 },
   dividerRow: { alignItems: "center", flexDirection: "row", gap: 10, marginBottom: 16 },
   divider: { flex: 1, height: 1 }
 });
