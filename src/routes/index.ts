@@ -4,7 +4,7 @@ import auth from "./auth";
 import database from "./database";
 import generate from "./generate";
 import health from "./health";
-import models from "./models";
+import models from "./model";
 import templates from "./templates";
 
 /**
