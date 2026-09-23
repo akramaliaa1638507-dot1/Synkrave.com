@@ -2,6 +2,7 @@ import { db, emailInputSchema, insertUserSchema, publicUserColumns, users, type 
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
+import { getEnv } from "../config/env";
 import { toPublicPlan } from "../config/plans";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
 import {
@@ -13,31 +14,6 @@ import {
 } from "../lib/password";
 import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
 import { getAuth, requireAuth } from "../middleware/auth";
-
-/**
- * Email and password authentication.
- *
- *   POST /api/auth/register     create an account and a session
- *   POST /api/auth/login        sign in
- *   POST /api/auth/logout       end the current session
- *   POST /api/auth/logout-all   end every session of the account
- *   GET  /api/auth/me           current user and plan
- *
- * Security properties:
- * - Bodies are strict: unknown keys (for example `role` or `tier`) are rejected, so a client
- *   can never set its own role or plan.
- * - New accounts are always role "user" and tier "free". Only backend code and the database
- *   change those.
- * - Login answers with one generic error for unknown email, wrong password, Google-only and
- *   disabled accounts, and spends the same hashing time in every case.
- * - Failed attempts are counted in the database before the password is checked, so parallel
- *   guesses cannot beat the limit. Five failures lock the account for 15 minutes.
- * - Tokens are returned once, in the response body, and only their hash is stored.
- *
- * Known limits, handled in later steps: no email verification yet, no password reset, and
- * IP-level rate limiting needs the platform firewall or a shared store, because in-memory
- * counters do not work across serverless instances.
- */
 
 const MAX_FAILED_ATTEMPTS = 5;
 const LOCK_MINUTES = 15;
@@ -54,6 +30,19 @@ const loginSchema = z.strictObject({
   email: emailInputSchema,
   password: z.string().min(1).max(128),
 });
+
+const googleLoginSchema = z.strictObject({
+  token: z.string().min(10),
+});
+
+interface GoogleTokenInfo {
+  sub: string;
+  email?: string;
+  email_verified?: string | boolean;
+  aud: string;
+  iss: string;
+  name?: string;
+}
 
 function invalidCredentials(): HttpError {
   return new HttpError(401, "invalid_credentials", "Invalid email or password.");
@@ -82,6 +71,45 @@ function sendAuthResponse(res: Response, status: number, user: PublicUser, sessi
   });
 }
 
+/**
+ * Verifies a Google ID token by asking Google directly, rather than pulling in a JWKS
+ * library. Fine for this volume of traffic; revisit if auth becomes a hot path.
+ */
+async function verifyGoogleIdToken(idToken: string): Promise<GoogleTokenInfo> {
+  const response = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+  );
+
+  if (!response.ok) {
+    throw new HttpError(401, "invalid_google_token", "Google rejected this sign-in token.");
+  }
+
+  const info = (await response.json()) as GoogleTokenInfo;
+
+  const expectedAudiences = (getEnv().GOOGLE_CLIENT_ID ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  if (expectedAudiences.length === 0) {
+    throw new HttpError(500, "google_not_configured", "Google sign-in is not configured on the server.");
+  }
+
+  if (!expectedAudiences.includes(info.aud)) {
+    throw new HttpError(401, "invalid_google_token", "This sign-in token was issued for a different app.");
+  }
+
+  if (info.iss !== "accounts.google.com" && info.iss !== "https://accounts.google.com") {
+    throw new HttpError(401, "invalid_google_token", "This sign-in token has an unexpected issuer.");
+  }
+
+  if (!info.email || (info.email_verified !== true && info.email_verified !== "true")) {
+    throw new HttpError(401, "google_email_unverified", "Your Google account's email isn't verified.");
+  }
+
+  return info;
+}
+
 const router = Router();
 
 router.use("/auth", (_req, res, next) => {
@@ -102,7 +130,6 @@ router.post(
       throw new HttpError(400, "weak_password", policyMessage);
     }
 
-    // Hash before touching the database so a taken email and a new email take the same time.
     const passwordHash = await hashPassword(input.password);
 
     let created: PublicUser | undefined;
@@ -161,7 +188,6 @@ router.post(
       throw accountLocked(res, lockedUntil);
     }
 
-    // Count this attempt first, atomically. An expired lock restarts the count at 1.
     const nextAttempts = sql`case when ${users.lockedUntil} is not null and ${users.lockedUntil} <= now() then 1 else ${users.failedLoginAttempts} + 1 end`;
 
     const [claimed] = await db
@@ -174,7 +200,6 @@ router.post(
       .returning({ id: users.id });
 
     if (claimed === undefined) {
-      // The account was locked by a parallel request after the check above.
       throw accountLocked(res, null);
     }
 
@@ -194,6 +219,80 @@ router.post(
         ...(upgradedHash !== undefined ? { passwordHash: upgradedHash } : {}),
       })
       .where(eq(users.id, user.id));
+
+    const session = await createSession(user.id, requestMeta(req));
+    sendAuthResponse(res, 200, user, session);
+  }),
+);
+
+router.post(
+  "/auth/google",
+  asyncHandler(async (req, res) => {
+    const { token } = parseBody(googleLoginSchema, req.body);
+    const info = await verifyGoogleIdToken(token);
+    const email = info.email!.toLowerCase().trim();
+
+    // 1. Already linked to this Google identity.
+    const [byGoogleSub] = await db
+      .select({ ...publicUserColumns, disabledAt: users.disabledAt })
+      .from(users)
+      .where(eq(users.googleSub, info.sub))
+      .limit(1);
+
+    let account = byGoogleSub;
+
+    if (account === undefined) {
+      // 2. Existing password account with this email — link Google to it.
+      const [byEmail] = await db
+        .select({ ...publicUserColumns, disabledAt: users.disabledAt })
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+
+      if (byEmail !== undefined) {
+        if (byEmail.disabledAt !== null) {
+          throw invalidCredentials();
+        }
+        const [updated] = await db
+          .update(users)
+          .set({
+            googleSub: info.sub,
+            emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+          })
+          .where(eq(users.id, byEmail.id))
+          .returning(publicUserColumns);
+        account = { ...updated, disabledAt: null };
+      } else {
+        // 3. Brand new account.
+        let created: PublicUser | undefined;
+        try {
+          const values = insertUserSchema.parse({
+            email,
+            displayName: info.name ?? null,
+            googleSub: info.sub,
+          });
+          [created] = await db.insert(users).values(values).returning(publicUserColumns);
+        } catch (error) {
+          if (isUniqueViolation(error)) {
+            throw new HttpError(409, "email_taken", "An account with this email already exists.");
+          }
+          throw error;
+        }
+        if (created === undefined) {
+          throw new Error("User insert returned no row");
+        }
+        await db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, created.id));
+        account = { ...created, disabledAt: null, emailVerifiedAt: new Date() };
+      }
+    }
+
+    if (account.disabledAt !== null) {
+      throw invalidCredentials();
+    }
+
+    const { disabledAt, ...user } = account;
+
+    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
 
     const session = await createSession(user.id, requestMeta(req));
     sendAuthResponse(res, 200, user, session);
