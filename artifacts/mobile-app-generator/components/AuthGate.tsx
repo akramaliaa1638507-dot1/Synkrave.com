@@ -1,12 +1,12 @@
 import React from 'react';
 import { View, ActivityIndicator, StyleSheet } from 'react-native';
-import { useSession } from '../lib/session';
+import { useSession } from '@/lib/session';
 import { AuthScreen } from './AuthScreen';
 
 export function AuthGate({ children }: { children: React.ReactNode }) {
-  const { user, loading } = useSession();
+  const { state } = useSession();
 
-  if (loading) {
+  if (state.status === 'loading') {
     return (
       <View style={styles.center}>
         <ActivityIndicator size="large" color="#00ffff" />
@@ -14,7 +14,7 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     );
   }
 
-  if (!user) {
+  if (state.status !== 'signedIn' || state.user === null) {
     return <AuthScreen />;
   }
 
