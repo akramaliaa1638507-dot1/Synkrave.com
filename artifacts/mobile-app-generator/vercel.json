@@ -3,9 +3,7 @@
   "buildCommand": "pnpm exec expo export --platform web --output-dir dist",
   "outputDirectory": "dist",
   "rewrites": [
-    {
-      "source": "/((?!_expo/).*)",
-      "destination": "/index.html"
-    }
+    { "source": "/api/:path*", "destination": "https://<your-backend-domain>/api/:path*" },
+    { "source": "/((?!_expo/).*)", "destination": "/index.html" }
   ]
 }
