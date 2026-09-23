@@ -2,7 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { View, TextInput, Button, StyleSheet, Text, Pressable, Platform } from 'react-native';
 import * as Google from "expo-auth-session/providers/google";
 import { Feather } from "@expo/vector-icons";
-import { useSession } from '../lib/session';
+import { useSession } from '@/lib/session';
+import { useToast } from '@/components/ui/Toast';
+import { userFacingMessage } from '@/lib/api';
 
 const colors = {
   border: '#1e293b',
@@ -12,21 +14,29 @@ const colors = {
 
 export function AuthScreen() {
   const { login, register, loginWithGoogle } = useSession();
+  const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [isRegistering, setIsRegistering] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
 
   const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "placeholder.apps.googleusercontent.com";
   const [, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({ clientId: googleClientId });
 
   useEffect(() => {
     if (googleResponse?.type === "success" && googleResponse.params?.id_token) {
-      loginWithGoogle(googleResponse.params.id_token).catch((err) => console.error(err));
+      loginWithGoogle(googleResponse.params.id_token).catch((err) => {
+        toast.error("Google sign-in failed", userFacingMessage(err));
+      });
     }
+    // loginWithGoogle intentionally omitted: it's stable across renders for our purposes
+    // and re-running this effect on every identity change would double-fire the request.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [googleResponse]);
 
   const handleSubmit = async () => {
-    if (!email || !password) return;
+    if (!email || !password || submitting) return;
+    setSubmitting(true);
     try {
       if (isRegistering) {
         await register({ email, password });
@@ -34,7 +44,9 @@ export function AuthScreen() {
         await login({ email, password });
       }
     } catch (err) {
-      console.error(err);
+      toast.error(isRegistering ? "Couldn't create account" : "Couldn't sign in", userFacingMessage(err));
+    } finally {
+      setSubmitting(false);
     }
   };
 
@@ -58,7 +70,7 @@ export function AuthScreen() {
 
       <TextInput style={styles.input} placeholder="Email" value={email} onChangeText={setEmail} autoCapitalize="none" placeholderTextColor="#64748b" />
       <TextInput style={styles.input} placeholder="Password" value={password} onChangeText={setPassword} secureTextEntry placeholderTextColor="#64748b" />
-      <Button title={isRegistering ? "Sign Up" : "Sign In"} onPress={handleSubmit} color="#00ffff" />
+      <Button title={isRegistering ? "Sign Up" : "Sign In"} onPress={handleSubmit} disabled={submitting} color="#00ffff" />
       <Text style={styles.toggle} onPress={() => setIsRegistering(!isRegistering)}>
         {isRegistering ? "Already have an account? Sign In" : "Don't have an account? Sign Up"}
       </Text>
