@@ -7,14 +7,20 @@ let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
 
 export function getDB() {
   if (!dbInstance) {
-    const connectionString = process.env.DATABASE_URL || "postgresql://postgres:postgres@localhost:5432/synkrave";
-    
+    const connectionString = process.env.DATABASE_URL;
+
+    if (!connectionString) {
+      throw new Error(
+        "DATABASE_URL is not set. Add it in Vercel under Settings > Environment Variables (Production) and redeploy.",
+      );
+    }
+
     try {
-      client = postgres(connectionString, { 
+      client = postgres(connectionString, {
         max: 1,
         idle_timeout: 10,
         connect_timeout: 10,
-        ssl: connectionString.includes('localhost') ? false : { rejectUnauthorized: false }
+        ssl: connectionString.includes('localhost') ? false : { rejectUnauthorized: false },
       });
       dbInstance = drizzle(client, { schema });
     } catch (error) {
