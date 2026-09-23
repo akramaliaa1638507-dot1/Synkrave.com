@@ -1,6 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { View, TextInput, Button, StyleSheet, Text, Pressable, Platform } from 'react-native';
 import * as Google from "expo-auth-session/providers/google";
+import { makeRedirectUri } from "expo-auth-session";
 import { Feather } from "@expo/vector-icons";
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/ui/Toast';
@@ -12,6 +13,12 @@ const colors = {
   mutedForeground: '#64748b'
 };
 
+// Fixed, deterministic redirect target — do NOT let this default to the
+// current page's path, since this app is a client-routed SPA and the
+// "current path" changes depending on where the user opened the login
+// screen from. Register this exact value in Google Cloud Console.
+const GOOGLE_REDIRECT_URI = makeRedirectUri({ path: "" });
+
 export function AuthScreen() {
   const { login, register, loginWithGoogle } = useSession();
   const toast = useToast();
@@ -21,7 +28,20 @@ export function AuthScreen() {
   const [submitting, setSubmitting] = useState(false);
 
   const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "placeholder.apps.googleusercontent.com";
-  const [, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({ clientId: googleClientId });
+  const [, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
+    clientId: googleClientId,
+    redirectUri: GOOGLE_REDIRECT_URI,
+  });
+
+  useEffect(() => {
+    if (__DEV__) {
+      // One-time: copy this exact value into Google Cloud Console → Credentials →
+      // your OAuth client → Authorized redirect URIs.
+      console.log("Google OAuth redirect URI:", GOOGLE_REDIRECT_URI);
+    }
+  }, []);
+
+  // ...rest unchanged
 
   useEffect(() => {
     if (googleResponse?.type === "success" && googleResponse.params?.id_token) {
