@@ -152,9 +152,23 @@ export function userFacingMessage(error: unknown, fallback = "Something went wro
   return fallback;
 }
 
-// Set EXPO_PUBLIC_API_URL to your backend's origin (no trailing slash). Expo inlines it at build time.
-// The fallback is the value that was already in this file.
-const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "") || "https://vercel.app";
+// The backend project on Vercel. Used unless EXPO_PUBLIC_API_URL holds a valid origin.
+const BACKEND_URL = "https://synkrave-backend-engine.vercel.app";
+
+/**
+ * EXPO_PUBLIC_API_URL (inlined by Expo at build time) may override the backend, but only when it
+ * is a bare origin such as https://example.com. A value with a path (for example ending in /api)
+ * or the bare Vercel homepage (https://vercel.app) is ignored, so a mistyped variable can never
+ * send requests to the wrong place.
+ */
+function resolveApiUrl(): string {
+  const fromEnv = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
+  const isBareOrigin = /^https?:\/\/[^/\s]+$/i.test(fromEnv);
+  const isVercelHomepage = /^https?:\/\/(www\.)?vercel\.(app|com)$/i.test(fromEnv);
+  return isBareOrigin && !isVercelHomepage ? fromEnv : BACKEND_URL;
+}
+
+const API_URL = resolveApiUrl();
 
 let authToken: string | null = null;
 
