@@ -13,10 +13,10 @@ const app = express();
  * If it isn't echoed back in Access-Control-Allow-Origin, the browser hides the response and
  * fetch() throws, which the app reports as "Couldn't reach the server".
  *
- * - CORS_ORIGIN unset            -> reflect any origin (this API uses Bearer tokens, no cookies).
- * - CORS_ORIGIN set (comma list) -> those origins, normalised (trailing slash / case ignored),
- *                                   plus the production site, this team's preview deployments
- *                                   and localhost. "*" also means any origin.
+ * - FRONTEND_URL and CORS_ORIGIN both unset -> reflect any origin (this API uses Bearer tokens, no cookies).
+ * - Either set (CORS_ORIGIN may be a comma list) -> those origins, normalised (trailing slash / case
+ *   ignored), plus the production site, this team's preview deployments and localhost.
+ *   "*" in CORS_ORIGIN also means any origin.
  * - No Origin header (native app, curl, server-to-server) is always allowed.
  */
 const PRODUCTION_ORIGINS = ["https://synkrave.com", "https://www.synkrave.com"];
@@ -25,7 +25,10 @@ const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const normalizeOrigin = (origin: string): string => origin.trim().replace(/\/+$/, "").toLowerCase();
 
-const configuredOrigins = (getEnv().CORS_ORIGIN ?? "")
+const env = getEnv();
+const configuredOrigins = [env.FRONTEND_URL, env.CORS_ORIGIN]
+  .filter((value): value is string => Boolean(value))
+  .join(",")
   .split(",")
   .map(normalizeOrigin)
   .filter(Boolean);
