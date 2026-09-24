@@ -7,6 +7,8 @@ export interface AppEnv {
   SESSION_TTL_DAYS: number;
   GOOGLE_CLIENT_ID: string | undefined;
   CORS_ORIGIN: string | undefined;
+  /** Public address of the web app, e.g. https://synkrave.com. Added to the allowed CORS origins. */
+  FRONTEND_URL: string | undefined;
   /** Resend API key. Password-reset emails cannot be sent in production without it. */
   RESEND_API_KEY: string | undefined;
   /** Sender shown on outgoing email, e.g. "Synkrave <no-reply@synkrave.com>". The domain must be verified in Resend. */
@@ -37,6 +39,7 @@ export function getEnv(): AppEnv {
     SESSION_TTL_DAYS: sessionTtlDays,
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID?.trim() || undefined,
     CORS_ORIGIN: process.env.CORS_ORIGIN?.trim() || undefined,
+    FRONTEND_URL: process.env.FRONTEND_URL?.trim() || undefined,
     RESEND_API_KEY: process.env.RESEND_API_KEY?.trim() || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM?.trim() || undefined,
     OTP_SECRET: otpSecret,
