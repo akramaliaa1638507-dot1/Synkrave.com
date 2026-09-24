@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   View,
   TextInput,
@@ -18,7 +18,7 @@ import { makeRedirectUri } from "expo-auth-session";
 import { Feather } from "@expo/vector-icons";
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/ui/Toast';
-import { userFacingMessage } from '@/lib/api';
+import { api, userFacingMessage } from '@/lib/api';
 
 const colors = {
   background: '#0a0e17',
@@ -39,7 +39,15 @@ const SUPPORT_EMAIL = 'support@synkrave.com';
 
 const GOOGLE_REDIRECT_URI = makeRedirectUri({ path: "" });
 
-type FieldName = 'email' | 'password' | null;
+type FieldName = 'email' | 'password' | 'code' | 'newPassword' | 'confirmPassword' | null;
+type Mode = 'auth' | 'forgotEmail' | 'forgotReset';
+
+const OTP_LENGTH = 6;
+const OTP_TTL_MINUTES = 10;
+const RESEND_SECONDS = 60;
+// Mirrors PASSWORD_MIN_LENGTH on the server. The server stays the source of truth.
+const MIN_PASSWORD_LENGTH = 10;
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthScreen() {
   const { login, register, loginWithGoogle } = useSession();
@@ -50,6 +58,30 @@ export function AuthScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<FieldName>(null);
+
+  // Password reset
+  const [mode, setMode] = useState<Mode>('auth');
+  const [code, setCode] = useState('');
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showNewPassword, setShowNewPassword] = useState(false);
+  const [resendIn, setResendIn] = useState(0);
+  const newPasswordRef = useRef<TextInput>(null);
+  const confirmPasswordRef = useRef<TextInput>(null);
+  const mountedRef = useRef(true);
+
+  useEffect(() => {
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
+
+  useEffect(() => {
+    if (resendIn <= 0) return;
+    const timer = setTimeout(() => setResendIn((seconds) => Math.max(0, seconds - 1)), 1000);
+    return () => clearTimeout(timer);
+  }, [resendIn]);
 
   const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "placeholder.apps.googleusercontent.com";
   const [, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
@@ -81,6 +113,79 @@ export function AuthScreen() {
     }
   };
 
+  const clearResetFields = () => {
+    setCode('');
+    setNewPassword('');
+    setConfirmPassword('');
+    setShowNewPassword(false);
+    setResendIn(0);
+  };
+
+  const openForgotPassword = () => {
+    clearResetFields();
+    setMode('forgotEmail');
+  };
+
+  const backToSignIn = () => {
+    clearResetFields();
+    setMode('auth');
+    setIsRegistering(false);
+  };
+
+  const sendCode = async (isResend = false) => {
+    if (submitting) return;
+    const target = email.trim().toLowerCase();
+    if (!EMAIL_PATTERN.test(target)) {
+      toast.error("Enter a valid email", "Use the email address you signed up with.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.requestPasswordReset(target);
+      if (!mountedRef.current) return;
+      setEmail(target);
+      setCode('');
+      setResendIn(RESEND_SECONDS);
+      setMode('forgotReset');
+      toast.info(
+        isResend ? "Code sent again" : "Check your email",
+        `If an account exists for ${target}, a ${OTP_LENGTH}-digit code is on its way.`,
+      );
+    } catch (err) {
+      toast.error("Couldn't send the code", userFacingMessage(err));
+    } finally {
+      if (mountedRef.current) setSubmitting(false);
+    }
+  };
+
+  const handleReset = async () => {
+    if (submitting) return;
+    if (code.length !== OTP_LENGTH) {
+      toast.error("Enter the code", `Type the ${OTP_LENGTH}-digit code from your email.`);
+      return;
+    }
+    if (newPassword.length < MIN_PASSWORD_LENGTH) {
+      toast.error("Password too short", `Use at least ${MIN_PASSWORD_LENGTH} characters.`);
+      return;
+    }
+    if (newPassword !== confirmPassword) {
+      toast.error("Passwords don't match", "Type the same new password in both fields.");
+      return;
+    }
+    setSubmitting(true);
+    try {
+      await api.resetPassword({ email: email.trim().toLowerCase(), code, newPassword });
+      if (!mountedRef.current) return;
+      toast.success("Password updated", "Sign in with your new password.");
+      setPassword('');
+      backToSignIn();
+    } catch (err) {
+      toast.error("Couldn't reset your password", userFacingMessage(err));
+    } finally {
+      if (mountedRef.current) setSubmitting(false);
+    }
+  };
+
   const openSupport = () => {
     Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Password%20help`).catch(() => {
       toast.error("Couldn't open email", `Write to ${SUPPORT_EMAIL} for help.`);
@@ -108,130 +213,338 @@ export function AuthScreen() {
           </View>
 
           {/* Heading */}
-          <Text style={styles.eyebrow}>PROMPT TO BLUEPRINT</Text>
+          <Text style={styles.eyebrow}>
+            {mode === 'auth' ? 'PROMPT TO BLUEPRINT' : mode === 'forgotEmail' ? 'ACCOUNT RECOVERY' : 'VERIFY AND RESET'}
+          </Text>
           <Text style={styles.title}>
-            {isRegistering ? 'Create your workspace' : 'Sign in to your workspace'}
+            {mode === 'auth'
+              ? isRegistering
+                ? 'Create your workspace'
+                : 'Sign in to your workspace'
+              : mode === 'forgotEmail'
+                ? 'Reset your password'
+                : 'Check your email'}
           </Text>
           <Text style={styles.subtitle}>
-            Turn a description into a database blueprint you can export.
+            {mode === 'auth'
+              ? 'Turn a description into a database blueprint you can export.'
+              : mode === 'forgotEmail'
+                ? `Enter the email for your account and we'll send you a ${OTP_LENGTH}-digit code.`
+                : `We sent a ${OTP_LENGTH}-digit code to ${email.trim().toLowerCase()}. It expires in ${OTP_TTL_MINUTES} minutes.`}
           </Text>
 
-          {/* Form card */}
-          <View style={styles.card}>
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel="Continue with Google"
-              onPress={() => promptGoogle?.()}
-              style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
-            >
-              <Feather name="chrome" size={18} color={colors.foreground} />
-              <Text style={styles.googleButtonText}>Continue with Google</Text>
-            </Pressable>
-
-            <View style={styles.dividerRow}>
-              <View style={[styles.divider, { backgroundColor: colors.border }]} />
-              <Text style={styles.dividerText}>OR</Text>
-              <View style={[styles.divider, { backgroundColor: colors.border }]} />
-            </View>
-
-            {/* Tabs */}
-            <View style={styles.tabs} accessibilityRole="tablist">
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: !isRegistering }}
-                onPress={() => setIsRegistering(false)}
-                style={[styles.tab, !isRegistering && styles.tabActive]}
-              >
-                <Text style={[styles.tabText, !isRegistering && styles.tabTextActive]}>Sign in</Text>
-              </Pressable>
-              <Pressable
-                accessibilityRole="tab"
-                accessibilityState={{ selected: isRegistering }}
-                onPress={() => setIsRegistering(true)}
-                style={[styles.tab, isRegistering && styles.tabActive]}
-              >
-                <Text style={[styles.tabText, isRegistering && styles.tabTextActive]}>Create account</Text>
-              </Pressable>
-            </View>
-
-            {/* Email */}
-            <Text style={styles.label}>Email</Text>
-            <View style={[styles.inputWrap, focusedField === 'email' && styles.inputWrapFocused]}>
-              <Feather name="mail" size={20} color={colors.mutedForeground} />
-              <TextInput
-                style={styles.input}
-                placeholder="you@company.com"
-                placeholderTextColor={colors.mutedForeground}
-                value={email}
-                onChangeText={setEmail}
-                autoCapitalize="none"
-                autoCorrect={false}
-                keyboardType="email-address"
-                textContentType="emailAddress"
-                autoComplete="email"
-                returnKeyType="next"
-                onFocus={() => setFocusedField('email')}
-                onBlur={() => setFocusedField(null)}
-              />
-            </View>
-
-            {/* Password */}
-            <Text style={styles.label}>Password</Text>
-            <View style={[styles.inputWrap, focusedField === 'password' && styles.inputWrapFocused]}>
-              <Feather name="lock" size={20} color={colors.mutedForeground} />
-              <TextInput
-                style={styles.input}
-                placeholder="Your password"
-                placeholderTextColor={colors.mutedForeground}
-                value={password}
-                onChangeText={setPassword}
-                secureTextEntry={!showPassword}
-                autoCapitalize="none"
-                autoCorrect={false}
-                textContentType={isRegistering ? 'newPassword' : 'password'}
-                autoComplete={isRegistering ? 'password-new' : 'password'}
-                returnKeyType="go"
-                onSubmitEditing={handleSubmit}
-                onFocus={() => setFocusedField('password')}
-                onBlur={() => setFocusedField(null)}
-              />
+          {/* Sign in / Create account */}
+          {mode === 'auth' && (
+            <View style={styles.card}>
               <Pressable
                 accessibilityRole="button"
-                accessibilityLabel={showPassword ? "Hide password" : "Show password"}
-                onPress={() => setShowPassword((v) => !v)}
-                hitSlop={12}
+                accessibilityLabel="Continue with Google"
+                onPress={() => promptGoogle?.()}
+                style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
               >
-                <Feather name={showPassword ? "eye-off" : "eye"} size={20} color={colors.subtle} />
+                <Feather name="chrome" size={18} color={colors.foreground} />
+                <Text style={styles.googleButtonText}>Continue with Google</Text>
+              </Pressable>
+
+              <View style={styles.dividerRow}>
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+                <Text style={styles.dividerText}>OR</Text>
+                <View style={[styles.divider, { backgroundColor: colors.border }]} />
+              </View>
+
+              {/* Tabs */}
+              <View style={styles.tabs} accessibilityRole="tablist">
+                <Pressable
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: !isRegistering }}
+                  onPress={() => setIsRegistering(false)}
+                  style={[styles.tab, !isRegistering && styles.tabActive]}
+                >
+                  <Text style={[styles.tabText, !isRegistering && styles.tabTextActive]}>Sign in</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="tab"
+                  accessibilityState={{ selected: isRegistering }}
+                  onPress={() => setIsRegistering(true)}
+                  style={[styles.tab, isRegistering && styles.tabActive]}
+                >
+                  <Text style={[styles.tabText, isRegistering && styles.tabTextActive]}>Create account</Text>
+                </Pressable>
+              </View>
+
+              {/* Email */}
+              <Text style={styles.label}>Email</Text>
+              <View style={[styles.inputWrap, focusedField === 'email' && styles.inputWrapFocused]}>
+                <Feather name="mail" size={20} color={colors.mutedForeground} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="you@company.com"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
+                  returnKeyType="next"
+                  onFocus={() => setFocusedField('email')}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
+
+              {/* Password */}
+              <Text style={styles.label}>Password</Text>
+              <View style={[styles.inputWrap, focusedField === 'password' && styles.inputWrapFocused]}>
+                <Feather name="lock" size={20} color={colors.mutedForeground} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="Your password"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={password}
+                  onChangeText={setPassword}
+                  secureTextEntry={!showPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType={isRegistering ? 'newPassword' : 'password'}
+                  autoComplete={isRegistering ? 'password-new' : 'password'}
+                  returnKeyType="go"
+                  onSubmitEditing={handleSubmit}
+                  onFocus={() => setFocusedField('password')}
+                  onBlur={() => setFocusedField(null)}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showPassword ? "Hide password" : "Show password"}
+                  onPress={() => setShowPassword((v) => !v)}
+                  hitSlop={12}
+                >
+                  <Feather name={showPassword ? "eye-off" : "eye"} size={20} color={colors.subtle} />
+                </Pressable>
+              </View>
+
+              {/* Submit */}
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel={isRegistering ? "Create account" : "Sign in"}
+                onPress={handleSubmit}
+                disabled={submitting}
+                style={({ pressed }) => [
+                  styles.submitButton,
+                  { opacity: submitting ? 0.7 : pressed ? 0.9 : 1 },
+                ]}
+              >
+                {submitting ? (
+                  <ActivityIndicator color={colors.accentText} />
+                ) : (
+                  <Text style={styles.submitText}>{isRegistering ? 'Create account' : 'Sign in'}</Text>
+                )}
+              </Pressable>
+
+              {!isRegistering && (
+                <Text style={styles.supportText}>
+                  Forgot your password?{' '}
+                  <Text style={styles.supportLink} onPress={openForgotPassword} accessibilityRole="link">
+                    Reset it
+                  </Text>
+                </Text>
+              )}
+            </View>
+          )}
+
+          {/* Step 1: ask for the account email */}
+          {mode === 'forgotEmail' && (
+            <View style={styles.card}>
+              <Text style={styles.label}>Email</Text>
+              <View style={[styles.inputWrap, focusedField === 'email' && styles.inputWrapFocused]}>
+                <Feather name="mail" size={20} color={colors.mutedForeground} />
+                <TextInput
+                  style={styles.input}
+                  placeholder="you@company.com"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={email}
+                  onChangeText={setEmail}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  keyboardType="email-address"
+                  textContentType="emailAddress"
+                  autoComplete="email"
+                  returnKeyType="send"
+                  onSubmitEditing={() => sendCode(false)}
+                  onFocus={() => setFocusedField('email')}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Send reset code"
+                onPress={() => sendCode(false)}
+                disabled={submitting}
+                style={({ pressed }) => [
+                  styles.submitButton,
+                  { opacity: submitting ? 0.7 : pressed ? 0.9 : 1 },
+                ]}
+              >
+                {submitting ? (
+                  <ActivityIndicator color={colors.accentText} />
+                ) : (
+                  <Text style={styles.submitText}>Send code</Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Back to sign in"
+                onPress={backToSignIn}
+                hitSlop={8}
+                style={styles.linkRow}
+              >
+                <Feather name="arrow-left" size={16} color={colors.accent} />
+                <Text style={styles.supportLink}>Back to sign in</Text>
               </Pressable>
             </View>
+          )}
 
-            {/* Submit */}
-            <Pressable
-              accessibilityRole="button"
-              accessibilityLabel={isRegistering ? "Create account" : "Sign in"}
-              onPress={handleSubmit}
-              disabled={submitting}
-              style={({ pressed }) => [
-                styles.submitButton,
-                { opacity: submitting ? 0.7 : pressed ? 0.9 : 1 },
-              ]}
-            >
-              {submitting ? (
-                <ActivityIndicator color={colors.accentText} />
-              ) : (
-                <Text style={styles.submitText}>{isRegistering ? 'Create account' : 'Sign in'}</Text>
-              )}
-            </Pressable>
+          {/* Step 2: enter the emailed code and choose a new password */}
+          {mode === 'forgotReset' && (
+            <View style={styles.card}>
+              <Text style={styles.label}>Verification code</Text>
+              <View style={[styles.inputWrap, focusedField === 'code' && styles.inputWrapFocused]}>
+                <Feather name="hash" size={20} color={colors.mutedForeground} />
+                <TextInput
+                  style={[styles.input, styles.codeInput]}
+                  placeholder="000000"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={code}
+                  onChangeText={(text) => setCode(text.replace(/\D/g, '').slice(0, OTP_LENGTH))}
+                  keyboardType="number-pad"
+                  maxLength={OTP_LENGTH}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="oneTimeCode"
+                  autoComplete="one-time-code"
+                  returnKeyType="next"
+                  onSubmitEditing={() => newPasswordRef.current?.focus()}
+                  onFocus={() => setFocusedField('code')}
+                  onBlur={() => setFocusedField(null)}
+                  accessibilityLabel="Verification code"
+                />
+              </View>
 
-            {!isRegistering && (
+              <Text style={styles.label}>New password</Text>
+              <View style={[styles.inputWrap, focusedField === 'newPassword' && styles.inputWrapFocused]}>
+                <Feather name="lock" size={20} color={colors.mutedForeground} />
+                <TextInput
+                  ref={newPasswordRef}
+                  style={styles.input}
+                  placeholder={`At least ${MIN_PASSWORD_LENGTH} characters`}
+                  placeholderTextColor={colors.mutedForeground}
+                  value={newPassword}
+                  onChangeText={setNewPassword}
+                  secureTextEntry={!showNewPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="newPassword"
+                  autoComplete="password-new"
+                  returnKeyType="next"
+                  onSubmitEditing={() => confirmPasswordRef.current?.focus()}
+                  onFocus={() => setFocusedField('newPassword')}
+                  onBlur={() => setFocusedField(null)}
+                />
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showNewPassword ? "Hide password" : "Show password"}
+                  onPress={() => setShowNewPassword((v) => !v)}
+                  hitSlop={12}
+                >
+                  <Feather name={showNewPassword ? "eye-off" : "eye"} size={20} color={colors.subtle} />
+                </Pressable>
+              </View>
+
+              <Text style={styles.label}>Confirm new password</Text>
+              <View style={[styles.inputWrap, focusedField === 'confirmPassword' && styles.inputWrapFocused]}>
+                <Feather name="lock" size={20} color={colors.mutedForeground} />
+                <TextInput
+                  ref={confirmPasswordRef}
+                  style={styles.input}
+                  placeholder="Repeat the new password"
+                  placeholderTextColor={colors.mutedForeground}
+                  value={confirmPassword}
+                  onChangeText={setConfirmPassword}
+                  secureTextEntry={!showNewPassword}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                  textContentType="newPassword"
+                  autoComplete="password-new"
+                  returnKeyType="go"
+                  onSubmitEditing={handleReset}
+                  onFocus={() => setFocusedField('confirmPassword')}
+                  onBlur={() => setFocusedField(null)}
+                />
+              </View>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Reset password"
+                onPress={handleReset}
+                disabled={submitting}
+                style={({ pressed }) => [
+                  styles.submitButton,
+                  { opacity: submitting ? 0.7 : pressed ? 0.9 : 1 },
+                ]}
+              >
+                {submitting ? (
+                  <ActivityIndicator color={colors.accentText} />
+                ) : (
+                  <Text style={styles.submitText}>Reset password</Text>
+                )}
+              </Pressable>
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Resend code"
+                accessibilityState={{ disabled: resendIn > 0 || submitting }}
+                onPress={() => sendCode(true)}
+                disabled={resendIn > 0 || submitting}
+                hitSlop={8}
+                style={styles.linkRow}
+              >
+                <Text style={[styles.supportLink, (resendIn > 0 || submitting) && styles.linkDisabled]}>
+                  {resendIn > 0 ? `Resend code in ${resendIn}s` : 'Resend code'}
+                </Text>
+              </Pressable>
+
+              <View style={styles.linkSplit}>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Use a different email"
+                  onPress={() => {
+                    clearResetFields();
+                    setMode('forgotEmail');
+                  }}
+                  hitSlop={8}
+                >
+                  <Text style={styles.mutedLink}>Use a different email</Text>
+                </Pressable>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Back to sign in"
+                  onPress={backToSignIn}
+                  hitSlop={8}
+                >
+                  <Text style={styles.mutedLink}>Back to sign in</Text>
+                </Pressable>
+              </View>
+
               <Text style={styles.supportText}>
-                Forgot your password?{' '}
+                No email after a few minutes?{' '}
                 <Text style={styles.supportLink} onPress={openSupport} accessibilityRole="link">
                   Email support
                 </Text>
               </Text>
-            )}
-          </View>
+            </View>
+          )}
 
           <View style={styles.footerRow}>
             <Feather name="shield" size={16} color={colors.mutedForeground} style={styles.footerIcon} />
@@ -393,6 +706,26 @@ const styles = StyleSheet.create({
     marginTop: 20,
   },
   supportLink: { color: colors.accent, fontWeight: '600' },
+  linkDisabled: { opacity: 0.5 },
+  mutedLink: { color: colors.subtle, fontSize: 14, fontWeight: '600' },
+  linkRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+    marginTop: 20,
+  },
+  linkSplit: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    marginTop: 20,
+  },
+  codeInput: {
+    fontSize: 24,
+    fontWeight: '700',
+    letterSpacing: 8,
+    textAlign: 'center',
+  },
 
   footerRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 24, paddingHorizontal: 4 },
   footerIcon: { marginTop: 2, marginRight: 10 },
