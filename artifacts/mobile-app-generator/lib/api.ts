@@ -169,6 +169,7 @@ function resolveApiUrl(): string {
 }
 
 const API_URL = resolveApiUrl();
+const API_HOST = API_URL.replace(/^https?:\/\//i, "");
 
 let authToken: string | null = null;
 
@@ -208,7 +209,20 @@ async function request<T = any>(config: RequestConfig): Promise<T> {
     if (error instanceof DOMException && error.name === "AbortError") {
       throw new ApiError(0, "aborted", "Request was cancelled.");
     }
-    throw new ApiError(0, "network_error", "Couldn't reach the server. Check your connection and try again.");
+    // fetch() only rejects when no readable response came back: offline, DNS failure, a request the
+    // browser blocked for CORS, or a platform error page (timeout/crash) that carries no CORS headers.
+    // The address is in the message so a screenshot shows which server this build is calling.
+    console.error("[api] network error", {
+      url: `${API_URL}${config.path}`,
+      pageOrigin: typeof window !== "undefined" ? window.location?.origin : undefined,
+      platform: Platform.OS,
+      error,
+    });
+    throw new ApiError(
+      0,
+      "network_error",
+      `Couldn't reach the server (${API_HOST}). Check your connection and try again.`,
+    );
   }
 
   if (!response.ok) {
