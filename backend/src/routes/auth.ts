@@ -1,0 +1,331 @@
+import { db, emailInputSchema, insertUserSchema, publicUserColumns, users, type PublicUser } from "../db";
+import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
+import { Router, type Request, type Response } from "express";
+import { z } from "zod/v4";
+import { getEnv } from "../config/env";
+import { toPublicPlan } from "../config/plans";
+import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
+import {
+  hashPassword,
+  needsRehash,
+  validatePasswordPolicy,
+  verifyAgainstDummy,
+  verifyPassword,
+} from "../lib/password";
+import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
+import { getAuth, requireAuth } from "../middleware/auth";
+
+const MAX_FAILED_ATTEMPTS = 5;
+const LOCK_MINUTES = 15;
+
+const displayNameSchema = z.string().trim().min(1).max(100);
+
+const registerSchema = z.strictObject({
+  email: emailInputSchema,
+  password: z.string().min(1).max(128),
+  displayName: displayNameSchema.optional(),
+});
+
+const loginSchema = z.strictObject({
+  email: emailInputSchema,
+  password: z.string().min(1).max(128),
+});
+
+const googleLoginSchema = z.strictObject({
+  token: z.string().min(10),
+});
+
+interface GoogleTokenInfo {
+  sub: string;
+  email?: string;
+  email_verified?: string | boolean;
+  aud: string;
+  iss: string;
+  name?: string;
+}
+
+function invalidCredentials(): HttpError {
+  return new HttpError(401, "invalid_credentials", "Invalid email or password.");
+}
+
+function accountLocked(res: Response, until: Date | null): HttpError {
+  const seconds =
+    until === null ? LOCK_MINUTES * 60 : Math.max(1, Math.ceil((until.getTime() - Date.now()) / 1000));
+  res.setHeader("Retry-After", String(seconds));
+  return new HttpError(429, "account_locked", "Too many failed attempts. Try again later.");
+}
+
+function requestMeta(req: Request): { userAgent: string | null; ipAddress: string | null } {
+  return { userAgent: req.get("user-agent") ?? null, ipAddress: req.ip ?? null };
+}
+
+function serializeUser(user: PublicUser) {
+  return { ...user, plan: toPublicPlan(user.tier) };
+}
+
+function sendAuthResponse(res: Response, status: number, user: PublicUser, session: CreatedSession): void {
+  res.status(status).json({
+    token: session.token,
+    expiresAt: session.expiresAt.toISOString(),
+    user: serializeUser(user),
+  });
+}
+
+/**
+ * Verifies a Google ID token by asking Google directly, rather than pulling in a JWKS
+ * library. Fine for this volume of traffic; revisit if auth becomes a hot path.
+ */
+async function verifyGoogleIdToken(idToken: string): Promise<GoogleTokenInfo> {
+  const response = await fetch(
+    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
+  );
+
+  if (!response.ok) {
+    throw new HttpError(401, "invalid_google_token", "Google rejected this sign-in token.");
+  }
+
+  const info = (await response.json()) as GoogleTokenInfo;
+
+  const expectedAudiences = (getEnv().GOOGLE_CLIENT_ID ?? "")
+    .split(",")
+    .map((id) => id.trim())
+    .filter(Boolean);
+
+  if (expectedAudiences.length === 0) {
+    throw new HttpError(500, "google_not_configured", "Google sign-in is not configured on the server.");
+  }
+
+  if (!expectedAudiences.includes(info.aud)) {
+    throw new HttpError(401, "invalid_google_token", "This sign-in token was issued for a different app.");
+  }
+
+  if (info.iss !== "accounts.google.com" && info.iss !== "https://accounts.google.com") {
+    throw new HttpError(401, "invalid_google_token", "This sign-in token has an unexpected issuer.");
+  }
+
+  if (!info.email || (info.email_verified !== true && info.email_verified !== "true")) {
+    throw new HttpError(401, "google_email_unverified", "Your Google account's email isn't verified.");
+  }
+
+  return info;
+}
+
+const router = Router();
+
+router.use("/auth", (_req, res, next) => {
+  res.setHeader("Cache-Control", "no-store");
+  next();
+});
+
+router.post(
+  "/auth/register",
+  asyncHandler(async (req, res) => {
+    const input = parseBody(registerSchema, req.body);
+
+    const policyMessage = validatePasswordPolicy(input.password, {
+      email: input.email,
+      displayName: input.displayName,
+    });
+    if (policyMessage !== null) {
+      throw new HttpError(400, "weak_password", policyMessage);
+    }
+
+    const passwordHash = await hashPassword(input.password);
+
+    let created: PublicUser | undefined;
+    try {
+      const values = insertUserSchema.parse({
+        email: input.email,
+        displayName: input.displayName ?? null,
+        passwordHash,
+      });
+      [created] = await db.insert(users).values(values).returning(publicUserColumns);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new HttpError(409, "email_taken", "An account with this email already exists.");
+      }
+      throw error;
+    }
+
+    if (created === undefined) {
+      throw new Error("User insert returned no row");
+    }
+
+    const session = await createSession(created.id, requestMeta(req));
+    sendAuthResponse(res, 201, created, session);
+  }),
+);
+
+router.post(
+  "/auth/login",
+  asyncHandler(async (req, res) => {
+    const { email, password } = parseBody(loginSchema, req.body);
+
+    const [account] = await db
+      .select({
+        ...publicUserColumns,
+        passwordHash: users.passwordHash,
+        lockedUntil: users.lockedUntil,
+        disabledAt: users.disabledAt,
+      })
+      .from(users)
+      .where(eq(users.email, email))
+      .limit(1);
+
+    if (account === undefined) {
+      await verifyAgainstDummy(password);
+      throw invalidCredentials();
+    }
+
+    const { passwordHash, lockedUntil, disabledAt, ...user } = account;
+
+    if (passwordHash === null || disabledAt !== null) {
+      await verifyAgainstDummy(password);
+      throw invalidCredentials();
+    }
+
+    if (lockedUntil !== null && lockedUntil.getTime() > Date.now()) {
+      throw accountLocked(res, lockedUntil);
+    }
+
+    const nextAttempts = sql`case when ${users.lockedUntil} is not null and ${users.lockedUntil} <= now() then 1 else ${users.failedLoginAttempts} + 1 end`;
+
+    const [claimed] = await db
+      .update(users)
+      .set({
+        failedLoginAttempts: nextAttempts,
+        lockedUntil: sql`case when (${nextAttempts}) >= ${MAX_FAILED_ATTEMPTS}::int then now() + make_interval(mins => ${LOCK_MINUTES}::int) else null end`,
+      })
+      .where(and(eq(users.id, user.id), or(isNull(users.lockedUntil), lte(users.lockedUntil, sql`now()`))))
+      .returning({ id: users.id });
+
+    if (claimed === undefined) {
+      throw accountLocked(res, null);
+    }
+
+    const valid = await verifyPassword(password, passwordHash);
+    if (!valid) {
+      throw invalidCredentials();
+    }
+
+    const upgradedHash = needsRehash(passwordHash) ? await hashPassword(password) : undefined;
+
+    await db
+      .update(users)
+      .set({
+        failedLoginAttempts: 0,
+        lockedUntil: null,
+        lastLoginAt: new Date(),
+        ...(upgradedHash !== undefined ? { passwordHash: upgradedHash } : {}),
+      })
+      .where(eq(users.id, user.id));
+
+    const session = await createSession(user.id, requestMeta(req));
+    sendAuthResponse(res, 200, user, session);
+  }),
+);
+
+router.post(
+  "/auth/google",
+  asyncHandler(async (req, res) => {
+    const { token } = parseBody(googleLoginSchema, req.body);
+    const info = await verifyGoogleIdToken(token);
+    const email = info.email!.toLowerCase().trim();
+
+    // 1. Already linked to this Google identity.
+    const [byGoogleSub] = await db
+      .select({ ...publicUserColumns, disabledAt: users.disabledAt })
+      .from(users)
+      .where(eq(users.googleSub, info.sub))
+      .limit(1);
+
+    let account = byGoogleSub;
+
+    if (account === undefined) {
+      // 2. Existing password account with this email — link Google to it.
+      const [byEmail] = await db
+        .select({ ...publicUserColumns, disabledAt: users.disabledAt })
+        .from(users)
+        .where(eq(users.email, email))
+        .limit(1);
+
+      if (byEmail !== undefined) {
+        if (byEmail.disabledAt !== null) {
+          throw invalidCredentials();
+        }
+        const [updated] = await db
+          .update(users)
+          .set({
+            googleSub: info.sub,
+            emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+          })
+          .where(eq(users.id, byEmail.id))
+          .returning(publicUserColumns);
+        account = { ...updated, disabledAt: null };
+      } else {
+        // 3. Brand new account.
+        let created: PublicUser | undefined;
+        try {
+          const values = insertUserSchema.parse({
+            email,
+            displayName: info.name ?? null,
+            googleSub: info.sub,
+          });
+          [created] = await db.insert(users).values(values).returning(publicUserColumns);
+        } catch (error) {
+          if (isUniqueViolation(error)) {
+            throw new HttpError(409, "email_taken", "An account with this email already exists.");
+          }
+          throw error;
+        }
+        if (created === undefined) {
+          throw new Error("User insert returned no row");
+        }
+        await db.update(users).set({ emailVerifiedAt: new Date() }).where(eq(users.id, created.id));
+        account = { ...created, disabledAt: null, emailVerifiedAt: new Date() };
+      }
+    }
+
+    if (account.disabledAt !== null) {
+      throw invalidCredentials();
+    }
+
+    const { disabledAt, ...user } = account;
+
+    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+
+    const session = await createSession(user.id, requestMeta(req));
+    sendAuthResponse(res, 200, user, session);
+  }),
+);
+
+router.post(
+  "/auth/logout",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { sessionId } = getAuth(req);
+    await revokeSession(sessionId);
+    res.status(204).end();
+  }),
+);
+
+router.post(
+  "/auth/logout-all",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    await revokeAllSessions(user.id);
+    res.status(204).end();
+  }),
+);
+
+router.get(
+  "/auth/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    res.json({ user: serializeUser(user) });
+  }),
+);
+
+export default router;
