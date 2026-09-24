@@ -1,4 +1,4 @@
 {
   "version": 2,
-  "buildCommand": "node scripts/build-vercel.mjs"
+  "buildCommand": "node build-vercel.mjs"
 }
