@@ -14,6 +14,7 @@ import {
   StatusBar,
 } from 'react-native';
 import * as Google from "expo-auth-session/providers/google";
+import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import { Feather } from "@expo/vector-icons";
 import { useSession } from '@/lib/session';
@@ -34,6 +35,10 @@ const colors = {
   accent: '#6ce6f7',
   accentText: '#04222b',
 };
+
+// Web only: lets the Google sign-in window hand its result back to the app and close itself.
+// Without this call the redirect back from Google never completes.
+WebBrowser.maybeCompleteAuthSession();
 
 const SUPPORT_EMAIL = 'support@synkrave.com';
 
