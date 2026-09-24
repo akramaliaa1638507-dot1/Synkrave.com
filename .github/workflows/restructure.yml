@@ -1,0 +1,60 @@
+name: Restructure repository (run once)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  restructure:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Move, delete and rewrite imports
+        run: |
+          set -euo pipefail
+
+          test ! -d backend || { echo "backend/ already exists - nothing to do"; exit 1; }
+          test ! -d frontend || { echo "frontend/ already exists - nothing to do"; exit 1; }
+
+          # ---------- BACKEND ----------
+          mkdir backend
+          git mv src backend/src
+          git mv backend/src/server.ts backend/src/dev.ts
+          git mv lib/db/src backend/src/db
+          git mv lib/db/drizzle.config.ts backend/drizzle.config.ts
+          git mv lib/db/manual-Sql backend/manual-sql
+
+          # dead files: nothing imports them, and their names differ in case from their imports (breaks on Linux)
+          git rm -qf backend/src/lib/Validate.ts backend/src/lib/SafeParse.ts backend/src/lib/openai.ts backend/src/lib/template.ts
+
+          # @workspace/db becomes a plain relative import (every importing file sits one folder below src/)
+          grep -rlE '@workspace/db' backend/src | while read -r file; do
+            sed -i -e 's#"@workspace/db/schema"#"../db/schema"#g' \
+                   -e "s#'@workspace/db/schema'#'../db/schema'#g" \
+                   -e 's#"@workspace/db"#"../db"#g' \
+                   -e "s#'@workspace/db'#'../db'#g" "$file"
+          done
+          sed -i 's#\./src/schema/index\.ts#./src/db/schema/index.ts#' backend/drizzle.config.ts
+
+          # ---------- FRONTEND ----------
+          git mv artifacts/mobile-app-generator frontend
+          git rm -rqf frontend/.replit-artifact frontend/scripts frontend/server
+
+          # ---------- EVERYTHING ELSE AT THE ROOT ----------
+          git rm -rqf artifacts lib scripts attached_assets
+          git rm -qf .replit .replitignore replit.md .npmrc package.json pnpm-lock.yaml pnpm-workspace.yaml \
+                    tsconfig.json tsconfig.base.json vercel.json build-vercel.mjs
+
+          echo "Done. Remaining layout:"
+          git ls-files | cut -d/ -f1-2 | sort -u
+
+      - name: Commit and push
+        run: |
+          git config user.name "restructure-bot"
+          git config user.email "restructure-bot@users.noreply.github.com"
+          git add -A
+          git commit -m "Restructure into frontend/ and backend/ folders"
+          git push
