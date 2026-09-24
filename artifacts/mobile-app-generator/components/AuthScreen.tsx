@@ -20,6 +20,7 @@ import { Feather } from "@expo/vector-icons";
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/ui/Toast';
 import { api, userFacingMessage } from '@/lib/api';
+import { CANONICAL_WEB_ORIGIN, isCanonicalWebHost } from '@/lib/webOrigin';
 
 const colors = {
   background: '#0a0e17',
@@ -42,7 +43,11 @@ WebBrowser.maybeCompleteAuthSession();
 
 const SUPPORT_EMAIL = 'support@synkrave.com';
 
-const GOOGLE_REDIRECT_URI = makeRedirectUri({ path: "" });
+// On the live site the redirect URI is the exact string registered in Google Cloud Console
+// (https://synkrave.com). Anywhere else (localhost, native) fall back to Expo's default.
+const GOOGLE_REDIRECT_URI = isCanonicalWebHost() ? CANONICAL_WEB_ORIGIN : makeRedirectUri({ path: "" });
+
+const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "";
 
 type FieldName = 'email' | 'password' | 'code' | 'newPassword' | 'confirmPassword' | null;
 type Mode = 'auth' | 'forgotEmail' | 'forgotReset';
@@ -88,9 +93,8 @@ export function AuthScreen() {
     return () => clearTimeout(timer);
   }, [resendIn]);
 
-  const googleClientId = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID || "placeholder.apps.googleusercontent.com";
   const [, googleResponse, promptGoogle] = Google.useIdTokenAuthRequest({
-    clientId: googleClientId,
+    clientId: GOOGLE_CLIENT_ID || "placeholder.apps.googleusercontent.com",
     redirectUri: GOOGLE_REDIRECT_URI,
   });
 
@@ -99,8 +103,18 @@ export function AuthScreen() {
       loginWithGoogle(googleResponse.params.id_token).catch((err) => {
         toast.error("Google sign-in failed", userFacingMessage(err));
       });
+    } else if (googleResponse?.type === "error") {
+      toast.error("Google sign-in failed", googleResponse.error?.message ?? "Google returned an error.");
     }
   }, [googleResponse]);
+
+  const handleGooglePress = () => {
+    if (GOOGLE_CLIENT_ID === "") {
+      toast.error("Google sign-in isn't set up", "This build has no EXPO_PUBLIC_GOOGLE_CLIENT_ID. Add it in Vercel and redeploy.");
+      return;
+    }
+    promptGoogle?.();
+  };
 
   const handleSubmit = async () => {
     if (!email || !password || submitting) return;
@@ -244,7 +258,7 @@ export function AuthScreen() {
               <Pressable
                 accessibilityRole="button"
                 accessibilityLabel="Continue with Google"
-                onPress={() => promptGoogle?.()}
+                onPress={handleGooglePress}
                 style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
               >
                 <Feather name="chrome" size={18} color={colors.foreground} />
