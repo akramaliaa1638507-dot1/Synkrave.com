@@ -162,6 +162,39 @@ export const sessions = pgTable(
   ],
 );
 
+/**
+ * One-time passwords for the email password-reset flow.
+ *
+ * - `code_hash` is an HMAC-SHA256 of `${userId}:${code}` keyed with OTP_SECRET. The 6-digit
+ *   code itself is never stored, and a leaked table cannot be brute-forced without the secret.
+ * - At most one row per user is active at a time. Requesting a new code marks the previous
+ *   active row as consumed. Rows are kept for a day so the backend can rate-limit requests.
+ * - `attempts` is incremented atomically before a guess is compared, so parallel guesses
+ *   cannot exceed the cap.
+ * - Written by trusted backend code only (src/routes/passwordReset.ts).
+ */
+export const passwordResetOtps = pgTable(
+  "password_reset_otps",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    codeHash: text("code_hash").notNull(),
+    attempts: integer("attempts").notNull().default(0),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    consumedAt: timestamp("consumed_at", { withTimezone: true }),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("password_reset_otps_user_created_idx").on(t.userId, t.createdAt),
+    index("password_reset_otps_expires_at_idx").on(t.expiresAt),
+    check("password_reset_otps_code_hash_sha256_hex", sql`${t.codeHash} ~ '^[0-9a-f]{64}$'`),
+    check("password_reset_otps_attempts_non_negative", sql`${t.attempts} >= 0`),
+    check("password_reset_otps_expiry_after_creation", sql`${t.expiresAt} > ${t.createdAt}`),
+  ],
+);
+
 /* -------------------------------------------------------------------------- */
 /* Projects and generation history                                            */
 /* -------------------------------------------------------------------------- */
@@ -399,6 +432,7 @@ export const feedback = pgTable(
 
 export const usersRelations = relations(users, ({ many }) => ({
   sessions: many(sessions),
+  passwordResetOtps: many(passwordResetOtps),
   projects: many(projects),
   generationHistory: many(generationHistory),
   subscriptions: many(subscriptions),
@@ -408,6 +442,10 @@ export const usersRelations = relations(users, ({ many }) => ({
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
   user: one(users, { fields: [sessions.userId], references: [users.id] }),
+}));
+
+export const passwordResetOtpsRelations = relations(passwordResetOtps, ({ one }) => ({
+  user: one(users, { fields: [passwordResetOtps.userId], references: [users.id] }),
 }));
 
 export const projectsRelations = relations(projects, ({ one, many }) => ({
@@ -519,6 +557,7 @@ export const insertFeedbackSchema = createInsertSchema(feedback, {
 export type User = typeof users.$inferSelect;
 export type PublicUser = Pick<User, keyof typeof publicUserColumns>;
 export type Session = typeof sessions.$inferSelect;
+export type PasswordResetOtp = typeof passwordResetOtps.$inferSelect;
 export type Project = typeof projects.$inferSelect;
 export type GenerationHistory = typeof generationHistory.$inferSelect;
 export type Subscription = typeof subscriptions.$inferSelect;
