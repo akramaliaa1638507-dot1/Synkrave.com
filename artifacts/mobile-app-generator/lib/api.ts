@@ -16,6 +16,17 @@ export interface RegisterInput {
   name?: string;
 }
 
+export interface ResetPasswordInput {
+  email: string;
+  /** The 6-digit code from the email, digits only. */
+  code: string;
+  newPassword: string;
+}
+
+export interface PasswordResetRequestResult {
+  message: string;
+}
+
 export interface GenerateInput {
   templateId?: string;
   prompt?: string;
@@ -141,7 +152,9 @@ export function userFacingMessage(error: unknown, fallback = "Something went wro
   return fallback;
 }
 
-const API_URL = "https://vercel.app";
+// Set EXPO_PUBLIC_API_URL to your backend's origin (no trailing slash). Expo inlines it at build time.
+// The fallback is the value that was already in this file.
+const API_URL = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "") || "https://vercel.app";
 
 let authToken: string | null = null;
 
@@ -230,6 +243,29 @@ export const api = {
       method: "POST",
       path: "/api/auth/register",
       body: input,
+    });
+  },
+
+  /** Always resolves with a generic message, whether or not the email has an account. */
+  async requestPasswordReset(email: string, options: CallOptions = {}): Promise<PasswordResetRequestResult> {
+    return request({
+      ...options,
+      method: "POST",
+      path: "/api/auth/forgot-password",
+      body: { email },
+      parse: (data: any) => ({
+        message: typeof data?.message === "string" ? data.message : "If an account exists, a code is on its way.",
+      }),
+    });
+  },
+
+  /** Resolves with nothing on success. Every session on the account is signed out by the server. */
+  async resetPassword(input: ResetPasswordInput, options: CallOptions = {}): Promise<void> {
+    return request({
+      ...options,
+      method: "POST",
+      path: "/api/auth/reset-password",
+      body: { email: input.email, code: input.code, newPassword: input.newPassword },
     });
   },
 
