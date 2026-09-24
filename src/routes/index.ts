@@ -5,6 +5,7 @@ import database from "./database";
 import generate from "./generate";
 import health from "./health";
 import models from "./model";
+import passwordReset from "./passwordReset";
 import templates from "./templates";
 
 /**
@@ -12,6 +13,7 @@ import templates from "./templates";
  *
  *   public   GET  /api/health
  *            POST /api/auth/register, /api/auth/login, /api/auth/google
+ *            POST /api/auth/forgot-password, /api/auth/reset-password
  *   signed in  everything else, including /api/generate, /api/templates, /api/models
  *   admin    GET  /api/health/database
  *
@@ -34,6 +36,7 @@ router.use("/health/database", ...requireRole("admin"));
 router.use(database);
 
 router.use(auth);
+router.use(passwordReset);
 
 router.use("/generate", requireAuth);
 router.use(generate);
