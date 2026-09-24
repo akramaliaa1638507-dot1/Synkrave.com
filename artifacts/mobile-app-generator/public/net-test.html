@@ -1,0 +1,29 @@
+<!doctype html>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Network test</title>
+<body style="font-family:monospace;background:#0a0e17;color:#e2e8f0;padding:16px;white-space:pre-wrap">
+<script>
+const API = "https://synkrave-backend-engine.vercel.app";
+const log = (m) => { document.body.append(m + "\n"); };
+async function run(label, url, init) {
+  try {
+    const r = await fetch(url, init);
+    const t = await r.text();
+    log(label + ": HTTP " + r.status + " " + (r.headers.get("content-type") || "") + "\n  " + t.slice(0, 160).replace(/\s+/g, " "));
+  } catch (e) {
+    log(label + ": BLOCKED (" + e.name + ": " + e.message + ")");
+  }
+}
+(async () => {
+  log("page origin: " + location.origin);
+  await run("1 GET  /api/health", API + "/api/health");
+  await run("2 GET  /api/health/ready", API + "/api/health/ready");
+  await run("3 POST /api/auth/login (dummy)", API + "/api/auth/login", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ email: "test@example.com", password: "wrong-password-123" }),
+  });
+  log("done");
+})();
+</script>
+</body>
