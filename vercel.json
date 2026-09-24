@@ -1,4 +1,4 @@
 {
-  "version": 2,
-  "buildCommand": "node build-vercel.mjs"
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "framework": "express"
 }
