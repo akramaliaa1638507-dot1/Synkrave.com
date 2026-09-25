@@ -9,18 +9,6 @@ import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQu
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
 import { getAuth, requireAuth } from "../middleware/auth";
 
-/**
- * POST /api/generate — the one route that actually spends a plan run and calls the model.
- *
- * Every input the model or the database might reject is checked before anything is written:
- * template existence and tier access (checkTemplateAccess), the prompt itself (resolvePrompt),
- * and the model id (getRunnableModel). Only then does a `pending` row get inserted, which is
- * also the free tier's real quota gate — see generation_history_one_free_per_user_uidx in
- * src/db/schema/index.ts. Paid tiers are checked in assertWithinPlanLimit before that insert.
- */
-
-// Run-cost weighting per model isn't implemented yet — MODELS in config/models.ts has no cost
-// field to weight by. Every generation costs 1 run until that's added.
 const RUN_COST = 1;
 
 const generateSchema = z.strictObject({
@@ -39,20 +27,26 @@ router.post(
     const input = parseBody(generateSchema, req.body);
 
     const access = checkTemplateAccess(input.templateId, user.tier);
-    if (!access.allowed) {
+    
+    if (access.allowed === false) {
       if (access.reason === "unknown_template") {
         throw new HttpError(400, "unknown_template", "Selected template does not exist.");
       }
-      throw new HttpError(
-        403,
-        "requires_upgrade",
-        `The "${access.template.title}" template needs the ${access.requiredTier} plan or higher.`,
-      );
+      if (access.reason === "insufficient_tier") {
+        throw new HttpError(
+          403,
+          "requires_upgrade",
+          `This template needs the ${access.requiredTier} plan or higher.`,
+        );
+      }
+      throw new HttpError(400, "bad_request", "Template access denied.");
     }
-    const { template } = access;
 
-    const promptResolution = resolvePrompt(template, input.prompt);
-    if (!promptResolution.ok) {
+    const { template } = access;
+    const promptVariables = input.prompt ? { userPrompt: input.prompt } : {};
+    const promptResolution = resolvePrompt(template, promptVariables);
+    
+    if (promptResolution.ok === false) {
       throw new HttpError(
         400,
         promptResolution.reason,
@@ -67,8 +61,6 @@ router.post(
       throw new HttpError(403, "model_unavailable", "This AI engine isn't available yet. Pick a different one.");
     }
 
-    // Clears out anything this same user abandoned mid-run before the quota check below, so a
-    // crashed previous request can never look like an in-flight or already-used run.
     await failStalePendingRuns(user.id);
     await assertWithinPlanLimit(user.id, user.tier, RUN_COST);
 
@@ -92,7 +84,6 @@ router.post(
       }
       generationId = row.id;
     } catch (error) {
-      // The free tier's real limit: this fires when a non-failed free-tier row already exists.
       if (isUniqueViolation(error)) {
         throw new HttpError(403, "plan_limit_reached", "Your free plan's one-time run has already been used.");
       }
@@ -100,7 +91,7 @@ router.post(
     }
 
     try {
-      const generated = await generateBlueprint(runnableModel.apiModelId, promptResolution.prompt);
+      const generated = await generateBlueprint(runnableModel.id, promptResolution.prompt);
 
       await db
         .update(generationHistory)
@@ -109,8 +100,6 @@ router.post(
           blueprint: generated.blueprint,
           inputTokens: generated.inputTokens,
           outputTokens: generated.outputTokens,
-          // Pricing per model isn't wired in yet — leave costMicroUsd null rather than guess at
-          // a $/token rate. Fill this in once real Anthropic pricing for this model is known.
           completedAt: new Date(),
         })
         .where(eq(generationHistory.id, generationId));
