@@ -1,4 +1,3 @@
-THIS_IS_A_CANARY_TEST
 import { eq } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
