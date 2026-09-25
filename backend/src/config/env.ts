@@ -15,6 +15,8 @@ export interface AppEnv {
   EMAIL_FROM: string | undefined;
   /** Secret used to HMAC one-time codes before they are stored. At least 32 characters. */
   OTP_SECRET: string | undefined;
+  /** Anthropic API key. Required for any Claude API calls (src/lib/anthropic.ts). */
+  ANTHROPIC_API_KEY: string | undefined;
 }
 
 const MIN_OTP_SECRET_LENGTH = 32;
@@ -43,6 +45,7 @@ export function getEnv(): AppEnv {
     RESEND_API_KEY: process.env.RESEND_API_KEY?.trim() || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM?.trim() || undefined,
     OTP_SECRET: otpSecret,
+    ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
   };
 
   return cached;
