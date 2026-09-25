@@ -103,6 +103,19 @@ export function validateBlueprint(input: unknown): BlueprintValidationResult {
   return { success: false, issues };
 }
 
+/** Safely reads the `issues` array off a failed validation result, whatever its exact declared shape. */
+function extractValidationIssues(result: unknown): BlueprintValidationIssue[] {
+  if (
+    typeof result === "object" &&
+    result !== null &&
+    "issues" in result &&
+    Array.isArray((result as { issues?: unknown }).issues)
+  ) {
+    return (result as { issues: BlueprintValidationIssue[] }).issues;
+  }
+  return [];
+}
+
 /**
  * Returns the parsed blueprint or throws BlueprintValidationError.
  * Call this immediately before writing to a jsonb blueprint column.
@@ -110,7 +123,7 @@ export function validateBlueprint(input: unknown): BlueprintValidationResult {
 export function assertValidBlueprint(input: unknown): Blueprint {
   const result = validateBlueprint(input);
   if (!result.success) {
-    throw new BlueprintValidationError(result.issues);
+    throw new BlueprintValidationError(extractValidationIssues(result));
   }
   return result.data;
 }
