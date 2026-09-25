@@ -152,7 +152,8 @@ export function userFacingMessage(error: unknown, fallback = "Something went wro
   return fallback;
 }
 
-// The backend project on Vercel. Used unless EXPO_PUBLIC_API_URL holds a valid origin.
+// The backend project on Vercel. Only used as a fallback: native builds (no origin of their own)
+// always need it, and web uses it if EXPO_PUBLIC_API_URL doesn't override it.
 const BACKEND_URL = "https://synkrave-backend-engine.vercel.app";
 
 /**
@@ -160,16 +161,30 @@ const BACKEND_URL = "https://synkrave-backend-engine.vercel.app";
  * is a bare origin such as https://example.com. A value with a path (for example ending in /api)
  * or the bare Vercel homepage (https://vercel.app) is ignored, so a mistyped variable can never
  * send requests to the wrong place.
+ *
+ * On web, with no override, this resolves to "" (same origin) rather than the absolute backend
+ * URL. `frontend/vercel.json` rewrites `/api/:path*` to the backend project, so a relative
+ * request never leaves the page's own origin: no cross-origin fetch, no CORS preflight, nothing
+ * for a browser to block. Native has no origin of its own, so it always needs the absolute URL.
  */
 function resolveApiUrl(): string {
   const fromEnv = (process.env.EXPO_PUBLIC_API_URL ?? "").trim().replace(/\/+$/, "");
   const isBareOrigin = /^https?:\/\/[^/\s]+$/i.test(fromEnv);
   const isVercelHomepage = /^https?:\/\/(www\.)?vercel\.(app|com)$/i.test(fromEnv);
-  return isBareOrigin && !isVercelHomepage ? fromEnv : BACKEND_URL;
+  if (isBareOrigin && !isVercelHomepage) return fromEnv;
+  return Platform.OS === "web" ? "" : BACKEND_URL;
 }
 
 const API_URL = resolveApiUrl();
-const API_HOST = API_URL.replace(/^https?:\/\//i, "");
+
+/** Human-readable "which server" for the network-error message below. */
+function apiHostForDisplay(): string {
+  if (API_URL !== "") return API_URL.replace(/^https?:\/\//i, "");
+  if (typeof window !== "undefined" && window.location) return window.location.host;
+  return "this site";
+}
+
+const API_HOST = apiHostForDisplay();
 
 let authToken: string | null = null;
 
