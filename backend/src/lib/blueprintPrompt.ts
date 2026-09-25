@@ -1,3 +1,38 @@
+import { BLUEPRINT_LIMITS, HTTP_METHODS } from "../db";
+
+/**
+ * Everything that shapes what the model produces for a generation. Kept apart from
+ * lib/anthropic.ts so the prompt and tool schema can be read, reviewed, and tuned without
+ * touching the code that actually calls the API.
+ */
+
+export const BLUEPRINT_TOOL_NAME = "emit_blueprint";
+
+export const BLUEPRINT_SYSTEM_PROMPT = `You are Synkrave's blueprint generation engine.
+
+Given a plain-language description of a business or app idea, design a complete, practical
+backend blueprint for it: the data entities and fields it needs, the REST API endpoints that
+operate on them, the app's pages or screens, and the core user flows connecting everything
+together.
+
+Rules:
+- Be concrete and specific to what was actually described. Do not return generic placeholder
+  content ("Entity1", "field1") — name things the way a real engineer building this app would.
+- Every entity needs at least one field beyond an id. Every API route operates on a named entity.
+- Keep the design proportional to the request: a simple idea gets a simple blueprint, not a
+  padded one.
+- Call the ${BLUEPRINT_TOOL_NAME} tool exactly once with the finished blueprint. Never respond
+  in plain text, and never call any other tool.`;
+
+/**
+ * JSON Schema for the tool's input, deliberately mirroring the limits in
+ * src/db/schema/blueprint.ts (BLUEPRINT_LIMITS) so an oversized response is rejected by the
+ * API call itself, not just by the zod check that runs afterward.
+ *
+ * Uses `as const` rather than importing Anthropic.Tool directly, so this file doesn't need
+ * the SDK type name. Structural compatibility is still checked at the call site in
+ * lib/anthropic.ts (`tools: [BLUEPRINT_TOOL]`).
+ */
 export const BLUEPRINT_TOOL = {
   name: BLUEPRINT_TOOL_NAME,
   description:
