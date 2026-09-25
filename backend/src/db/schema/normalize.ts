@@ -614,13 +614,26 @@ function unwrap(record: Json, log: WarningLog): Json {
   return record;
 }
 
+/** Safely reads a human-readable failure reason off a failed parse result, whatever its exact shape. */
+function extractFailureReason(parsed: unknown): string {
+  if (
+    typeof parsed === "object" &&
+    parsed !== null &&
+    "reason" in parsed &&
+    typeof (parsed as { reason?: unknown }).reason === "string"
+  ) {
+    return (parsed as { reason: string }).reason;
+  }
+  return "Failed to parse input as JSON";
+}
+
 function resolveRecord(input: unknown, maxChars: number, log: WarningLog): Json | undefined {
   let value: unknown = input;
 
   if (typeof value === "string") {
     const parsed = parseJsonObject(value, maxChars);
     if (!parsed.success) {
-      log.add(parsed.reason);
+      log.add(extractFailureReason(parsed));
       return undefined;
     }
     value = parsed.value;
@@ -703,4 +716,4 @@ export function normalizeBlueprint(input: unknown, options: NormalizeOptions = {
     usable: parsed.data.entities.length > 0,
     warnings: log.toArray(),
   };
-    }
+  }
