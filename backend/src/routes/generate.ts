@@ -28,31 +28,28 @@ router.post(
 
     const access = checkTemplateAccess(input.templateId, user.tier);
     
-    if (access.allowed === false) {
-      if (access.reason === "unknown_template") {
+    if (!access.allowed) {
+      if ("reason" in access && access.reason === "unknown_template") {
         throw new HttpError(400, "unknown_template", "Selected template does not exist.");
       }
-      if (access.reason === "insufficient_tier") {
-        throw new HttpError(
-          403,
-          "requires_upgrade",
-          `This template needs the ${access.requiredTier} plan or higher.`,
-        );
-      }
-      throw new HttpError(400, "bad_request", "Template access denied.");
+      
+      const reqTier = "requiredTier" in access ? access.requiredTier : "premium";
+      throw new HttpError(
+        403,
+        "requires_upgrade",
+        `This template needs the ${reqTier} plan or higher.`,
+      );
     }
 
     const { template } = access;
     const promptVariables = input.prompt ? { userPrompt: input.prompt } : {};
     const promptResolution = resolvePrompt(template, promptVariables);
     
-    if (promptResolution.ok === false) {
+    if (!promptResolution.ok) {
       throw new HttpError(
         400,
-        promptResolution.reason,
-        promptResolution.reason === "prompt_too_long"
-          ? `Keep your description under ${MAX_CUSTOM_PROMPT_CHARS} characters.`
-          : "Describe what you want to build first.",
+        "reason" in promptResolution ? promptResolution.reason : "bad_request",
+        "Describe what you want to build first.",
       );
     }
 
