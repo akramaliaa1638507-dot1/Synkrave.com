@@ -18,12 +18,27 @@ export function isCanonicalWebHost(): boolean {
 }
 
 /**
- * Vercel also serves every build at its own address (synkrave-<hash>-<team>.vercel.app).
- * Those are frozen snapshots of one old build, and Google rejects them as a redirect URI.
- * Anyone landing on one is sent to the real site, keeping the path, query and hash.
+ * Set from Vercel's own VERCEL_ENV by the "env" mapping in frontend/vercel.json:
+ * "production" on the production deployment, "preview" on every branch/PR deployment,
+ * undefined for anything not built by Vercel (local `expo export`, etc).
+ */
+const VERCEL_ENV = process.env.EXPO_PUBLIC_VERCEL_ENV;
+
+/**
+ * The production deployment is also served at its own address (synkrave-<hash>-<team>.vercel.app
+ * or www.synkrave.com). Google rejects those as a redirect URI, so a real user who lands on one
+ * is sent to the registered origin, keeping the path, query and hash.
+ *
+ * Preview deployments (branch and PR builds) are deliberately left alone: they need to stay put
+ * so they can be reviewed. Google sign-in still won't complete there, since Google Cloud Console
+ * only has https://synkrave.com registered as a redirect URI, but email/password sign-in and
+ * everything else works normally on the preview's own URL.
+ *
  * Returns true when a redirect was started, so the caller can skip rendering.
  */
 export function redirectToCanonicalOrigin(): boolean {
+  if (VERCEL_ENV !== "production") return false;
+
   const hostname = currentHostname();
   if (hostname === null) return false;
 
