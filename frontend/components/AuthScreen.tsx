@@ -17,6 +17,7 @@ import * as Google from "expo-auth-session/providers/google";
 import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import { Feather } from "@expo/vector-icons";
+import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/ui/Toast';
 import { api, userFacingMessage } from '@/lib/api';
@@ -261,7 +262,9 @@ export function AuthScreen() {
                 onPress={handleGooglePress}
                 style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
               >
-                <Feather name="chrome" size={18} color={colors.foreground} />
+                <View style={styles.googleIconBadge}>
+                  <GoogleIcon size={14} />
+                </View>
                 <Text style={styles.googleButtonText}>Continue with Google</Text>
               </Pressable>
 
@@ -647,6 +650,14 @@ const styles = StyleSheet.create({
     marginBottom: 16,
     borderColor: colors.border,
     backgroundColor: '#1e293b',
+  },
+  googleIconBadge: {
+    width: 22,
+    height: 22,
+    borderRadius: 4,
+    backgroundColor: '#ffffff',
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   googleButtonText: {
     color: colors.foreground,
