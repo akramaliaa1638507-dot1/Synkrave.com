@@ -3,9 +3,11 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { checkTemplateAccess, MAX_CUSTOM_PROMPT_CHARS, resolvePrompt } from "../config/templates";
 import { DEFAULT_MODEL_ID, getRunnableModel } from "../config/models";
+import { getPlan } from "../config/plans";
 import { db, generationHistory } from "../db";
 import { generateBlueprint } from "../lib/anthropic";
 import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQuota";
+import { consumeTokens, InsufficientTokensError, refundGeneration } from "../lib/tokenWallet";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
 import { getAuth, requireAuth } from "../middleware/auth";
 
@@ -27,12 +29,12 @@ router.post(
     const input = parseBody(generateSchema, req.body);
 
     const access = checkTemplateAccess(input.templateId, user.tier);
-    
+
     if (!access.allowed) {
       if ("reason" in access && access.reason === "unknown_template") {
         throw new HttpError(400, "unknown_template", "Selected template does not exist.");
       }
-      
+
       const reqTier = "requiredTier" in access ? access.requiredTier : "premium";
       throw new HttpError(
         403,
@@ -44,7 +46,7 @@ router.post(
     const { template } = access;
     const promptVariables = input.prompt ? { userPrompt: input.prompt } : {};
     const promptResolution = resolvePrompt(template, promptVariables);
-    
+
     if (!promptResolution.ok) {
       throw new HttpError(
         400,
@@ -59,6 +61,8 @@ router.post(
     }
 
     await failStalePendingRuns(user.id);
+    // Fast pre-check only — reads balance, deducts nothing. The actual, race-safe
+    // deduction happens via consumeTokens() below, after the pending row exists.
     await assertWithinPlanLimit(user.id, user.tier, RUN_COST);
 
     let generationId: string;
@@ -87,6 +91,35 @@ router.post(
       throw error;
     }
 
+    // Free tier never draws tokens — it's gated entirely by the DB unique index above.
+    // Every paid ("monthly") tier actually spends tokens here, atomically and FIFO
+    // (lib/tokenWallet.ts). This must run before the model call: deducting after
+    // completion would let a slow or retried request be called against balance that
+    // was never actually reserved.
+    const plan = getPlan(user.tier);
+    if (plan.limit.kind === "monthly") {
+      try {
+        await consumeTokens(user.id, generationId, RUN_COST);
+      } catch (error) {
+        if (error instanceof InsufficientTokensError) {
+          await db
+            .update(generationHistory)
+            .set({
+              status: "failed",
+              errorMessage: "Insufficient tokens for this run.",
+              completedAt: new Date(),
+            })
+            .where(eq(generationHistory.id, generationId));
+          throw new HttpError(
+            403,
+            "plan_limit_reached",
+            `You don't have enough tokens for this run. You have ${error.available} left.`,
+          );
+        }
+        throw error;
+      }
+    }
+
     try {
       const generated = await generateBlueprint(runnableModel.id, promptResolution.prompt);
 
@@ -113,6 +146,14 @@ router.post(
         .update(generationHistory)
         .set({ status: "failed", errorMessage: message.slice(0, 500), completedAt: new Date() })
         .where(eq(generationHistory.id, generationId));
+
+      // Refund whatever consumeTokens() drew for this run. Safe to call unconditionally —
+      // a free-tier generation drew nothing, so this is a harmless no-op for it. This is
+      // what makes an immediate model failure behave consistently with a timeout-based
+      // failure (failStalePendingRuns also refunds) — previously only timeouts were
+      // refunded, and an immediate failure quietly cost the user tokens for nothing.
+      await refundGeneration(generationId);
+
       throw error;
     }
   }),
