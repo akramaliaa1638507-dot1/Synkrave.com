@@ -53,7 +53,25 @@ app.use(
     maxAge: 86400,
   }),
 );
-app.use(json());
+
+/**
+ * Body parsing — one exception before the general JSON parser.
+ *
+ * POST /api/webhooks/lemonsqueezy needs the exact raw request bytes to verify Lemon
+ * Squeezy's HMAC-SHA256 signature (routes/webhooks.ts). Re-serializing an already
+ * JSON.parse()'d body is not guaranteed to reproduce byte-identical output (key order,
+ * number formatting), so signature verification against a re-serialized body would be
+ * unreliable — it could pass by coincidence on simple payloads and silently fail on
+ * others. This must run before json() and must be checked by exact path, not prefix,
+ * so no other /api route is affected.
+ */
+app.use((req, res, next) => {
+  if (req.path === "/api/webhooks/lemonsqueezy") {
+    express.raw({ type: "application/json" })(req, res, next);
+    return;
+  }
+  json()(req, res, next);
+});
 
 app.use("/api", router);
 
