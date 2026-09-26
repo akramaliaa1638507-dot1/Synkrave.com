@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/auth";
+import admin from "./admin";
 import auth from "./auth";
 import database from "./database";
 import generate from "./generate";
@@ -16,16 +17,16 @@ import templates from "./templates";
  *            POST /api/auth/forgot-password, /api/auth/reset-password
  *   signed in  everything else, including /api/generate, /api/templates, /api/models
  *   admin    GET  /api/health/database
+ *            GET  /api/admin/users, PATCH /api/admin/users/:id
+ *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
  *
  * There is no ambient auth middleware here or in app.ts — every non-public route applies
  * requireAuth itself (see the route file). Mounting a router below does not imply it's
  * protected; check the file.
  *
- * /api/generate now dispatches by model (src/config/models.ts) and rejects a coming_soon
- * model before calling any provider, but it still only requires a session — it does NOT yet
- * check whether the caller's plan/tier unlocks the requested template and does NOT enforce
- * the free/starter/growth run limits. Until that lands, every signed-in account can call it
- * without a limit, so do not point ANTHROPIC_API_KEY at a paid production key just yet.
+ * /api/generate dispatches by model (src/config/models.ts), rejects a coming_soon model
+ * before calling any provider, and enforces plan/tier limits via assertWithinPlanLimit
+ * and failStalePendingRuns (src/lib/generationQuota.ts) before calling the provider.
  */
 
 const router = Router();
@@ -34,6 +35,9 @@ router.use(health);
 
 router.use("/health/database", ...requireRole("admin"));
 router.use(database);
+
+router.use("/admin", ...requireRole("admin"));
+router.use("/admin", admin);
 
 router.use(auth);
 router.use(passwordReset);
