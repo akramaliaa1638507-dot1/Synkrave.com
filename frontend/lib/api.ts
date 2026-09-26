@@ -68,7 +68,9 @@ export interface ModelCatalog {
 }
 
 export type UserRole = "user" | "admin";
-export type MembershipTier = "free" | "starter" | "growth";
+export type MembershipTier = "free" | "starter" | "pro" | "elite" | "enterprise";
+/** Tiers sellable through self-serve Lemon Squeezy checkout. Enterprise is contact-sales only. */
+export type SelfServeTier = "starter" | "pro" | "elite";
 
 export interface PlanLimit {
   kind: "lifetime" | "monthly";
@@ -531,7 +533,7 @@ export const api = {
      * "coming soon" message rather than a generic error toast.
      */
     async checkout(
-      tier: Exclude<MembershipTier, "free">,
+      tier: SelfServeTier,
       interval: BillingInterval = "month",
       options: CallOptions = {},
     ): Promise<CheckoutResult> {
