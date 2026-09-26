@@ -14,9 +14,17 @@ import { useSignedInUser, useSession } from "@/lib/session";
  * The account menu shows who is signed in, the current plan and its limit, and the sign-out
  * actions. Everything shown comes from the server through the session, never from the device.
  *
+ * The plan-action button's label and style are derived entirely from user.tier:
+ *   free tier      -> "Upgrade", filled/prominent — a clear call to action
+ *   any paid tier  -> "Manage plan", subtle/outlined — the tier is already shown above it
+ * This needs no extra logic when a subscription expires: the backend's subscription_expired
+ * webhook (backend/src/routes/webhooks.ts) reverts users.tier to "free" server-side, and the
+ * next time the session is fetched, user.tier is "free" again, so this button reverts to
+ * "Upgrade" automatically — there is nothing to track or reset on the client.
+ *
  * Props are optional buttons. A menu item only appears when its handler is passed:
  *   onHelpPress    the help button and the "Help and support" item
- *   onPlansPress   the "See plans" button in the plan card
+ *   onPlansPress   the plan-action button in the plan card
  */
 
 export interface HeaderProps {
@@ -89,6 +97,7 @@ export function Header({ onHelpPress, onPlansPress }: HeaderProps) {
     enterprise: ENTERPRISE_GRAPHITE_BLUE,
   };
   const tone = tierTone[user.tier];
+  const isFreeTier = user.tier === "free";
 
   const closeMenu = () => {
     setMenuOpen(false);
@@ -211,13 +220,32 @@ export function Header({ onHelpPress, onPlansPress }: HeaderProps) {
                     closeMenu();
                     onPlansPress();
                   }}
-                  style={({ pressed }) => [
-                    styles.plansButton,
-                    { borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
-                  ]}
+                  style={({ pressed }) =>
+                    isFreeTier
+                      ? [
+                          styles.plansButtonPrimary,
+                          { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 },
+                        ]
+                      : [
+                          styles.plansButton,
+                          { borderColor: colors.border, opacity: pressed ? 0.75 : 1 },
+                        ]
+                  }
                 >
-                  <Feather name="layers" size={15} color={colors.primary} />
-                  <Text style={[styles.plansButtonText, { color: colors.primary }]}>See plans</Text>
+                  <Feather
+                    name={isFreeTier ? "trending-up" : "settings"}
+                    size={15}
+                    color={isFreeTier ? colors.primaryForeground : colors.primary}
+                  />
+                  <Text
+                    style={
+                      isFreeTier
+                        ? [styles.plansButtonTextPrimary, { color: colors.primaryForeground }]
+                        : [styles.plansButtonText, { color: colors.primary }]
+                    }
+                  >
+                    {isFreeTier ? "Upgrade" : "Manage plan"}
+                  </Text>
                 </Pressable>
               ) : null}
             </View>
@@ -449,6 +477,21 @@ const styles = StyleSheet.create({
   plansButtonText: {
     fontFamily: "Inter_600SemiBold",
     fontSize: 13,
+  },
+  plansButtonPrimary: {
+    alignItems: "center",
+    alignSelf: "stretch",
+    borderRadius: 10,
+    flexDirection: "row",
+    gap: 8,
+    justifyContent: "center",
+    marginTop: 10,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+  },
+  plansButtonTextPrimary: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 14,
   },
   divider: {
     height: 1,
