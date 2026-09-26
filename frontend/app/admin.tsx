@@ -14,7 +14,7 @@ import { useToast } from "@/components/ui/Toast";
  * but we still gate the screen itself so a normal user never sees admin controls.
  */
 
-const TIERS: MembershipTier[] = ["free", "starter", "growth", "elite", "enterprise"];
+const TIERS: MembershipTier[] = ["free", "starter", "pro", "elite", "enterprise"];
 
 export default function AdminScreen() {
   const colors = useColors();
