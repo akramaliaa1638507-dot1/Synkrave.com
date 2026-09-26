@@ -30,7 +30,7 @@ router.get(
 );
 
 const checkoutSchema = z.strictObject({
-  tier: z.enum(["starter", "growth", "elite"] as const),
+  tier: z.enum(["starter", "pro", "elite"] as const),
   interval: z.enum(["month", "year"] as const).default("month"),
 });
 
