@@ -38,8 +38,8 @@ export * from "./validation";
  *
  * Free tier rule (enforced here, not only in code):
  * - A user can never have more than one non-failed generation billed to the free tier
- *   (partial unique index), and a free-tier generation can only use FREE_TEMPLATE_ID
- *   (CHECK). A failed generation does not use up the quota.
+ *   (partial unique index) — that single run may use ANY template, not just
+ *   FREE_TEMPLATE_ID. A failed generation does not use up the quota.
  * - Backend flow: mark stale `pending` rows as failed, insert a `pending` row (unique
  *   violation means the quota is gone or a run is in flight), call the model, then set
  *   the row to `completed` or `failed`.
@@ -58,7 +58,12 @@ export * from "./validation";
  *   manually editing a user's tier (routes/admin.ts) — that must remain grant-free by design.
  */
 
-/** Template id of the only template free-tier accounts may generate. Matches the frontend catalog id. */
+/**
+ * Stable id of the original "Simple Grocery Store" template. Free-tier accounts may now
+ * generate ANY template for their one lifetime run — this id is kept only because
+ * backend/src/config/templates.ts requires this exact template to exist, and old
+ * generation_history rows may still reference it. Matches the frontend catalog id.
+ */
 export const FREE_TEMPLATE_ID = "grocery" as const;
 
 /* -------------------------------------------------------------------------- */
@@ -291,10 +296,6 @@ export const generationHistory = pgTable(
     check(
       "generation_history_failed_has_error",
       sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`,
-    ),
-    check(
-      "generation_history_free_tier_template_only",
-      sql`${t.tierAtGeneration} <> 'free' or ${t.templateId} is not distinct from ${sql.raw(`'${FREE_TEMPLATE_ID}'`)}`,
     ),
     check("generation_history_run_cost_range", sql`${t.runCost} between 1 and 20`),
     check(
