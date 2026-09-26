@@ -57,7 +57,7 @@ export const userRole = pgEnum("user_role", ["user", "admin"]);
 // "growth" is kept as the on-disk value for backward compatibility with existing rows;
 // it is displayed to users as "Pro" (see src/config/plans.ts). "elite" and "enterprise"
 // are new, additive values — see migrations/manual_add_elite_enterprise_tiers.sql.
-export const membershipTier = pgEnum("membership_tier", ["free", "starter", "growth", "elite", "enterprise"]);
+export const membershipTier = pgEnum("membership_tier", ["free", "starter", "pro", "elite", "enterprise"]);
 export const projectStatus = pgEnum("project_status", ["active", "archived"]);
 export const generationStatus = pgEnum("generation_status", ["pending", "completed", "failed"]);
 export const billingProvider = pgEnum("billing_provider", ["lemonsqueezy"]);
