@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ScrollView, View } from "react-native";
+import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueprintCatalog } from "@/components/BlueprintCatalog";
 import { Header } from "@/components/header";
@@ -11,6 +12,8 @@ import { useTemplateCatalog } from "@/hooks/useTemplateCatalog"; // after the re
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
 import type { Template } from "@/lib/api";
 
+const openPlans = () => router.push("/plans");
+
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
   const { status: templatesStatus, catalog, error: templatesError, reload } = useTemplateCatalog();
@@ -18,7 +21,7 @@ export default function HomeScreen() {
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
-  const generation = useBlueprintGeneration(() => {/* open plans */});
+  const generation = useBlueprintGeneration(openPlans);
 
   const submit = () => {
     if (!selectedTemplate) return;
@@ -27,7 +30,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
-      <Header />
+      <Header onPlansPress={openPlans} />
       {modelsStatus === "ready" ? (
         <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
       ) : null}
@@ -50,6 +53,7 @@ export default function HomeScreen() {
         onCancel={generation.cancel}
         isGenerating={generation.state.status === "running"}
         canUseFreeform={selectedTemplate?.promptMode === "freeform"}
+        onUpgradePress={openPlans}
       />
       <OutputWorkspace
         status={generation.state.status}
