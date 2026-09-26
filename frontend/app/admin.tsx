@@ -13,6 +13,9 @@ import { useToast } from "@/components/ui/Toast";
  * src/routes/admin.ts, so a non-admin here just sees 403s rather than any real data —
  * but we still gate the screen itself so a normal user never sees admin controls.
  */
+
+const TIERS: MembershipTier[] = ["free", "starter", "growth", "elite", "enterprise"];
+
 export default function AdminScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -110,7 +113,7 @@ export default function AdminScreen() {
               </View>
 
               <View style={styles.actions}>
-                {(["free", "starter", "growth"] as MembershipTier[]).map((tier) => (
+                {TIERS.map((tier) => (
                   <Pressable
                     key={tier}
                     disabled={busyUserId === item.id || item.tier === tier}
@@ -167,13 +170,12 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderRadius: 12,
     padding: 12,
-    flexDirection: "row",
-    alignItems: "center",
+    flexDirection: "column",
     gap: 8,
   },
   email: { fontSize: 14, fontWeight: "500" },
   meta: { fontSize: 12, marginTop: 2 },
-  actions: { flexDirection: "row", gap: 6, flexWrap: "wrap", maxWidth: 180 },
+  actions: { flexDirection: "row", gap: 6, flexWrap: "wrap" },
   tierChip: {
     borderWidth: 1,
     borderRadius: 999,
