@@ -127,15 +127,10 @@ export function Header({ onHelpPress, onPlansPress }: HeaderProps) {
 
   return (
     <View style={styles.row}>
-      <View style={styles.brandRow}>
-        <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
-          <Feather name="zap" size={18} color={colors.primary} />
-        </View>
-        <Text accessibilityRole="header" style={[styles.brandName, { color: colors.foreground }]}>
-          {BRAND.name}
-        </Text>
-      </View>
-
+      {/* Item #7: logo/profile position swap. Same two groups as before (brand group, actions
+          group with help/beta/avatar) — only which side they render on has changed. Rendering
+          `actions` first and `brandRow` second puts actions on the left and brand on the right,
+          since the parent `row` is a flex-row with justifyContent: "space-between". */}
       <View style={styles.actions}>
         {onHelpPress ? (
           <Pressable
@@ -168,6 +163,15 @@ export function Header({ onHelpPress, onPlansPress }: HeaderProps) {
         >
           <Text style={[styles.avatarText, { color: colors.foreground }]}>{initialsOf(user)}</Text>
         </Pressable>
+      </View>
+
+      <View style={styles.brandRow}>
+        <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
+          <Feather name="zap" size={18} color={colors.primary} />
+        </View>
+        <Text accessibilityRole="header" style={[styles.brandName, { color: colors.foreground }]}>
+          {BRAND.name}
+        </Text>
       </View>
 
       <Modal animationType="fade" onRequestClose={closeMenu} transparent visible={menuOpen}>
@@ -380,7 +384,7 @@ const styles = StyleSheet.create({
     fontSize: 13,
   },
   panelAnchor: {
-    alignItems: "flex-end",
+    alignItems: "flex-start",
     paddingHorizontal: 12,
   },
   panel: {
