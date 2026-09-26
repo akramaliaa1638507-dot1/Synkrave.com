@@ -1,56 +1,73 @@
 import { Router } from "express";
-import { requireAuth, requireRole } from "../middleware/auth";
-import admin from "./admin";
-import auth from "./auth";
-import billing from "./billing";
-import database from "./database";
-import generate from "./generate";
-import health from "./health";
-import models from "./model";
-import passwordReset from "./passwordReset";
-import templates from "./templates";
+import { z } from "zod/v4";
+import { getEnv } from "../config/env";
+import { PLANS, TIER_ORDER, getPlanVariants, toPublicPlan } from "../config/plans";
+import { HttpError, asyncHandler, parseBody } from "../lib/http";
+import { getAuth, requireAuth } from "../middleware/auth";
 
 /**
- * Route map.
+ * Billing (Lemon Squeezy). Two routes:
  *
- *   public   GET  /api/health
- *            POST /api/auth/register, /api/auth/login, /api/auth/google
- *            POST /api/auth/forgot-password, /api/auth/reset-password
- *            GET  /api/billing/plans
- *   signed in  everything else, including /api/generate, /api/templates, /api/models,
- *              POST /api/billing/checkout
- *   admin    GET  /api/health/database
- *            GET  /api/admin/users, PATCH /api/admin/users/:id
- *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
+ *   GET  /billing/plans      public catalog, all tiers, for the pricing screen
+ *   POST /billing/checkout   builds a Lemon Squeezy Hosted Checkout URL for one self-serve tier
  *
- * There is no ambient auth middleware here or in app.ts — every non-public route applies
- * requireAuth itself (see the route file). Mounting a router below does not imply it's
- * protected; check the file.
- *
- * /api/generate dispatches by model (src/config/models.ts), rejects a coming_soon model
- * before calling any provider, and enforces plan/tier limits via assertWithinPlanLimit
- * and failStalePendingRuns (src/lib/generationQuota.ts) before calling the provider.
+ * The Lemon Squeezy application is pending approval as of 2026-09, so every variant id
+ * is unset in production. checkout returns 503 "billing_not_configured" until the real
+ * ids are set (see src/config/env.ts) — nothing here needs to change once they arrive.
+ * "enterprise" is intentionally not accepted here — it is sold off-platform.
  */
 
 const router = Router();
 
-router.use(health);
+router.get(
+  "/billing/plans",
+  asyncHandler(async (_req, res) => {
+    res.setHeader("Cache-Control", "public, max-age=300");
+    res.json({
+      plans: TIER_ORDER.map((tier) => toPublicPlan(tier)),
+    });
+  }),
+);
 
-router.use("/health/database", ...requireRole("admin"));
-router.use(database);
+const checkoutSchema = z.strictObject({
+  tier: z.enum(["starter", "growth", "elite"] as const),
+  interval: z.enum(["month", "year"] as const).default("month"),
+});
 
-router.use("/admin", ...requireRole("admin"));
-router.use("/admin", admin);
+router.post(
+  "/billing/checkout",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    const input = parseBody(checkoutSchema, req.body);
 
-router.use(billing);
+    const plan = PLANS[input.tier];
+    const variants = getPlanVariants(input.tier);
+    const variantId = input.interval === "year" ? variants?.year : variants?.month;
 
-router.use(auth);
-router.use(passwordReset);
+    if (!variantId) {
+      throw new HttpError(
+        503,
+        "billing_not_configured",
+        `${plan.name} (${input.interval}ly) isn't available for purchase yet. Our Lemon Squeezy store is pending approval — check back soon.`,
+      );
+    }
 
-router.use("/generate", requireAuth);
-router.use(generate);
+    const env = getEnv();
+    const storeSubdomain = env.LEMONSQUEEZY_STORE_SUBDOMAIN;
+    if (!storeSubdomain) {
+      throw new HttpError(503, "billing_not_configured", "Billing isn't configured yet.");
+    }
 
-router.use(models);
-router.use(templates);
+    const checkoutUrl = new URL(`https://${storeSubdomain}.lemonsqueezy.com/checkout/buy/${variantId}`);
+    checkoutUrl.searchParams.set("checkout[email]", user.email);
+    checkoutUrl.searchParams.set("checkout[custom][user_id]", user.id);
+    checkoutUrl.searchParams.set("checkout[custom][tier]", input.tier);
+    // Embedded/overlay-friendly on web; native just opens it as a normal browser tab.
+    checkoutUrl.searchParams.set("embed", "1");
+
+    res.json({ url: checkoutUrl.toString() });
+  }),
+);
 
 export default router;
