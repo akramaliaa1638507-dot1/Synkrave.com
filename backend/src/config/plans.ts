@@ -6,7 +6,7 @@ import { getEnv } from "./env";
  * The client may display them but never decides anything from them.
  *
  * Limits:
- * - free:       1 successful run for the whole life of the account (grocery template only).
+ * - free:       1 successful run for the whole life of the account, any template.
  * - starter:    300 runs per month.
  * - pro:        1,200 runs per month. (Renamed from "growth" — the enum value on disk is
  *               now "pro", changed via `ALTER TYPE membership_tier RENAME VALUE 'growth'
@@ -53,7 +53,7 @@ export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.fr
   free: {
     tier: "free",
     name: "Free",
-    description: "One free Simple Grocery Store blueprint per account, for life.",
+    description: "One free blueprint per account, for life — any template.",
     priceUsdMonthly: 0,
     priceUsdYearly: null,
     limit: { kind: "lifetime", runs: 1 },
