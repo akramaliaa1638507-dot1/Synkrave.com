@@ -27,6 +27,9 @@ export interface HeaderProps {
 const MENU_WIDTH = 340;
 const CONFIRM_WINDOW_MS = 4000;
 const GOLD = "#FBBF24";
+/** Arbitrary design choice — not from an existing brand palette. Adjust if you have one. */
+const ELITE_VIOLET = "#A78BFA";
+const ENTERPRISE_GRAPHITE_BLUE = "#64748B";
 
 function initialsOf(user: AuthUser): string {
   const name = user.displayName?.trim();
@@ -48,6 +51,7 @@ function nameOf(user: AuthUser): string {
 }
 
 function priceOf(plan: Plan): string {
+  if (plan.tier === "enterprise") return `From $${plan.priceUsdMonthly} per month`;
   return plan.priceUsdMonthly === 0 ? "Free" : `$${plan.priceUsdMonthly} per month`;
 }
 
@@ -80,7 +84,9 @@ export function Header({ onHelpPress, onPlansPress }: HeaderProps) {
   const tierTone: Record<MembershipTier, string> = {
     free: colors.mutedForeground,
     starter: colors.primary,
-    growth: GOLD,
+    pro: GOLD,
+    elite: ELITE_VIOLET,
+    enterprise: ENTERPRISE_GRAPHITE_BLUE,
   };
   const tone = tierTone[user.tier];
 
