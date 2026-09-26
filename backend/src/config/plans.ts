@@ -7,20 +7,24 @@ import { getEnv } from "./env";
  *
  * Limits:
  * - free:       1 successful run for the whole life of the account (grocery template only).
- * - starter:    50 runs per month.
- * - pro:        150 runs per month. (Renamed from "growth" — see migration
- *               manual_rename_growth_to_pro.sql. The enum value on disk is now "pro".)
- * - elite:      PLACEHOLDER runs/price — not yet finalized, see note below.
- * - enterprise: PLACEHOLDER — sold off-platform, no self-serve checkout (see billing.ts).
+ * - starter:    300 runs per month.
+ * - pro:        1,200 runs per month. (Renamed from "growth" — the enum value on disk is
+ *               now "pro", changed via `ALTER TYPE membership_tier RENAME VALUE 'growth'
+ *               TO 'pro'` run directly in Neon.)
+ * - elite:      4,000 runs per month, priority queue.
+ * - enterprise: 25,000 runs per month, custom volume/SLA — sold off-platform, no self-serve
+ *               checkout (see billing.ts, which excludes it from checkoutSchema).
  * A "run" is one non-failed generation, weighted by generation_history.run_cost.
  *
  * Prices are what the Lemon Squeezy variants are configured with. Lemon Squeezy stays
- * the source of truth for what a customer is actually charged.
+ * the source of truth for what a customer is actually charged, except for enterprise,
+ * which is negotiated directly and never goes through Lemon Squeezy checkout.
  *
- * NOTE: elite and enterprise numbers below are placeholders inserted only to satisfy
- * the TypeScript Record<MembershipTier, PlanDefinition> requirement and unblock the
- * build. They have not been confirmed as real pricing. Update before advertising them
- * anywhere public.
+ * NOTE: these are described to users as "credits" in some UI copy, but the underlying
+ * mechanism here is a monthly-resetting run limit, not a consumable balance. A real
+ * consumable-token wallet (deducted per generation, never resets, top-up anytime) is a
+ * separate, not-yet-built system — do not describe these as one-time purchased credits
+ * anywhere user-facing until that system exists.
  */
 
 export interface PlanLimit {
@@ -57,34 +61,34 @@ export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.fr
   starter: {
     tier: "starter",
     name: "Starter",
-    description: "50 blueprint runs per month across every template.",
-    priceUsdMonthly: 8,
-    priceUsdYearly: 80,
-    limit: { kind: "monthly", runs: 50 },
+    description: "300 blueprint runs per month across every template.",
+    priceUsdMonthly: 9,
+    priceUsdYearly: 90,
+    limit: { kind: "monthly", runs: 300 },
   },
   pro: {
     tier: "pro",
     name: "Pro",
-    description: "150 blueprint runs per month across every template.",
-    priceUsdMonthly: 19,
-    priceUsdYearly: 190,
-    limit: { kind: "monthly", runs: 150 },
+    description: "1,200 blueprint runs per month across every template.",
+    priceUsdMonthly: 29,
+    priceUsdYearly: 290,
+    limit: { kind: "monthly", runs: 1200 },
   },
   elite: {
     tier: "elite",
     name: "Elite",
-    description: "PLACEHOLDER — 400 blueprint runs per month, priority queue.",
-    priceUsdMonthly: 49,
-    priceUsdYearly: 490,
-    limit: { kind: "monthly", runs: 400 },
+    description: "4,000 blueprint runs per month, with priority queue.",
+    priceUsdMonthly: 79,
+    priceUsdYearly: 790,
+    limit: { kind: "monthly", runs: 4000 },
   },
   enterprise: {
     tier: "enterprise",
     name: "Enterprise",
-    description: "Custom volume and terms — contact sales.",
-    priceUsdMonthly: 0,
+    description: "Custom volume, pooled seats and an SLA — starting at $299/mo, contact sales for exact pricing.",
+    priceUsdMonthly: 299,
     priceUsdYearly: null,
-    limit: { kind: "monthly", runs: 0 },
+    limit: { kind: "monthly", runs: 25000 },
   },
 });
 
