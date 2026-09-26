@@ -20,15 +20,20 @@ import type { Template } from "@/lib/api";
 /**
  * The prompt area.
  *
- * What is shown depends on the selected template:
+ * What is shown depends on the selected template and the account's entitlement:
  * - A fixed template (for example Simple Grocery Store) shows a summary card. There is no text box,
  *   because the server uses its own prompt for these templates and would ignore anything typed here.
- * - The custom template shows a 500-character text box with example chips and, in browsers that
- *   support it, voice input with a language picker.
- * - Accounts without custom prompts see a short note about which plans unlock them.
+ *   If the account can't use freeform/custom prompts, a small upsell note appears here too.
+ * - The custom (freeform) template, when the account IS entitled to it, shows a 500-character text
+ *   box with example chips and, in browsers that support it, voice input with a language picker.
+ * - The custom (freeform) template, when the account is NOT entitled (canUseFreeform is false),
+ *   shows a locked upsell card instead of a live text box — never an editable box that can only
+ *   fail with a 403 on submit.
  *
  * This component only draws and reports. Starting a run, cancelling it and the plan rules
- * belong to the parent and the server.
+ * belong to the parent and the server. `canUseFreeform` must reflect the account's actual
+ * server-computed entitlement (Template.locked on the custom template) — not merely whether a
+ * freeform template happens to be the one currently selected.
  */
 
 export const MAX_PROMPT_CHARS = 500;
@@ -74,7 +79,7 @@ export interface PromptWorkbenchProps {
   onSubmit: () => void;
   onCancel: () => void;
   isGenerating: boolean;
-  /** True when the plan allows the custom, free-text template. */
+  /** True when the account's tier actually allows the custom, free-text template. */
   canUseFreeform: boolean;
   onUpgradePress?: () => void;
   /** When set, the template card shows a "Change" button. */
@@ -109,7 +114,11 @@ export function PromptWorkbench({
   promptRef.current = prompt;
 
   const isFreeform = template?.promptMode === "freeform";
-  const canSubmit = template !== null && !isGenerating && (!isFreeform || prompt.trim() !== "");
+  // A freeform template only accepts a submission when the account is actually entitled to it
+  // (canUseFreeform) — otherwise the box below isn't even shown, and submitting must not be
+  // possible via any other path (e.g. pressing Enter in a hidden field).
+  const canSubmit =
+    template !== null && !isGenerating && (!isFreeform ? true : canUseFreeform && prompt.trim() !== "");
 
   const languageLabel = VOICE_LANGUAGES.find((language) => language.value === voiceLanguage)?.label ?? voiceLanguage;
   const visibleLanguages = useMemo(() => {
@@ -260,7 +269,7 @@ export function PromptWorkbench({
             <View style={[styles.upsell, { borderColor: colors.border, backgroundColor: colors.background }]}>
               <Feather name="lock" size={15} color={colors.mutedForeground} />
               <Text style={[styles.upsellText, { color: colors.mutedForeground }]}>
-                Custom prompts and every other template unlock on Starter and Growth.
+                Custom prompts and every other template unlock on Starter and above.
               </Text>
               {onUpgradePress ? (
                 <Pressable accessibilityRole="button" hitSlop={8} onPress={onUpgradePress}>
@@ -272,7 +281,27 @@ export function PromptWorkbench({
         </View>
       ) : null}
 
-      {templatesStatus === "ready" && isFreeform ? (
+      {templatesStatus === "ready" && isFreeform && !canUseFreeform ? (
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.templateTop}>
+            <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>CUSTOM BLUEPRINT</Text>
+          </View>
+          <View style={[styles.upsell, { borderColor: colors.border, backgroundColor: colors.background }]}>
+            <Feather name="lock" size={15} color={colors.mutedForeground} />
+            <Text style={[styles.upsellText, { color: colors.mutedForeground }]}>
+              Describing your own system in plain language unlocks on Starter and above. Pick a starter
+              template below, or upgrade to write your own prompt.
+            </Text>
+            {onUpgradePress ? (
+              <Pressable accessibilityRole="button" hitSlop={8} onPress={onUpgradePress}>
+                <Text style={[styles.linkText, { color: colors.primary }]}>See plans</Text>
+              </Pressable>
+            ) : null}
+          </View>
+        </View>
+      ) : null}
+
+      {templatesStatus === "ready" && isFreeform && canUseFreeform ? (
         <>
           <View style={[styles.promptBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <TextInput
