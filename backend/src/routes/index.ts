@@ -2,12 +2,14 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/auth";
 import admin from "./admin";
 import auth from "./auth";
+import billing from "./billing";
 import database from "./database";
 import generate from "./generate";
 import health from "./health";
 import models from "./model";
 import passwordReset from "./passwordReset";
 import templates from "./templates";
+import webhooks from "./webhooks";
 
 /**
  * Route map.
@@ -15,7 +17,11 @@ import templates from "./templates";
  *   public   GET  /api/health
  *            POST /api/auth/register, /api/auth/login, /api/auth/google
  *            POST /api/auth/forgot-password, /api/auth/reset-password
- *   signed in  everything else, including /api/generate, /api/templates, /api/models
+ *            GET  /api/billing/plans
+ *            POST /api/webhooks/lemonsqueezy (signature-verified, not session-auth'd —
+ *                 see routes/webhooks.ts and the raw-body exception in app.ts)
+ *   signed in  everything else, including /api/generate, /api/templates, /api/models,
+ *              POST /api/billing/checkout
  *   admin    GET  /api/health/database
  *            GET  /api/admin/users, PATCH /api/admin/users/:id
  *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
@@ -25,8 +31,14 @@ import templates from "./templates";
  * protected; check the file.
  *
  * /api/generate dispatches by model (src/config/models.ts), rejects a coming_soon model
- * before calling any provider, and enforces plan/tier limits via assertWithinPlanLimit
- * and failStalePendingRuns (src/lib/generationQuota.ts) before calling the provider.
+ * before calling any provider, enforces plan/tier limits via assertWithinPlanLimit, and
+ * spends tokens via consumeTokens for every paid tier (src/lib/generationQuota.ts,
+ * src/lib/tokenWallet.ts) before calling the provider. failStalePendingRuns also refunds
+ * any tokens a timed-out run had already drawn.
+ *
+ * /api/webhooks/lemonsqueezy is the only place a user's tier is upgraded and the only
+ * place tier_allotment token grants are ever minted — routes/admin.ts's manual tier edit
+ * deliberately never grants tokens, to prevent free tokens from an admin correction.
  */
 
 const router = Router();
@@ -38,6 +50,9 @@ router.use(database);
 
 router.use("/admin", ...requireRole("admin"));
 router.use("/admin", admin);
+
+router.use(billing);
+router.use(webhooks);
 
 router.use(auth);
 router.use(passwordReset);
