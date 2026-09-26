@@ -504,6 +504,19 @@ export function AuthScreen() {
                   onFocus={() => setFocusedField('confirmPassword')}
                   onBlur={() => setFocusedField(null)}
                 />
+                {/* Was missing here — the row had 2 children (icon + input) vs. 3 on the New
+                    password row above (icon + input + eye button). Since `input` is flex: 1,
+                    that made this row's text stretch further right than the row above it,
+                    a visible misalignment. Shares showNewPassword's state on purpose: one
+                    toggle reveals both new-password fields together, same as before. */}
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={showNewPassword ? "Hide password" : "Show password"}
+                  onPress={() => setShowNewPassword((v) => !v)}
+                  hitSlop={12}
+                >
+                  <Feather name={showNewPassword ? "eye-off" : "eye"} size={20} color={colors.subtle} />
+                </Pressable>
               </View>
 
               <Pressable
