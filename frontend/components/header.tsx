@@ -1,4 +1,5 @@
 import { Feather } from "@expo/vector-icons";
+import { router } from "expo-router";
 import { useEffect, useRef, useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -224,6 +225,16 @@ export function Header({ onHelpPress, onPlansPress }: HeaderProps) {
                 onPress={() => {
                   closeMenu();
                   onHelpPress();
+                }}
+              />
+            ) : null}
+            {user.role === "admin" ? (
+              <MenuRow
+                icon="users"
+                label="Admin panel"
+                onPress={() => {
+                  closeMenu();
+                  router.push("/admin");
                 }}
               />
             ) : null}
