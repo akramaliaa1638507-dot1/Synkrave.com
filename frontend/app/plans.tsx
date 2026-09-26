@@ -19,7 +19,7 @@ import {
 const ENTERPRISE_CONTACT_EMAIL = "sales@synkrave.com";
 
 function isSelfServeTier(tier: MembershipTier): tier is SelfServeTier {
-  return tier === "starter" || tier === "growth" || tier === "elite";
+  return tier === "starter" || tier === "pro" || tier === "elite";
 }
 
 /**
@@ -30,6 +30,11 @@ function isSelfServeTier(tier: MembershipTier): tier is SelfServeTier {
  * "billing_not_configured" for every paid tier — that's expected, not a bug, and is
  * shown as a friendly toast instead of a generic error. Nothing here needs to change
  * once Lemon Squeezy approves the store and the variant id env vars are set.
+ *
+ * Enterprise has a real, non-null priceUsdMonthly (currently $299, "starting at" —
+ * see backend/src/config/plans.ts) and is never a self-serve checkout target, so its
+ * price is displayed with a "From" prefix and its CTA is "Contact sales" instead of
+ * "Upgrade", keyed off plan.tier directly rather than a null price check.
  */
 export default function PlansScreen() {
   const colors = useColors();
@@ -109,8 +114,8 @@ export default function PlansScreen() {
                   ) : null}
                 </View>
                 <Text style={[styles.price, { color: colors.foreground }]}>
-                  {plan.priceUsdMonthly === null
-                    ? "Talk to us"
+                  {plan.tier === "enterprise"
+                    ? `From $${plan.priceUsdMonthly}/mo`
                     : plan.priceUsdMonthly === 0
                       ? "Free"
                       : `$${plan.priceUsdMonthly}/mo`}
