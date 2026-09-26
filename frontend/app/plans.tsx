@@ -6,6 +6,7 @@ import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
 import { useSignedInUser } from "@/lib/session";
 import { useToast } from "@/components/ui/Toast";
+import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import {
   api,
   isBillingNotConfigured,
@@ -156,16 +157,7 @@ export default function PlansScreen() {
         </View>
       )}
 
-      <View style={[styles.comingSoonCard, { borderColor: colors.border }]}>
-        <View style={[styles.comingSoonPill, { borderColor: colors.primary }]}>
-          <Feather name="clock" size={11} color={colors.primary} />
-          <Text style={[styles.comingSoonPillText, { color: colors.primary }]}>COMING SOON</Text>
-        </View>
-        <Text style={[styles.comingSoonTitle, { color: colors.foreground }]}>Full-stack app generation</Text>
-        <Text style={[styles.comingSoonBody, { color: colors.mutedForeground }]}>
-          Blueprints today, a complete generated codebase next — every tier here will carry forward once it ships.
-        </Text>
-      </View>
+      <ComingSoonBanner style={styles.comingSoonSpacing} />
     </ScrollView>
   );
 }
@@ -204,36 +196,7 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     alignItems: "center",
   },
-  comingSoonCard: {
-    borderWidth: 1,
-    borderStyle: "dashed",
-    borderRadius: 16,
-    padding: 16,
-    gap: 6,
+  comingSoonSpacing: {
     marginTop: 4,
-  },
-  comingSoonPill: {
-    flexDirection: "row",
-    alignItems: "center",
-    gap: 5,
-    alignSelf: "flex-start",
-    borderWidth: 1,
-    borderRadius: 999,
-    paddingHorizontal: 9,
-    paddingVertical: 3,
-  },
-  comingSoonPillText: {
-    fontSize: 10,
-    fontWeight: "700",
-    letterSpacing: 1.2,
-  },
-  comingSoonTitle: {
-    fontSize: 15,
-    fontWeight: "700",
-    marginTop: 4,
-  },
-  comingSoonBody: {
-    fontSize: 13,
-    lineHeight: 18,
   },
 });
