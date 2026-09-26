@@ -1,22 +1,20 @@
 import { Feather } from "@expo/vector-icons";
-import { StyleSheet, Text, View, type ViewStyle } from "react-native";
+import { StyleSheet, Text, View } from "react-native";
 import { useColors } from "@/hooks/useColors";
 
 /**
- * Shared "Coming Soon" card, used on the home screen (prominent, right after the main
- * tools) and on the Plans screen (below the tier cards). Kept as one component so both
- * places always show the same copy and style — previously this markup was duplicated
- * inline in app/plans.tsx, which meant a future wording change could easily update one
- * copy and miss the other.
+ * "Full-stack app generation" coming-soon notice.
+ *
+ * Previously this markup lived only inline in frontend/app/plans.tsx, so a visitor only ever
+ * saw it if they navigated to /plans. Pulled out into its own component so it can also render
+ * on the home screen (frontend/app/index.tsx) for every tier, right after the main tools —
+ * one source of markup/copy for both places, no duplicated styles to drift out of sync.
  */
-export interface ComingSoonBannerProps {
-  style?: ViewStyle;
-}
-
-export function ComingSoonBanner({ style }: ComingSoonBannerProps) {
+export function ComingSoonBanner() {
   const colors = useColors();
+
   return (
-    <View style={[styles.card, { borderColor: colors.border }, style]}>
+    <View style={[styles.card, { borderColor: colors.border }]}>
       <View style={[styles.pill, { borderColor: colors.primary }]}>
         <Feather name="clock" size={11} color={colors.primary} />
         <Text style={[styles.pillText, { color: colors.primary }]}>COMING SOON</Text>
@@ -36,6 +34,7 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     padding: 16,
     gap: 6,
+    marginTop: 4,
   },
   pill: {
     flexDirection: "row",
