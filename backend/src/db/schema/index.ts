@@ -44,6 +44,18 @@ export * from "./validation";
  *   violation means the quota is gone or a run is in flight), call the model, then set
  *   the row to `completed` or `failed`.
  * - Plan limits (lifetime 1 for free, monthly caps for paid) live in backend code, not here.
+ *
+ * Token wallet (paid tiers only — free tier is still the unique-index mechanism above):
+ * - `token_grants` is a ledger, not a balance column. Each row is one grant of tokens —
+ *   from a tier allotment, a purchase, or a manual admin adjustment — with its own
+ *   independent 365-day expiresAt from the moment it was granted. Balance is always
+ *   computed as SUM(remaining) across non-expired rows, never stored as a single number.
+ * - Consumption is FIFO: oldest grantedAt first. `generation_token_draws` records exactly
+ *   which grants a given generation drew from and how much, so a refund (stale/failed run)
+ *   can credit the precise grants that were spent — never a different or newer grant.
+ * - A tier_allotment grant is issued ONLY from a verified Lemon Squeezy webhook event
+ *   (routes/webhooks/lemonsqueezy.ts), immediately on any upgrade, never from an admin
+ *   manually editing a user's tier (routes/admin.ts) — that must remain grant-free by design.
  */
 
 /** Template id of the only template free-tier accounts may generate. Matches the frontend catalog id. */
@@ -59,15 +71,8 @@ export const userRole = pgEnum("user_role", ["user", "admin"]);
 // 'growth' TO 'pro'`, run by hand directly in Neon's SQL editor on 2026-09-26.
 // "elite" and "enterprise" were added the same way, additively, via
 // `ALTER TYPE membership_tier ADD VALUE IF NOT EXISTS ...`
-// (see migrations/manual_add_elite_enterprise_tiers.sql).
-//
-// NEITHER manual change went through `drizzle-kit generate` — both were applied directly
-// to production to move fast while iterating on pricing. This means Drizzle's own
-// migration history has no record of either change. Before the next `drizzle-kit
-// generate` run, create matching migration files for both (a
-// `manual_rename_growth_to_pro.sql` alongside the existing additive one) so Drizzle's
-// history reflects what's actually in the database, or the next generate may produce a
-// confusing or conflicting diff.
+// (see migrations/manual_add_elite_enterprise_tiers.sql and
+// migrations/manual_rename_growth_to_pro.sql).
 export const membershipTier = pgEnum("membership_tier", ["free", "starter", "pro", "elite", "enterprise"]);
 export const projectStatus = pgEnum("project_status", ["active", "archived"]);
 export const generationStatus = pgEnum("generation_status", ["pending", "completed", "failed"]);
@@ -85,6 +90,12 @@ export const billingInterval = pgEnum("billing_interval", ["month", "year"]);
 export const exportChannel = pgEnum("export_channel", ["github", "bitbucket", "download"]);
 export const exportStatus = pgEnum("export_status", ["pending", "completed", "failed"]);
 export const feedbackStatus = pgEnum("feedback_status", ["new", "reviewed", "archived"]);
+/**
+ * NEW — brand-new enum, not an alteration of an existing one. Unlike membershipTier's
+ * manual ALTER TYPE history, this one can and should go through a normal
+ * `drizzle-kit generate` migration, since it doesn't exist in production yet.
+ */
+export const tokenGrantSource = pgEnum("token_grant_source", ["tier_allotment", "purchase", "admin_adjustment"]);
 
 export const USER_ROLES = userRole.enumValues;
 export const MEMBERSHIP_TIERS = membershipTier.enumValues;
@@ -100,6 +111,7 @@ export type BillingInterval = (typeof billingInterval.enumValues)[number];
 export type ExportChannel = (typeof exportChannel.enumValues)[number];
 export type ExportStatus = (typeof exportStatus.enumValues)[number];
 export type FeedbackStatus = (typeof feedbackStatus.enumValues)[number];
+export type TokenGrantSource = (typeof tokenGrantSource.enumValues)[number];
 
 /* -------------------------------------------------------------------------- */
 /* Shared SQL helpers                                                         */
@@ -295,6 +307,72 @@ export const generationHistory = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
+/* Token wallet: grants ledger + per-generation draw records (NEW)            */
+/* -------------------------------------------------------------------------- */
+
+/**
+ * One row per grant of tokens — never a balance. A user's spendable balance is always
+ * SUM(remaining) across rows where expires_at is in the future. Each grant has its own
+ * independent 365-day clock starting at grantedAt, set by the backend (see
+ * src/lib/tokenWallet.ts), never by anything client-supplied.
+ */
+export const tokenGrants = pgTable(
+  "token_grants",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    source: tokenGrantSource("source").notNull(),
+    amount: integer("amount").notNull(),
+    remaining: integer("remaining").notNull(),
+    grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
+    expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+    /** Free-form audit note, e.g. which webhook event or Lemon Squeezy order produced this grant. */
+    note: text("note"),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("token_grants_user_active_idx").on(t.userId, t.expiresAt),
+    check("token_grants_amount_positive", sql`${t.amount} > 0`),
+    check("token_grants_remaining_range", sql`${t.remaining} >= 0 and ${t.remaining} <= ${t.amount}`),
+    check("token_grants_expiry_after_grant", sql`${t.expiresAt} > ${t.grantedAt}`),
+  ],
+);
+
+/**
+ * Records exactly which grant(s) a generation drew tokens from, and how much. This is what
+ * makes a refund possible without guessing: refundGeneration() reads these rows for a
+ * generation and credits each grant back by exactly what it gave, never a different or
+ * newer grant. `refundedAmount` makes refunds idempotent — a second refund attempt for the
+ * same generation credits nothing further once refundedAmount reaches amount.
+ */
+export const generationTokenDraws = pgTable(
+  "generation_token_draws",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    generationId: uuid("generation_id")
+      .notNull()
+      .references(() => generationHistory.id, { onDelete: "cascade" }),
+    grantId: uuid("grant_id")
+      .notNull()
+      .references(() => tokenGrants.id, { onDelete: "restrict" }),
+    amount: integer("amount").notNull(),
+    refundedAmount: integer("refunded_amount").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [
+    index("generation_token_draws_generation_idx").on(t.generationId),
+    index("generation_token_draws_grant_idx").on(t.grantId),
+    check("generation_token_draws_amount_positive", sql`${t.amount} > 0`),
+    check(
+      "generation_token_draws_refunded_range",
+      sql`${t.refundedAmount} >= 0 and ${t.refundedAmount} <= ${t.amount}`,
+    ),
+  ],
+);
+
+/* -------------------------------------------------------------------------- */
 /* Billing: Lemon Squeezy subscriptions and webhook events                    */
 /* -------------------------------------------------------------------------- */
 
@@ -452,6 +530,7 @@ export const usersRelations = relations(users, ({ many }) => ({
   subscriptions: many(subscriptions),
   exportHistory: many(exportHistory),
   feedback: many(feedback),
+  tokenGrants: many(tokenGrants),
 }));
 
 export const sessionsRelations = relations(sessions, ({ one }) => ({
@@ -472,6 +551,20 @@ export const generationHistoryRelations = relations(generationHistory, ({ one, m
   user: one(users, { fields: [generationHistory.userId], references: [users.id] }),
   project: one(projects, { fields: [generationHistory.projectId], references: [projects.id] }),
   exportHistory: many(exportHistory),
+  tokenDraws: many(generationTokenDraws),
+}));
+
+export const tokenGrantsRelations = relations(tokenGrants, ({ one, many }) => ({
+  user: one(users, { fields: [tokenGrants.userId], references: [users.id] }),
+  draws: many(generationTokenDraws),
+}));
+
+export const generationTokenDrawsRelations = relations(generationTokenDraws, ({ one }) => ({
+  generation: one(generationHistory, {
+    fields: [generationTokenDraws.generationId],
+    references: [generationHistory.id],
+  }),
+  grant: one(tokenGrants, { fields: [generationTokenDraws.grantId], references: [tokenGrants.id] }),
 }));
 
 export const subscriptionsRelations = relations(subscriptions, ({ one }) => ({
@@ -578,6 +671,8 @@ export type Subscription = typeof subscriptions.$inferSelect;
 export type WebhookEvent = typeof webhookEvents.$inferSelect;
 export type ExportHistory = typeof exportHistory.$inferSelect;
 export type Feedback = typeof feedback.$inferSelect;
+export type TokenGrant = typeof tokenGrants.$inferSelect;
+export type GenerationTokenDraw = typeof generationTokenDraws.$inferSelect;
 
 export type InsertUser = z.infer<typeof insertUserSchema>;
 export type InsertProject = z.infer<typeof insertProjectSchema>;
@@ -587,3 +682,5 @@ export type InsertSubscription = typeof subscriptions.$inferInsert;
 export type InsertWebhookEvent = typeof webhookEvents.$inferInsert;
 export type InsertExportHistory = typeof exportHistory.$inferInsert;
 export type InsertFeedback = z.infer<typeof insertFeedbackSchema>;
+export type InsertTokenGrant = typeof tokenGrants.$inferInsert;
+export type InsertGenerationTokenDraw = typeof generationTokenDraws.$inferInsert;
