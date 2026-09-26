@@ -3,10 +3,10 @@ import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, Vi
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { useColors } from "@/hooks/useColors";
 import { useSignedInUser } from "@/lib/session";
 import { useToast } from "@/components/ui/Toast";
-import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import {
   api,
   isBillingNotConfigured,
@@ -157,7 +157,7 @@ export default function PlansScreen() {
         </View>
       )}
 
-      <ComingSoonBanner style={styles.comingSoonSpacing} />
+      <ComingSoonBanner />
     </ScrollView>
   );
 }
@@ -195,8 +195,5 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     paddingVertical: 12,
     alignItems: "center",
-  },
-  comingSoonSpacing: {
-    marginTop: 4,
   },
 });
