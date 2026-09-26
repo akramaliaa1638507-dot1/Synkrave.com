@@ -45,7 +45,7 @@ export interface Template {
   description?: string;
   icon: string;
   domain: string;
-  promptMode: "structured" | "freeform";
+  promptMode: "fixed" | "freeform";
   tags: string[];
   locked: boolean;
 }
