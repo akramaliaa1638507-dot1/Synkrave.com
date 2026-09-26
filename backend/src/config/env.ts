@@ -17,6 +17,18 @@ export interface AppEnv {
   OTP_SECRET: string | undefined;
   /** Anthropic API key. Required for any Claude API calls (src/lib/anthropic.ts). */
   ANTHROPIC_API_KEY: string | undefined;
+  /**
+   * Lemon Squeezy config. All optional until the store application is approved — see
+   * src/routes/billing.ts, which returns "billing_not_configured" (503) for any tier
+   * whose variant id is unset instead of building a broken checkout link.
+   */
+  LEMONSQUEEZY_STORE_SUBDOMAIN: string | undefined;
+  LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID: string | undefined;
+  LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID: string | undefined;
+  LEMONSQUEEZY_GROWTH_MONTHLY_VARIANT_ID: string | undefined;
+  LEMONSQUEEZY_GROWTH_YEARLY_VARIANT_ID: string | undefined;
+  /** Signing secret for the Lemon Squeezy webhook (Settings > Webhooks in their dashboard). */
+  LEMONSQUEEZY_WEBHOOK_SECRET: string | undefined;
 }
 
 const MIN_OTP_SECRET_LENGTH = 32;
@@ -46,6 +58,16 @@ export function getEnv(): AppEnv {
     EMAIL_FROM: process.env.EMAIL_FROM?.trim() || undefined,
     OTP_SECRET: otpSecret,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
+    LEMONSQUEEZY_STORE_SUBDOMAIN: process.env.LEMONSQUEEZY_STORE_SUBDOMAIN?.trim() || undefined,
+    LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID:
+      process.env.LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID?.trim() || undefined,
+    LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID:
+      process.env.LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID?.trim() || undefined,
+    LEMONSQUEEZY_GROWTH_MONTHLY_VARIANT_ID:
+      process.env.LEMONSQUEEZY_GROWTH_MONTHLY_VARIANT_ID?.trim() || undefined,
+    LEMONSQUEEZY_GROWTH_YEARLY_VARIANT_ID:
+      process.env.LEMONSQUEEZY_GROWTH_YEARLY_VARIANT_ID?.trim() || undefined,
+    LEMONSQUEEZY_WEBHOOK_SECRET: process.env.LEMONSQUEEZY_WEBHOOK_SECRET?.trim() || undefined,
   };
 
   return cached;
