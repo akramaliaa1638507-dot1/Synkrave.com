@@ -12,7 +12,15 @@ import {
   userFacingMessage,
   type MembershipTier,
   type Plan,
+  type SelfServeTier,
 } from "@/lib/api";
+
+// TODO: replace with the real sales/contact inbox before shipping.
+const ENTERPRISE_CONTACT_EMAIL = "sales@synkrave.com";
+
+function isSelfServeTier(tier: MembershipTier): tier is SelfServeTier {
+  return tier === "starter" || tier === "growth" || tier === "elite";
+}
 
 /**
  * Pricing / upgrade screen. Reads the catalog from GET /api/billing/plans and, on
@@ -53,11 +61,11 @@ export default function PlansScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  const upgrade = async (tier: MembershipTier) => {
-    if (tier === "free" || tier === user.tier) return;
+  const upgrade = async (tier: SelfServeTier) => {
+    if (tier === user.tier) return;
     setCheckoutTier(tier);
     try {
-      const { url } = await api.billing.checkout(tier as Exclude<MembershipTier, "free">, "month");
+      const { url } = await api.billing.checkout(tier, "month");
       await Linking.openURL(url);
     } catch (err) {
       if (isBillingNotConfigured(err)) {
@@ -101,11 +109,15 @@ export default function PlansScreen() {
                   ) : null}
                 </View>
                 <Text style={[styles.price, { color: colors.foreground }]}>
-                  {plan.priceUsdMonthly === 0 ? "Free" : `$${plan.priceUsdMonthly}/mo`}
+                  {plan.priceUsdMonthly === null
+                    ? "Talk to us"
+                    : plan.priceUsdMonthly === 0
+                      ? "Free"
+                      : `$${plan.priceUsdMonthly}/mo`}
                 </Text>
                 <Text style={[styles.description, { color: colors.mutedForeground }]}>{plan.description}</Text>
 
-                {plan.tier !== "free" && !isCurrent ? (
+                {!isCurrent && isSelfServeTier(plan.tier) ? (
                   <Pressable
                     disabled={isBusy}
                     onPress={() => upgrade(plan.tier)}
@@ -119,6 +131,18 @@ export default function PlansScreen() {
                     ) : (
                       <Text style={{ color: colors.background, fontWeight: "600" }}>Upgrade</Text>
                     )}
+                  </Pressable>
+                ) : null}
+
+                {!isCurrent && plan.tier === "enterprise" ? (
+                  <Pressable
+                    onPress={() => Linking.openURL(`mailto:${ENTERPRISE_CONTACT_EMAIL}?subject=Enterprise%20plan`)}
+                    style={({ pressed }) => [
+                      styles.upgradeButton,
+                      { borderWidth: 1, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 },
+                    ]}
+                  >
+                    <Text style={{ color: colors.primary, fontWeight: "600" }}>Contact sales</Text>
                   </Pressable>
                 ) : null}
               </View>
