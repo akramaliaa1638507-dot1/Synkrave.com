@@ -3,13 +3,16 @@ import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueprintCatalog } from "@/components/BlueprintCatalog";
+import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { Header } from "@/components/header";
 import { ModelPicker } from "@/components/ModelPicker";
 import { OutputWorkspace } from "@/components/outputWorkspace";
 import { PromptWorkbench } from "@/components/promptWorkbench";
+import { UpgradeBanner } from "@/components/UpgradeBanner";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
+import { useSignedInUser } from "@/lib/session";
 import type { Template } from "@/lib/api";
 
 const CUSTOM_TEMPLATE_ID = "custom";
@@ -18,6 +21,7 @@ const openPlans = () => router.push("/plans");
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const user = useSignedInUser();
   const { status: templatesStatus, catalog, error: templatesError, reload } = useTemplateCatalog();
   const { status: modelsStatus, models } = useModelCatalog();
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
@@ -47,18 +51,15 @@ export default function HomeScreen() {
 
   // Whether THIS ACCOUNT'S TIER can use freeform/custom prompts — derived from the server's
   // own `locked` flag on the custom template, not from which template happens to be selected
-  // right now. The previous version of this file checked
-  // `selectedTemplate?.promptMode === "freeform"`, which only reflects the currently-viewed
-  // template's type, not the account's actual entitlement — so a paying customer viewing a
-  // fixed template (e.g. Simple Grocery) was incorrectly shown an "upgrade to unlock custom
-  // prompts" nag they had already paid for, and a free account viewing the freeform template
-  // would see a live, submittable text box that could only ever fail with a 403 on submit.
+  // right now. See promptWorkbench.tsx's doc comment for why this must come from the server,
+  // not from `selectedTemplate?.promptMode`.
   const customTemplate = catalog?.templates.find((t) => t.id === CUSTOM_TEMPLATE_ID);
   const canUseFreeform = customTemplate ? !customTemplate.locked : false;
 
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
       <Header onPlansPress={openPlans} />
+      {user.tier === "free" ? <UpgradeBanner onPress={openPlans} /> : null}
       {modelsStatus === "ready" ? (
         <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
       ) : null}
@@ -84,6 +85,7 @@ export default function HomeScreen() {
           onLockedTemplatePress={openPlans}
         />
       ) : null}
+      <ComingSoonBanner />
       <OutputWorkspace
         status={generation.state.status}
         result={generation.state.result}
