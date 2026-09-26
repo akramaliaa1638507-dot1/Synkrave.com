@@ -8,7 +8,7 @@ import { ModelPicker } from "@/components/ModelPicker";
 import { OutputWorkspace } from "@/components/outputWorkspace";
 import { PromptWorkbench } from "@/components/promptWorkbench";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
-import { useTemplateCatalog } from "@/hooks/useTemplateCatalog"; // after the rename
+import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
 import type { Template } from "@/lib/api";
 
@@ -40,6 +40,7 @@ export default function HomeScreen() {
           templates={catalog.templates}
           selectedTemplateId={selectedTemplate?.id ?? null}
           onSelectTemplate={setSelectedTemplate}
+          onLockedTemplatePress={openPlans}
         />
       ) : null}
       <PromptWorkbench
