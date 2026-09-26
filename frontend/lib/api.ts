@@ -272,6 +272,50 @@ async function request<T = any>(config: RequestConfig): Promise<T> {
   return config.parse ? config.parse(data) : (data as T);
 }
 
+// ---------------------------------------------------------------------------
+// Admin (only reachable when AuthUser.role === "admin"; the backend re-checks
+// this on every request, so a non-admin token gets a 403 regardless of the UI)
+// ---------------------------------------------------------------------------
+
+export interface AdminUserRow {
+  id: string;
+  email: string;
+  displayName: string | null;
+  role: UserRole;
+  tier: MembershipTier;
+  disabledAt: string | null;
+  lastLoginAt: string | null;
+  createdAt: string;
+}
+
+export interface AdminUserListResult {
+  users: AdminUserRow[];
+  nextCursor: string | null;
+}
+
+export interface AdminUpdateUserInput {
+  tier?: MembershipTier;
+  role?: UserRole;
+  disabled?: boolean;
+}
+
+export type FeedbackStatus = "new" | "reviewed" | "archived";
+
+export interface AdminFeedbackRow {
+  id: string;
+  userId: string | null;
+  tierAtSubmission: MembershipTier;
+  rating: number;
+  comment: string | null;
+  status: FeedbackStatus;
+  createdAt: string;
+}
+
+export interface AdminFeedbackListResult {
+  feedback: AdminFeedbackRow[];
+  nextCursor: string | null;
+}
+
 export const api = {
   async login(input: LoginInput): Promise<AuthSession> {
     return request({
@@ -389,5 +433,69 @@ export const api = {
         model: input.model,
       },
     });
+  },
+
+  admin: {
+    async listUsers(
+      params: { query?: string; cursor?: string; limit?: number } = {},
+      options: CallOptions = {},
+    ): Promise<AdminUserListResult> {
+      const search = new URLSearchParams();
+      if (params.query) search.set("query", params.query);
+      if (params.cursor) search.set("cursor", params.cursor);
+      if (params.limit) search.set("limit", String(params.limit));
+      const qs = search.toString();
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/admin/users${qs ? `?${qs}` : ""}`,
+        auth: true,
+      });
+    },
+
+    async updateUser(
+      id: string,
+      input: AdminUpdateUserInput,
+      options: CallOptions = {},
+    ): Promise<{ user: AdminUserRow }> {
+      return request({
+        ...options,
+        method: "PATCH",
+        path: `/api/admin/users/${id}`,
+        auth: true,
+        body: input,
+      });
+    },
+
+    async listFeedback(
+      params: { status?: FeedbackStatus; cursor?: string; limit?: number } = {},
+      options: CallOptions = {},
+    ): Promise<AdminFeedbackListResult> {
+      const search = new URLSearchParams();
+      if (params.status) search.set("status", params.status);
+      if (params.cursor) search.set("cursor", params.cursor);
+      if (params.limit) search.set("limit", String(params.limit));
+      const qs = search.toString();
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/admin/feedback${qs ? `?${qs}` : ""}`,
+        auth: true,
+      });
+    },
+
+    async updateFeedbackStatus(
+      id: string,
+      status: FeedbackStatus,
+      options: CallOptions = {},
+    ): Promise<{ feedback: AdminFeedbackRow }> {
+      return request({
+        ...options,
+        method: "PATCH",
+        path: `/api/admin/feedback/${id}`,
+        auth: true,
+        body: { status },
+      });
+    },
   },
 };
