@@ -1,4 +1,5 @@
 import type { MembershipTier } from "../db/schema";
+import { getEnv } from "./env";
 
 /**
  * Plan catalog and run limits. The backend is the only authority on these numbers.
@@ -19,6 +20,12 @@ export interface PlanLimit {
   readonly runs: number;
 }
 
+/** Lemon Squeezy variant id per billing interval, or null while the tier isn't sellable yet. */
+export interface PlanVariants {
+  readonly month: string | null;
+  readonly year: string | null;
+}
+
 export interface PlanDefinition {
   readonly tier: MembershipTier;
   readonly name: string;
@@ -26,6 +33,8 @@ export interface PlanDefinition {
   readonly priceUsdMonthly: number;
   readonly priceUsdYearly: number | null;
   readonly limit: PlanLimit;
+  /** undefined for the free tier, which is never sold through Lemon Squeezy. */
+  readonly variants?: PlanVariants;
 }
 
 export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.freeze({
@@ -74,4 +83,25 @@ export function getPlan(tier: MembershipTier): PlanDefinition {
 export function toPublicPlan(tier: MembershipTier): PlanDefinition {
   const plan = PLANS[tier];
   return { ...plan, limit: { ...plan.limit } };
+}
+
+/**
+ * Variant ids read from env, per paid tier. Kept out of PLANS itself so PLANS stays a
+ * static, importable-anywhere constant that never depends on env being loaded first.
+ * Returns null for either interval that isn't configured yet (pending Lemon Squeezy
+ * approval) or for the free tier, which has none.
+ */
+export function getPlanVariants(tier: MembershipTier): PlanVariants | null {
+  if (tier === "free") return null;
+  const env = getEnv();
+  if (tier === "starter") {
+    return {
+      month: env.LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID ?? null,
+      year: env.LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID ?? null,
+    };
+  }
+  return {
+    month: env.LEMONSQUEEZY_GROWTH_MONTHLY_VARIANT_ID ?? null,
+    year: env.LEMONSQUEEZY_GROWTH_YEARLY_VARIANT_ID ?? null,
+  };
 }
