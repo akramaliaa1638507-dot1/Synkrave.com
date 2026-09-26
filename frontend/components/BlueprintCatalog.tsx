@@ -8,6 +8,9 @@ import type { Template, TemplateDomain } from "@/lib/api";
  * Template grid: domain filter chips ("All" + one per server-provided domain), a card per
  * template with lock state, and a "View all" toggle that caps the grid at INITIAL_COUNT until
  * pressed. Locking is decided by the server (`template.locked`) — this component only reads it.
+ *
+ * Rendered below the prompt box (frontend/app/index.tsx) as a secondary "starter library" —
+ * an alternative for people who'd rather start from a ready-made schema than describe their own.
  */
 
 const INITIAL_COUNT = 6;
@@ -40,6 +43,9 @@ export function BlueprintCatalog({
   const visible = expanded ? filtered : filtered.slice(0, INITIAL_COUNT);
   const hasMore = filtered.length > visible.length;
 
+  const lockedCount = useMemo(() => filtered.filter((t) => t.locked).length, [filtered]);
+  const freeCount = filtered.length - lockedCount;
+
   const chooseDomain = (domainId: string) => {
     setActiveDomain(domainId);
     setExpanded(false);
@@ -48,9 +54,12 @@ export function BlueprintCatalog({
   return (
     <View style={styles.wrap}>
       <View style={styles.headRow}>
-        <Text style={[styles.eyebrow, { color: colors.primary }]}>TEMPLATES</Text>
+        <View>
+          <Text style={[styles.eyebrow, { color: colors.primary }]}>STARTER LIBRARY</Text>
+          <Text style={[styles.title, { color: colors.foreground }]}>Choose a template</Text>
+        </View>
         <Text style={[styles.count, { color: colors.mutedForeground }]}>
-          {filtered.length} {filtered.length === 1 ? "template" : "templates"}
+          {freeCount} free · {lockedCount} locked
         </Text>
       </View>
 
@@ -182,9 +191,10 @@ function TemplateCard({
 
 const styles = StyleSheet.create({
   wrap: { gap: 12 },
-  headRow: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
+  headRow: { alignItems: "flex-start", flexDirection: "row", justifyContent: "space-between" },
   eyebrow: { fontFamily: "Inter_700Bold", fontSize: 12, letterSpacing: 2.2 },
-  count: { fontFamily: "Inter_500Medium", fontSize: 13 },
+  title: { fontFamily: "Inter_700Bold", fontSize: 20, marginTop: 2 },
+  count: { fontFamily: "Inter_500Medium", fontSize: 13, marginTop: 4 },
   chipRow: { gap: 8, paddingRight: 8 },
   chip: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 14, paddingVertical: 8 },
   chipText: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
