@@ -316,6 +316,22 @@ export interface AdminFeedbackListResult {
   nextCursor: string | null;
 }
 
+// ---------------------------------------------------------------------------
+// Billing (Lemon Squeezy). checkout() throws ApiError with code
+// "billing_not_configured" (503) for any tier/interval whose variant id isn't
+// set in the backend yet — see backend/src/routes/billing.ts.
+// ---------------------------------------------------------------------------
+
+export type BillingInterval = "month" | "year";
+
+export interface CheckoutResult {
+  url: string;
+}
+
+export function isBillingNotConfigured(error: unknown): boolean {
+  return isApiError(error) && error.code === "billing_not_configured";
+}
+
 export const api = {
   async login(input: LoginInput): Promise<AuthSession> {
     return request({
@@ -495,6 +511,36 @@ export const api = {
         path: `/api/admin/feedback/${id}`,
         auth: true,
         body: { status },
+      });
+    },
+  },
+
+  billing: {
+    /** Public — safe to call before sign-in (e.g. a marketing pricing page). */
+    async getPlans(options: CallOptions = {}): Promise<{ plans: Plan[] }> {
+      return request({
+        ...options,
+        method: "GET",
+        path: "/api/billing/plans",
+      });
+    },
+
+    /**
+     * Throws ApiError("billing_not_configured") while Lemon Squeezy approval is
+     * pending. Callers should catch that specific code and show a friendly
+     * "coming soon" message rather than a generic error toast.
+     */
+    async checkout(
+      tier: Exclude<MembershipTier, "free">,
+      interval: BillingInterval = "month",
+      options: CallOptions = {},
+    ): Promise<CheckoutResult> {
+      return request({
+        ...options,
+        method: "POST",
+        path: "/api/billing/checkout",
+        auth: true,
+        body: { tier, interval },
       });
     },
   },
