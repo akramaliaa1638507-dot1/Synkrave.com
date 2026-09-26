@@ -6,13 +6,21 @@ import { getEnv } from "./env";
  * The client may display them but never decides anything from them.
  *
  * Limits:
- * - free:    1 successful run for the whole life of the account (grocery template only).
- * - starter: 50 runs per month.
- * - growth:  150 runs per month.
+ * - free:       1 successful run for the whole life of the account (grocery template only).
+ * - starter:    50 runs per month.
+ * - pro:        150 runs per month. (Renamed from "growth" — see migration
+ *               manual_rename_growth_to_pro.sql. The enum value on disk is now "pro".)
+ * - elite:      PLACEHOLDER runs/price — not yet finalized, see note below.
+ * - enterprise: PLACEHOLDER — sold off-platform, no self-serve checkout (see billing.ts).
  * A "run" is one non-failed generation, weighted by generation_history.run_cost.
  *
  * Prices are what the Lemon Squeezy variants are configured with. Lemon Squeezy stays
  * the source of truth for what a customer is actually charged.
+ *
+ * NOTE: elite and enterprise numbers below are placeholders inserted only to satisfy
+ * the TypeScript Record<MembershipTier, PlanDefinition> requirement and unblock the
+ * build. They have not been confirmed as real pricing. Update before advertising them
+ * anywhere public.
  */
 
 export interface PlanLimit {
@@ -33,7 +41,7 @@ export interface PlanDefinition {
   readonly priceUsdMonthly: number;
   readonly priceUsdYearly: number | null;
   readonly limit: PlanLimit;
-  /** undefined for the free tier, which is never sold through Lemon Squeezy. */
+  /** undefined for free and enterprise, which are never sold through Lemon Squeezy self-serve checkout. */
   readonly variants?: PlanVariants;
 }
 
@@ -54,18 +62,34 @@ export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.fr
     priceUsdYearly: 80,
     limit: { kind: "monthly", runs: 50 },
   },
-  growth: {
-    tier: "growth",
-    name: "Growth",
+  pro: {
+    tier: "pro",
+    name: "Pro",
     description: "150 blueprint runs per month across every template.",
     priceUsdMonthly: 19,
     priceUsdYearly: 190,
     limit: { kind: "monthly", runs: 150 },
   },
+  elite: {
+    tier: "elite",
+    name: "Elite",
+    description: "PLACEHOLDER — 400 blueprint runs per month, priority queue.",
+    priceUsdMonthly: 49,
+    priceUsdYearly: 490,
+    limit: { kind: "monthly", runs: 400 },
+  },
+  enterprise: {
+    tier: "enterprise",
+    name: "Enterprise",
+    description: "Custom volume and terms — contact sales.",
+    priceUsdMonthly: 0,
+    priceUsdYearly: null,
+    limit: { kind: "monthly", runs: 0 },
+  },
 });
 
 /** Lowest to highest. */
-export const TIER_ORDER: readonly MembershipTier[] = ["free", "starter", "growth"];
+export const TIER_ORDER: readonly MembershipTier[] = ["free", "starter", "pro", "elite", "enterprise"];
 
 export function tierRank(tier: MembershipTier): number {
   return TIER_ORDER.indexOf(tier);
@@ -86,13 +110,13 @@ export function toPublicPlan(tier: MembershipTier): PlanDefinition {
 }
 
 /**
- * Variant ids read from env, per paid tier. Kept out of PLANS itself so PLANS stays a
- * static, importable-anywhere constant that never depends on env being loaded first.
- * Returns null for either interval that isn't configured yet (pending Lemon Squeezy
- * approval) or for the free tier, which has none.
+ * Variant ids read from env, per self-serve paid tier. Kept out of PLANS itself so PLANS
+ * stays a static, importable-anywhere constant that never depends on env being loaded
+ * first. Returns null for either interval that isn't configured yet, and null outright
+ * for "free" and "enterprise", neither of which is sold through self-serve checkout.
  */
 export function getPlanVariants(tier: MembershipTier): PlanVariants | null {
-  if (tier === "free") return null;
+  if (tier === "free" || tier === "enterprise") return null;
   const env = getEnv();
   if (tier === "starter") {
     return {
@@ -100,8 +124,15 @@ export function getPlanVariants(tier: MembershipTier): PlanVariants | null {
       year: env.LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID ?? null,
     };
   }
+  if (tier === "pro") {
+    return {
+      month: env.LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID ?? null,
+      year: env.LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID ?? null,
+    };
+  }
+  // elite
   return {
-    month: env.LEMONSQUEEZY_GROWTH_MONTHLY_VARIANT_ID ?? null,
-    year: env.LEMONSQUEEZY_GROWTH_YEARLY_VARIANT_ID ?? null,
+    month: env.LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID ?? null,
+    year: env.LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID ?? null,
   };
 }
