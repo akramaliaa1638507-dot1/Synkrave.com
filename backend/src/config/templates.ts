@@ -14,6 +14,11 @@ import { tierAtLeast } from "./plans";
  *   the same rule on generation_history, so a bug here cannot hand out free runs.
  *
  * Tags use lowercase kebab-case industry terms so they can drive search and filters.
+ *
+ * Order matters here: this is the exact order the client grid renders in. "custom" is
+ * placed second (right after the free template) so it reads as an immediately visible
+ * option, not something buried at the end of a long list — it's also the template the
+ * home screen defaults to selecting on load (see frontend/app/index.tsx).
  */
 
 export const TEMPLATE_DOMAINS = [
@@ -63,6 +68,17 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     prompt:
       "Design the database for a simple grocery store with local delivery: customers and delivery addresses, product categories, products with price, unit and stock level, shopping carts, orders and order items, delivery slots and delivery status, and payments.",
     icon: "shopping-bag",
+  },
+  {
+    id: "custom",
+    title: "Custom Blueprint",
+    summary: "Describe your own system in plain language.",
+    domain: "custom",
+    tags: ["custom", "freeform"],
+    minTier: "starter",
+    promptMode: "freeform",
+    prompt: "",
+    icon: "edit-3",
   },
   {
     id: "ecommerce-store",
@@ -207,17 +223,6 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     prompt:
       "Design the database for logistics and supply chain: customers and orders, shipments and packages, carriers and vehicles, drivers, routes and stops, warehouses, tracking events and proof of delivery.",
     icon: "truck",
-  },
-  {
-    id: "custom",
-    title: "Custom Blueprint",
-    summary: "Describe your own system in plain language.",
-    domain: "custom",
-    tags: ["custom", "freeform"],
-    minTier: "starter",
-    promptMode: "freeform",
-    prompt: "",
-    icon: "edit-3",
   },
 ];
 
@@ -368,4 +373,4 @@ export function listPublicTemplates(tier: MembershipTier): PublicTemplate[] {
     icon: template.icon,
     locked: !tierAtLeast(tier, template.minTier),
   }));
-}
+    }
