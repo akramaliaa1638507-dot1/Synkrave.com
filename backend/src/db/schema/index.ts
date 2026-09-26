@@ -54,9 +54,20 @@ export const FREE_TEMPLATE_ID = "grocery" as const;
 /* -------------------------------------------------------------------------- */
 
 export const userRole = pgEnum("user_role", ["user", "admin"]);
-// "growth" is kept as the on-disk value for backward compatibility with existing rows;
-// it is displayed to users as "Pro" (see src/config/plans.ts). "elite" and "enterprise"
-// are new, additive values — see migrations/manual_add_elite_enterprise_tiers.sql.
+// On-disk enum values, in this exact order: free, starter, pro, elite, enterprise.
+// "pro" was originally "growth" — renamed with `ALTER TYPE membership_tier RENAME VALUE
+// 'growth' TO 'pro'`, run by hand directly in Neon's SQL editor on 2026-09-26.
+// "elite" and "enterprise" were added the same way, additively, via
+// `ALTER TYPE membership_tier ADD VALUE IF NOT EXISTS ...`
+// (see migrations/manual_add_elite_enterprise_tiers.sql).
+//
+// NEITHER manual change went through `drizzle-kit generate` — both were applied directly
+// to production to move fast while iterating on pricing. This means Drizzle's own
+// migration history has no record of either change. Before the next `drizzle-kit
+// generate` run, create matching migration files for both (a
+// `manual_rename_growth_to_pro.sql` alongside the existing additive one) so Drizzle's
+// history reflects what's actually in the database, or the next generate may produce a
+// confusing or conflicting diff.
 export const membershipTier = pgEnum("membership_tier", ["free", "starter", "pro", "elite", "enterprise"]);
 export const projectStatus = pgEnum("project_status", ["active", "archived"]);
 export const generationStatus = pgEnum("generation_status", ["pending", "completed", "failed"]);
