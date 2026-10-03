@@ -35,6 +35,11 @@ const googleLoginSchema = z.strictObject({
   token: z.string().min(10),
 });
 
+/** Confirmation required to permanently delete the signed-in account. */
+const deleteAccountSchema = z.strictObject({
+  password: z.string().min(1).max(128).optional(),
+});
+
 interface GoogleTokenInfo {
   sub: string;
   email?: string;
@@ -325,6 +330,55 @@ router.get(
   asyncHandler(async (req, res) => {
     const { user } = getAuth(req);
     res.json({ user: serializeUser(user) });
+  }),
+);
+
+/**
+ * Permanently deletes the signed-in account. If the account has a password credential,
+ * the correct password must be supplied to confirm — a signed-in session alone isn't
+ * treated as sufficient proof for a destructive, irreversible action. Google-only
+ * accounts (no password credential) skip this check, since there is no
+ * Synkrave-held secret to re-verify.
+ *
+ * Deleting the users row cascades to sessions, generation_history, subscriptions,
+ * token_grants and export_history (all ON DELETE CASCADE), and sets feedback.user_id to
+ * null — see backend/src/db/schema/index.ts.
+ *
+ * NOT YET VERIFIED AGAINST A REAL DATABASE: generation_token_draws.grant_id references
+ * token_grants.id with ON DELETE RESTRICT (deliberately, so a grant's spend history can't
+ * silently vanish while it's still referenced). Deleting a user cascades to both
+ * generation_history (which itself cascades to generation_token_draws) AND directly to
+ * token_grants. Whether Postgres resolves this multi-table cascade in an order that avoids
+ * a RESTRICT conflict has not been tested against live data. Test this against a staging
+ * account that has actual token grants and generation history before trusting this in
+ * production — if it fails, the fix is changing generation_token_draws.grant_id from
+ * RESTRICT to CASCADE.
+ */
+router.delete(
+  "/auth/me",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    const input = parseBody(deleteAccountSchema, req.body ?? {});
+
+    const [account] = await db
+      .select({ passwordHash: users.passwordHash })
+      .from(users)
+      .where(eq(users.id, user.id))
+      .limit(1);
+
+    if (account?.passwordHash) {
+      if (!input.password) {
+        throw new HttpError(400, "password_required", "Enter your password to confirm account deletion.");
+      }
+      const valid = await verifyPassword(input.password, account.passwordHash);
+      if (!valid) {
+        throw invalidCredentials();
+      }
+    }
+
+    await db.delete(users).where(eq(users.id, user.id));
+    res.status(204).end();
   }),
 );
 
