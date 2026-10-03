@@ -40,9 +40,11 @@ export function Header({ onHelpPress }: HeaderProps) {
   return (
     <View style={styles.row}>
       <View style={styles.brandRow}>
-        <View style={[styles.brandMark, { backgroundColor: colors.accent }]}>
-          <Feather name="zap" size={18} color={colors.primary} />
-        </View>
+                <Image 
+          source={{ uri: "https://chatgpt.com/imagereference/image.png" }} 
+          style={{ height: 36, width: 36, resizeMode: "contain" }} 
+        />
+
         <Text accessibilityRole="header" style={[styles.brandName, { color: colors.foreground }]}>
           {BRAND.name}
         </Text>
