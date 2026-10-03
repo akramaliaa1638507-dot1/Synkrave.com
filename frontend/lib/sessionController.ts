@@ -10,7 +10,11 @@ import {
 
 export const SESSION_STORAGE_KEY = "synkrave.session.v1";
 
-const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}\$/;
+// Fixed: this was `\$` (a literal dollar-sign character to match) instead of the intended
+// end-of-string anchor `$`. No real base64url session token ever contains a literal "$",
+// so this check could never match a real token — every stored session was treated as
+// corrupt and silently discarded on every app restart, forcing re-login every time.
+const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 
 export interface KeyValueStorage {
   getItem(key: string): Promise<string | null>;
@@ -102,6 +106,7 @@ export interface SessionApi {
   loginWithGoogle(idToken: string, options?: CallOptions): Promise<AuthSession>;
   logout(options?: CallOptions): Promise<void>;
   logoutAll(options?: CallOptions): Promise<void>;
+  deleteAccount(password?: string, options?: CallOptions): Promise<void>;
   me(options?: CallOptions): Promise<AuthUser>;
 }
 
@@ -129,6 +134,7 @@ export interface SessionController {
   loginWithGoogle(idToken: string): Promise<void>;
   logout(): Promise<void>;
   logoutAll(): Promise<void>;
+  deleteAccount(password?: string): Promise<void>;
   refreshUser(): Promise<void>;
   handleUnauthorized(): Promise<void>;
 }
@@ -272,6 +278,18 @@ export function createSessionController(deps: SessionControllerDeps): SessionCon
       await deps.api.logoutAll();
       await clearLocal();
       deps.notifier.info("Signed out everywhere", "Every device has been signed out.");
+    },
+
+    /**
+     * Deletes the account server-side, then clears all local session state the same way
+     * logout does. Does NOT catch or swallow errors — in particular, ApiError with code
+     * "password_required" must reach the caller (app/account.tsx) unmodified, so the
+     * confirmation modal can show "enter your password" instead of a generic failure.
+     */
+    async deleteAccount(password) {
+      await deps.api.deleteAccount(password);
+      await clearLocal();
+      deps.notifier.info("Account deleted", "Your account and its data have been removed.");
     },
 
     async refreshUser() {
