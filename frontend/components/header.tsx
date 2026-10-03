@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View, Image } from "react-native";
 import { BRAND } from "@/constants/brand";
 import { useColors } from "@/hooks/useColors";
 import { tierToneFor } from "@/lib/planDisplay";
@@ -8,11 +8,6 @@ import { useSignedInUser } from "@/lib/session";
 
 /**
  * Top bar: brand, BETA badge, help button and the account avatar.
- *
- * Tapping the avatar goes straight to the full account screen (app/account.tsx) — there is
- * no intermediate dropdown/menu here anymore. Identity, plan details, and all account
- * actions (upgrade, sign out, sign out everywhere, delete account) live on that screen so
- * they're all visible in one tap, with nothing hidden behind a "see details" step.
  */
 export interface HeaderProps {
   onHelpPress?: () => void;
@@ -40,11 +35,11 @@ export function Header({ onHelpPress }: HeaderProps) {
   return (
     <View style={styles.row}>
       <View style={styles.brandRow}>
-                <Image 
-          source={{ uri: "https://chatgpt.com/imagereference/image.png" }} 
-          style={{ height: 36, width: 36, resizeMode: "contain" }} 
+        {/* پرانے بجلی والے آئیکن کی جگہ آپ کا نیا لوگو */}
+        <Image 
+          source={require("@/assets/synkrave-logo.png")} 
+          style={styles.brandLogoImage} 
         />
-
         <Text accessibilityRole="header" style={[styles.brandName, { color: colors.foreground }]}>
           {BRAND.name}
         </Text>
@@ -99,12 +94,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     gap: 10,
   },
-  brandMark: {
-    alignItems: "center",
-    borderRadius: 10,
+  brandLogoImage: {
     height: 36,
-    justifyContent: "center",
     width: 36,
+    resizeMode: "contain",
+    borderRadius: 10,
   },
   brandName: {
     fontFamily: "Inter_700Bold",
