@@ -59,7 +59,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
-      <Header onPlansPress={openPlans} />
+      <Header />
       {modelsStatus === "ready" ? (
         <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
       ) : null}
