@@ -411,6 +411,22 @@ export const api = {
     });
   },
 
+  /**
+   * Permanently deletes the signed-in account. `password` is required by the server only
+   * if the account has a password credential — a Google-only account can omit it. If a
+   * password-holding account omits it, the server throws ApiError("password_required"),
+   * which the caller should catch and ask the person to re-enter it.
+   */
+  async deleteAccount(password?: string, options: CallOptions = {}): Promise<void> {
+    return request({
+      ...options,
+      method: "DELETE",
+      path: "/api/auth/me",
+      auth: true,
+      body: password ? { password } : undefined,
+    });
+  },
+
   async me(options: CallOptions = {}): Promise<AuthUser> {
     return request({
       ...options,
