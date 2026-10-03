@@ -8,6 +8,11 @@ import { useSignedInUser } from "@/lib/session";
 
 /**
  * Top bar: brand, BETA badge, help button and the account avatar.
+ *
+ * Tapping the avatar goes straight to the full account screen (app/account.tsx) — there is
+ * no intermediate dropdown/menu here anymore. Identity, plan details, and all account
+ * actions (upgrade, sign out, sign out everywhere, delete account) live on that screen so
+ * they're all visible in one tap, with nothing hidden behind a "see details" step.
  */
 export interface HeaderProps {
   onHelpPress?: () => void;
@@ -35,9 +40,8 @@ export function Header({ onHelpPress }: HeaderProps) {
   return (
     <View style={styles.row}>
       <View style={styles.brandRow}>
-        {/* پرانے بجلی والے آئیکن کی جگہ آپ کا نیا لوگو */}
         <Image 
-          source={require("@/assets/synkrave-logo.png")} 
+          source={{ uri: "https://chatgpt.com/imagereference/image.png" }} 
           style={styles.brandLogoImage} 
         />
         <Text accessibilityRole="header" style={[styles.brandName, { color: colors.foreground }]}>
