@@ -38,8 +38,13 @@ export * from "./validation";
  *
  * Free tier rule (enforced here, not only in code):
  * - A user can never have more than one non-failed generation billed to the free tier
- *   (partial unique index) — that single run may use ANY template, not just
- *   FREE_TEMPLATE_ID. A failed generation does not use up the quota.
+ *   (partial unique index). A failed generation does not use up the quota.
+ * - The free tier is NOT restricted to a specific template — any template, including the
+ *   freeform "custom" one, may be used for that one lifetime run. This was previously
+ *   enforced by a CHECK constraint (generation_history_free_tier_template_only, since
+ *   removed) that pinned free-tier generations to FREE_TEMPLATE_ID specifically. The
+ *   constant and the "Simple Grocery Store" template built from it both still exist —
+ *   they're just an ordinary template now, not a special free-tier-only one.
  * - Backend flow: mark stale `pending` rows as failed, insert a `pending` row (unique
  *   violation means the quota is gone or a run is in flight), call the model, then set
  *   the row to `completed` or `failed`.
@@ -59,10 +64,10 @@ export * from "./validation";
  */
 
 /**
- * Stable id of the original "Simple Grocery Store" template. Free-tier accounts may now
- * generate ANY template for their one lifetime run — this id is kept only because
- * backend/src/config/templates.ts requires this exact template to exist, and old
- * generation_history rows may still reference it. Matches the frontend catalog id.
+ * Template id of "Simple Grocery Store". No longer gates what the free tier may generate —
+ * free accounts can use any template for their one lifetime run (see the Free tier rule
+ * note above). Kept as a named constant because templates.ts still uses it as that
+ * template's actual id.
  */
 export const FREE_TEMPLATE_ID = "grocery" as const;
 
