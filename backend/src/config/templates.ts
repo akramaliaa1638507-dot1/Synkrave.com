@@ -7,18 +7,21 @@ import { tierAtLeast } from "./plans";
  * Rules the backend enforces from this file:
  * - The client sends a template id, never a prompt, for `fixed` templates. The prompt
  *   comes from here. This is what stops a free account from running arbitrary text
- *   through the free grocery template.
- * - `freeform` templates (only `custom`) accept the person's own text and are paid only.
- * - `minTier` decides access. The frontend `locked` flag is derived from it on the server.
- * - Exactly one template is free, and it must be FREE_TEMPLATE_ID. The database enforces
- *   the same rule on generation_history, so a bug here cannot hand out free runs.
+ *   through a fixed template's slot.
+ * - `freeform` templates (only `custom`) accept the person's own text.
+ * - `minTier` exists on every template but is currently "free" on all of them — no
+ *   template is tier-gated anymore. What differs by tier is purely how many runs an
+ *   account gets (plan limits in config/plans.ts, enforced by lib/generationQuota.ts and
+ *   lib/tokenWallet.ts for paid tiers, and a single-lifetime-run unique index at the
+ *   database level for free). `checkTemplateAccess`'s "requires_upgrade" branch and the
+ *   frontend's `locked`/lock-icon UI (frontend/components/BlueprintCatalog.tsx) are
+ *   consequently dead in practice right now — they still work correctly and will light up
+ *   again the moment any template's minTier is raised above "free", but until then they
+ *   will never actually fire. This is intentional, not a bug: if template-level tier
+ *   gating is reintroduced later (e.g. an Enterprise-only template), the mechanism is
+ *   already here and does not need to be rebuilt.
  *
  * Tags use lowercase kebab-case industry terms so they can drive search and filters.
- *
- * Order matters here: this is the exact order the client grid renders in. "custom" is
- * placed second (right after the free template) so it reads as an immediately visible
- * option, not something buried at the end of a long list — it's also the template the
- * home screen defaults to selecting on load (see frontend/app/index.tsx).
  */
 
 export const TEMPLATE_DOMAINS = [
@@ -70,23 +73,12 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     icon: "shopping-bag",
   },
   {
-    id: "custom",
-    title: "Custom Blueprint",
-    summary: "Describe your own system in plain language.",
-    domain: "custom",
-    tags: ["custom", "freeform"],
-    minTier: "starter",
-    promptMode: "freeform",
-    prompt: "",
-    icon: "edit-3",
-  },
-  {
     id: "ecommerce-store",
     title: "E-commerce Store",
     summary: "Catalog, variants, carts, checkout, orders and reviews.",
     domain: "ecommerce",
     tags: ["e-commerce", "catalog", "checkout", "payments", "reviews"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for an online store: customers, addresses, categories, products with variants and prices, inventory levels, carts, checkout sessions, orders and order items, payments, refunds, shipments, discount codes and product reviews.",
@@ -98,7 +90,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Items, warehouses, stock movements and purchasing.",
     domain: "logistics",
     tags: ["inventory", "warehouse", "suppliers", "purchasing", "stock-control"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for inventory management: items with SKUs and units, warehouses and bin locations, stock levels, stock movements and adjustments, suppliers, purchase orders and receipts, and low-stock alerts.",
@@ -110,7 +102,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Services, staff, business hours and appointments.",
     domain: "services",
     tags: ["booking", "scheduling", "appointments", "calendar", "staff"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for a service booking business: customers, services with duration and price, staff members and their skills, weekly business hours and time off, appointments with status, cancellations and reminders, and payments.",
@@ -122,7 +114,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Company structure, employees, leave and payroll runs.",
     domain: "hr",
     tags: ["hr", "payroll", "employees", "org-structure", "leave-management"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for HR and payroll: companies and departments, positions and reporting lines, employees and contracts, attendance, leave types and leave requests, salary components, payroll runs and payslips.",
@@ -134,7 +126,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Properties, listings, agents, viewings and contracts.",
     domain: "real_estate",
     tags: ["real-estate", "listings", "agents", "viewings", "contracts"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for a real estate platform: properties with features and photos, listings for sale or rent, agents and agencies, clients and inquiries, viewing appointments, offers, contracts and payments.",
@@ -146,7 +138,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Courses, lessons, enrollments and grading.",
     domain: "education",
     tags: ["education", "lms", "courses", "enrollment", "grading"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for a learning management system: users with roles, courses, modules and lessons, enrollments, assignments and submissions, quizzes and attempts, grades, certificates and course reviews.",
@@ -158,7 +150,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Users, credentials, sessions, roles and OAuth accounts.",
     domain: "identity",
     tags: ["auth", "oauth", "rbac", "sessions", "security"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for authentication and authorization: users, password credentials, sessions and refresh tokens, roles and permissions, linked OAuth accounts, email verification and password reset tokens, API keys and an audit log.",
@@ -170,7 +162,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Plans, subscriptions, invoices, usage and coupons.",
     domain: "saas",
     tags: ["saas", "billing", "subscriptions", "invoicing", "usage-metering"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for SaaS subscription billing: customers, products and plans with prices per currency, subscriptions and their status history, invoices and line items, payments and refunds, usage records, coupons and webhook events.",
@@ -182,7 +174,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Accounts, journal entries, budgets and reporting.",
     domain: "finance",
     tags: ["finance", "accounting", "ledger", "budgeting", "reporting"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for a financial ledger and analytics system: chart of accounts, double-entry journal entries and lines, transactions, categories, budgets, recurring expenses, currencies and exchange rates, and monthly reporting snapshots.",
@@ -194,7 +186,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Wallets, transfers, limits and compliance checks.",
     domain: "finance",
     tags: ["fintech", "wallet", "payments", "kyc", "ledger"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for a fintech wallet: users and KYC verification, wallets per currency, an immutable ledger of entries, transfers and their status, payment methods, transaction limits, fees and fraud flags.",
@@ -206,7 +198,7 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Patients, providers, encounters and prescriptions.",
     domain: "healthcare",
     tags: ["healthcare", "patients", "appointments", "records", "prescriptions"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for a clinic management system: patients and contacts, providers and specialties, appointments, encounters and clinical notes, diagnoses, prescriptions and medications, lab orders and results, insurance and billing codes.",
@@ -218,11 +210,22 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
     summary: "Shipments, carriers, routes and tracking events.",
     domain: "logistics",
     tags: ["logistics", "shipping", "tracking", "supply-chain", "fleet"],
-    minTier: "starter",
+    minTier: "free",
     promptMode: "fixed",
     prompt:
       "Design the database for logistics and supply chain: customers and orders, shipments and packages, carriers and vehicles, drivers, routes and stops, warehouses, tracking events and proof of delivery.",
     icon: "truck",
+  },
+  {
+    id: "custom",
+    title: "Custom Blueprint",
+    summary: "Describe your own system in plain language.",
+    domain: "custom",
+    tags: ["custom", "freeform"],
+    minTier: "free",
+    promptMode: "freeform",
+    prompt: "",
+    icon: "edit-3",
   },
 ];
 
@@ -258,17 +261,20 @@ function assertRegistry(templates: readonly TemplateDefinition[]): void {
     if (template.promptMode === "fixed" && template.prompt.trim() === "") {
       throw new Error(`Template registry: fixed template "${template.id}" needs a prompt`);
     }
-    if (template.promptMode === "freeform" && template.minTier === "free") {
-      throw new Error(`Template registry: freeform template "${template.id}" cannot be free`);
-    }
   }
 
-  const free = templates.filter((template) => template.minTier === "free");
-  if (free.length !== 1 || free[0]?.id !== FREE_TEMPLATE_ID) {
-    throw new Error(`Template registry: exactly one template may be free and it must be "${FREE_TEMPLATE_ID}"`);
-  }
-  if (free[0]?.promptMode !== "fixed") {
-    throw new Error("Template registry: the free template must use a fixed prompt");
+  // Every template is now minTier: "free" — the free tier is no longer restricted to one
+  // specific template, only to one lifetime run total (enforced by the database, see
+  // generation_history_one_free_per_user_uidx in db/schema/index.ts). What used to be
+  // validated here — "exactly one free template, and it must be fixed-prompt" — no longer
+  // applies: there isn't a single quarantined free template anymore, and the freeform
+  // "custom" template being free is deliberate, not a bug. The one thing still worth
+  // guaranteeing at boot is that FREE_TEMPLATE_ID genuinely exists in the registry, since
+  // other code (db/schema/index.ts's doc comments, and historical data in
+  // generation_history) still references it by that id.
+  const defaultTemplate = templates.find((template) => template.id === FREE_TEMPLATE_ID);
+  if (defaultTemplate === undefined) {
+    throw new Error(`Template registry: FREE_TEMPLATE_ID "${FREE_TEMPLATE_ID}" must exist as a template`);
   }
 }
 
