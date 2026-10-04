@@ -53,7 +53,7 @@ export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.fr
   free: {
     tier: "free",
     name: "Free",
-    description: "One free blueprint per account, for life — any template.",
+    description: "One free blueprint per account, for life. Any template, your choice.",
     priceUsdMonthly: 0,
     priceUsdYearly: null,
     limit: { kind: "lifetime", runs: 1 },
@@ -139,4 +139,4 @@ export function getPlanVariants(tier: MembershipTier): PlanVariants | null {
     month: env.LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID ?? null,
     year: env.LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID ?? null,
   };
-}
+        }
