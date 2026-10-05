@@ -334,25 +334,25 @@ router.get(
 );
 
 /**
- * Permanently deletes the signed-in account. If the account has a password credential,
- * the correct password must be supplied to confirm — a signed-in session alone isn't
- * treated as sufficient proof for a destructive, irreversible action. Google-only
- * accounts (no password credential) skip this check, since there is no
- * Synkrave-held secret to re-verify.
+ * Permanently deletes the signed-in account.
  *
- * Deleting the users row cascades to sessions, generation_history, subscriptions,
- * token_grants and export_history (all ON DELETE CASCADE), and sets feedback.user_id to
- * null — see backend/src/db/schema/index.ts.
+ * Paid plans block deletion: an account on any tier other than "free" cannot be deleted,
+ * because deleting the row here does NOT cancel the Lemon Squeezy subscription — the
+ * customer would keep being charged for an account that no longer exists. The person must
+ * cancel the subscription first. A cancelled subscription keeps users.tier until the paid
+ * period ends (webhooks.ts reverts it to "free" on subscription_expired), so deletion
+ * becomes possible again at that point.
  *
- * NOT YET VERIFIED AGAINST A REAL DATABASE: generation_token_draws.grant_id references
- * token_grants.id with ON DELETE RESTRICT (deliberately, so a grant's spend history can't
- * silently vanish while it's still referenced). Deleting a user cascades to both
- * generation_history (which itself cascades to generation_token_draws) AND directly to
- * token_grants. Whether Postgres resolves this multi-table cascade in an order that avoids
- * a RESTRICT conflict has not been tested against live data. Test this against a staging
- * account that has actual token grants and generation history before trusting this in
- * production — if it fails, the fix is changing generation_token_draws.grant_id from
- * RESTRICT to CASCADE.
+ * If the account has a password credential, the correct password must be supplied to
+ * confirm — a signed-in session alone isn't treated as sufficient proof for a destructive,
+ * irreversible action. Google-only accounts (no password credential) skip this check,
+ * since there is no Synkrave-held secret to re-verify.
+ *
+ * Deleting the users row cascades to sessions, generation_history,
+ * generation_token_draws, subscriptions, token_grants and export_history (all ON DELETE
+ * CASCADE), and sets feedback.user_id to null — see backend/src/db/schema/index.ts.
+ * generation_token_draws.grant_id is ON DELETE CASCADE in the live database, so the
+ * multi-table cascade from users cannot trip over a RESTRICT conflict.
  */
 router.delete(
   "/auth/me",
@@ -360,6 +360,14 @@ router.delete(
   asyncHandler(async (req, res) => {
     const { user } = getAuth(req);
     const input = parseBody(deleteAccountSchema, req.body ?? {});
+
+    if (user.tier !== "free") {
+      throw new HttpError(
+        409,
+        "subscription_active",
+        "Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends.",
+      );
+    }
 
     const [account] = await db
       .select({ passwordHash: users.passwordHash })
