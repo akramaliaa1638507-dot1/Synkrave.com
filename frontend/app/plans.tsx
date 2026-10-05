@@ -16,26 +16,20 @@ import {
   type SelfServeTier,
 } from "@/lib/api";
 
-// TODO: replace with the real sales/contact inbox before shipping.
-const ENTERPRISE_CONTACT_EMAIL = "sales@synkrave.com";
-
+/** Every paid tier is sold through self-serve checkout; only "free" has no Upgrade button. */
 function isSelfServeTier(tier: MembershipTier): tier is SelfServeTier {
-  return tier === "starter" || tier === "pro" || tier === "elite";
+  return tier === "starter" || tier === "pro" || tier === "elite" || tier === "enterprise";
 }
 
 /**
  * Pricing / upgrade screen. Reads the catalog from GET /api/billing/plans and, on
  * "Upgrade", calls POST /api/billing/checkout for a Lemon Squeezy Hosted Checkout URL.
  *
- * While the Lemon Squeezy store application is pending, checkout() throws
- * "billing_not_configured" for every paid tier — that's expected, not a bug, and is
- * shown as a friendly toast instead of a generic error. Nothing here needs to change
- * once Lemon Squeezy approves the store and the variant id env vars are set.
- *
- * Enterprise has a real, non-null priceUsdMonthly (currently $299, "starting at" —
- * see backend/src/config/plans.ts) and is never a self-serve checkout target, so its
- * price is displayed with a "From" prefix and its CTA is "Contact sales" instead of
- * "Upgrade", keyed off plan.tier directly rather than a null price check.
+ * Starter, Pro, Elite and Enterprise all use the same Upgrade flow. While a tier's
+ * Lemon Squeezy variant id isn't set on the backend, checkout() throws
+ * "billing_not_configured" — that's expected, not a bug, and is shown as a friendly
+ * toast instead of a generic error. Nothing here needs to change once the variant id
+ * env vars are set.
  */
 export default function PlansScreen() {
   const colors = useColors();
@@ -115,18 +109,14 @@ export default function PlansScreen() {
                   ) : null}
                 </View>
                 <Text style={[styles.price, { color: colors.foreground }]}>
-                  {plan.tier === "enterprise"
-                    ? `From $${plan.priceUsdMonthly}/mo`
-                    : plan.priceUsdMonthly === 0
-                      ? "Free"
-                      : `$${plan.priceUsdMonthly}/mo`}
+                  {plan.priceUsdMonthly === 0 ? "Free" : `$${plan.priceUsdMonthly}/mo`}
                 </Text>
                 <Text style={[styles.description, { color: colors.mutedForeground }]}>{plan.description}</Text>
 
                 {!isCurrent && isSelfServeTier(plan.tier) ? (
                   <Pressable
                     disabled={isBusy}
-                    onPress={() => upgrade(plan.tier)}
+                    onPress={() => upgrade(plan.tier as SelfServeTier)}
                     style={({ pressed }) => [
                       styles.upgradeButton,
                       { backgroundColor: colors.primary, opacity: pressed || isBusy ? 0.8 : 1 },
@@ -137,18 +127,6 @@ export default function PlansScreen() {
                     ) : (
                       <Text style={{ color: colors.background, fontWeight: "600" }}>Upgrade</Text>
                     )}
-                  </Pressable>
-                ) : null}
-
-                {!isCurrent && plan.tier === "enterprise" ? (
-                  <Pressable
-                    onPress={() => Linking.openURL(`mailto:${ENTERPRISE_CONTACT_EMAIL}?subject=Enterprise%20plan`)}
-                    style={({ pressed }) => [
-                      styles.upgradeButton,
-                      { borderWidth: 1, borderColor: colors.primary, opacity: pressed ? 0.8 : 1 },
-                    ]}
-                  >
-                    <Text style={{ color: colors.primary, fontWeight: "600" }}>Contact sales</Text>
                   </Pressable>
                 ) : null}
               </View>
