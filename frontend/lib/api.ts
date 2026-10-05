@@ -69,8 +69,8 @@ export interface ModelCatalog {
 
 export type UserRole = "user" | "admin";
 export type MembershipTier = "free" | "starter" | "pro" | "elite" | "enterprise";
-/** Tiers sellable through self-serve Lemon Squeezy checkout. Enterprise is contact-sales only. */
-export type SelfServeTier = "starter" | "pro" | "elite";
+/** Tiers sellable through self-serve Lemon Squeezy checkout. Every paid tier, Enterprise included. */
+export type SelfServeTier = "starter" | "pro" | "elite" | "enterprise";
 
 export interface PlanLimit {
   kind: "lifetime" | "monthly";
