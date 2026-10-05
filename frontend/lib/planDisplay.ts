@@ -25,7 +25,6 @@ export function tierToneFor(
 }
 
 export function priceOf(plan: Plan): string {
-  if (plan.tier === "enterprise") return `From $${plan.priceUsdMonthly} per month`;
   return plan.priceUsdMonthly === 0 ? "Free" : `$${plan.priceUsdMonthly} per month`;
 }
 
