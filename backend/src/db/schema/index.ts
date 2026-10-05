@@ -101,9 +101,9 @@ export const exportChannel = pgEnum("export_channel", ["github", "bitbucket", "d
 export const exportStatus = pgEnum("export_status", ["pending", "completed", "failed"]);
 export const feedbackStatus = pgEnum("feedback_status", ["new", "reviewed", "archived"]);
 /**
- * NEW — brand-new enum, not an alteration of an existing one. Unlike membershipTier's
- * manual ALTER TYPE history, this one can and should go through a normal
- * `drizzle-kit generate` migration, since it doesn't exist in production yet.
+ * Token wallet grant source. Created by hand in Neon's SQL editor (along with the
+ * token_grants and generation_token_draws tables) on 2026-10-05, not through
+ * `drizzle-kit generate` — this file matches what is live in the database.
  */
 export const tokenGrantSource = pgEnum("token_grant_source", ["tier_allotment", "purchase", "admin_adjustment"]);
 
@@ -313,7 +313,7 @@ export const generationHistory = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
-/* Token wallet: grants ledger + per-generation draw records (NEW)            */
+/* Token wallet: grants ledger + per-generation draw records                  */
 /* -------------------------------------------------------------------------- */
 
 /**
@@ -352,6 +352,11 @@ export const tokenGrants = pgTable(
  * generation and credits each grant back by exactly what it gave, never a different or
  * newer grant. `refundedAmount` makes refunds idempotent — a second refund attempt for the
  * same generation credits nothing further once refundedAmount reaches amount.
+ *
+ * `grant_id` is ON DELETE CASCADE (matching the live database). It was originally RESTRICT,
+ * but deleting a user cascades to both generation_history and token_grants, and a RESTRICT
+ * foreign key can block that multi-table cascade depending on the order Postgres processes
+ * it — which would make "Delete account" fail for anyone with token history.
  */
 export const generationTokenDraws = pgTable(
   "generation_token_draws",
@@ -362,7 +367,7 @@ export const generationTokenDraws = pgTable(
       .references(() => generationHistory.id, { onDelete: "cascade" }),
     grantId: uuid("grant_id")
       .notNull()
-      .references(() => tokenGrants.id, { onDelete: "restrict" }),
+      .references(() => tokenGrants.id, { onDelete: "cascade" }),
     amount: integer("amount").notNull(),
     refundedAmount: integer("refunded_amount").notNull().default(0),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
