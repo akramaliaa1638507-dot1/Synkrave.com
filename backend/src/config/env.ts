@@ -22,8 +22,8 @@ export interface AppEnv {
    * src/routes/billing.ts, which returns "billing_not_configured" (503) for any tier
    * whose variant id is unset instead of building a broken checkout link.
    *
-   * "enterprise" has no variant fields here on purpose — it has no self-serve checkout
-   * (see plans.ts getPlanVariants and billing.ts, which excludes it from the schema).
+   * Every paid tier (starter, pro, elite, enterprise) is sold through self-serve checkout
+   * and has its own pair of variant ids below.
    */
   LEMONSQUEEZY_STORE_SUBDOMAIN: string | undefined;
   LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID: string | undefined;
@@ -32,6 +32,8 @@ export interface AppEnv {
   LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID: string | undefined;
   LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID: string | undefined;
   LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID: string | undefined;
+  LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID: string | undefined;
+  LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID: string | undefined;
   /** Signing secret for the Lemon Squeezy webhook (Settings > Webhooks in their dashboard). */
   LEMONSQUEEZY_WEBHOOK_SECRET: string | undefined;
 }
@@ -76,6 +78,10 @@ export function getEnv(): AppEnv {
       process.env.LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID?.trim() || undefined,
     LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID:
       process.env.LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID?.trim() || undefined,
+    LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID:
+      process.env.LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID?.trim() || undefined,
+    LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID:
+      process.env.LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID?.trim() || undefined,
     LEMONSQUEEZY_WEBHOOK_SECRET: process.env.LEMONSQUEEZY_WEBHOOK_SECRET?.trim() || undefined,
   };
 
