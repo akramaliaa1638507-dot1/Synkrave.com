@@ -12,19 +12,16 @@ import { getEnv } from "./env";
  *               now "pro", changed via `ALTER TYPE membership_tier RENAME VALUE 'growth'
  *               TO 'pro'` run directly in Neon.)
  * - elite:      4,000 runs per month, priority queue.
- * - enterprise: 25,000 runs per month, custom volume/SLA — sold off-platform, no self-serve
- *               checkout (see billing.ts, which excludes it from checkoutSchema).
+ * - enterprise: 25,000 runs per month at $299/mo, sold through the same self-serve
+ *               Lemon Squeezy checkout as every other paid tier (see billing.ts).
  * A "run" is one non-failed generation, weighted by generation_history.run_cost.
  *
  * Prices are what the Lemon Squeezy variants are configured with. Lemon Squeezy stays
- * the source of truth for what a customer is actually charged, except for enterprise,
- * which is negotiated directly and never goes through Lemon Squeezy checkout.
+ * the source of truth for what a customer is actually charged.
  *
- * NOTE: these are described to users as "credits" in some UI copy, but the underlying
- * mechanism here is a monthly-resetting run limit, not a consumable balance. A real
- * consumable-token wallet (deducted per generation, never resets, top-up anytime) is a
- * separate, not-yet-built system — do not describe these as one-time purchased credits
- * anywhere user-facing until that system exists.
+ * NOTE: these are described to users as "credits" in some UI copy. On a paid purchase,
+ * the verified Lemon Squeezy webhook (routes/webhooks.ts) grants `limit.runs` tokens into
+ * the token wallet (lib/tokenWallet.ts), each grant expiring 365 days after it is issued.
  */
 
 export interface PlanLimit {
@@ -45,7 +42,7 @@ export interface PlanDefinition {
   readonly priceUsdMonthly: number;
   readonly priceUsdYearly: number | null;
   readonly limit: PlanLimit;
-  /** undefined for free and enterprise, which are never sold through Lemon Squeezy self-serve checkout. */
+  /** undefined for free, which is never sold through Lemon Squeezy checkout. */
   readonly variants?: PlanVariants;
 }
 
@@ -85,7 +82,7 @@ export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.fr
   enterprise: {
     tier: "enterprise",
     name: "Enterprise",
-    description: "Custom volume, pooled seats and an SLA — starting at $299/mo, contact sales for exact pricing.",
+    description: "25,000 blueprint runs per month across every template, built for teams and high-volume use.",
     priceUsdMonthly: 299,
     priceUsdYearly: null,
     limit: { kind: "monthly", runs: 25000 },
@@ -114,13 +111,13 @@ export function toPublicPlan(tier: MembershipTier): PlanDefinition {
 }
 
 /**
- * Variant ids read from env, per self-serve paid tier. Kept out of PLANS itself so PLANS
- * stays a static, importable-anywhere constant that never depends on env being loaded
- * first. Returns null for either interval that isn't configured yet, and null outright
- * for "free" and "enterprise", neither of which is sold through self-serve checkout.
+ * Variant ids read from env, per paid tier. Kept out of PLANS itself so PLANS stays a
+ * static, importable-anywhere constant that never depends on env being loaded first.
+ * Returns null for either interval that isn't configured yet, and null outright for
+ * "free", which is not sold through checkout.
  */
 export function getPlanVariants(tier: MembershipTier): PlanVariants | null {
-  if (tier === "free" || tier === "enterprise") return null;
+  if (tier === "free") return null;
   const env = getEnv();
   if (tier === "starter") {
     return {
@@ -134,9 +131,15 @@ export function getPlanVariants(tier: MembershipTier): PlanVariants | null {
       year: env.LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID ?? null,
     };
   }
-  // elite
+  if (tier === "elite") {
+    return {
+      month: env.LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID ?? null,
+      year: env.LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID ?? null,
+    };
+  }
+  // enterprise
   return {
-    month: env.LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID ?? null,
-    year: env.LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID ?? null,
+    month: env.LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID ?? null,
+    year: env.LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID ?? null,
   };
-        }
+}
