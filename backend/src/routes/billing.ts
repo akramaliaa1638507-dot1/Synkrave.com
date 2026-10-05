@@ -9,12 +9,11 @@ import { getAuth, requireAuth } from "../middleware/auth";
  * Billing (Lemon Squeezy). Two routes:
  *
  *   GET  /billing/plans      public catalog, all tiers, for the pricing screen
- *   POST /billing/checkout   builds a Lemon Squeezy Hosted Checkout URL for one self-serve tier
+ *   POST /billing/checkout   builds a Lemon Squeezy Hosted Checkout URL for one paid tier
  *
- * The Lemon Squeezy application is pending approval as of 2026-09, so every variant id
- * is unset in production. checkout returns 503 "billing_not_configured" until the real
- * ids are set (see src/config/env.ts) — nothing here needs to change once they arrive.
- * "enterprise" is intentionally not accepted here — it is sold off-platform.
+ * Every paid tier (starter, pro, elite, enterprise) is self-serve. Checkout returns 503
+ * "billing_not_configured" for any tier whose variant id env var is unset (see
+ * src/config/env.ts) — nothing here needs to change once the real ids are set.
  */
 
 const router = Router();
@@ -30,7 +29,7 @@ router.get(
 );
 
 const checkoutSchema = z.strictObject({
-  tier: z.enum(["starter", "pro", "elite"] as const),
+  tier: z.enum(["starter", "pro", "elite", "enterprise"] as const),
   interval: z.enum(["month", "year"] as const).default("month"),
 });
 
