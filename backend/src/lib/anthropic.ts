@@ -21,6 +21,10 @@ const KIND_MAX_OUTPUT_TOKENS = 12000;
 
 let client: Anthropic | undefined;
 
+/**
+ * The shared Anthropic client. Exported so other server modules (generation here, chat edits in
+ * lib/blueprint-edit.ts) reuse one client instead of each creating their own.
+ */
 export function getClient(): Anthropic {
   if (client !== undefined) {
     return client;
@@ -167,4 +171,4 @@ export async function generateKindBlueprint(
     inputTokens: response.usage.input_tokens,
     outputTokens: response.usage.output_tokens,
   };
-}
+    }
