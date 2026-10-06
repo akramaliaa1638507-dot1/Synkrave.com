@@ -18,6 +18,7 @@ import {
  * hooks/useProjectEdit.ts wraps it for React.
  *
  *   open(generationId)  saves the finished generation as a project (safe to repeat)
+ *   load(projectId)     opens a project that already exists (from the projects list)
  *   edit(instruction)   sends one chat edit against the revision the person is looking at
  *
  * status:
@@ -38,6 +39,8 @@ import {
 export interface EditState {
   status: "idle" | "opening" | "editing" | "failed";
   projectId: string | null;
+  projectName: string | null;
+  projectStatus: "active" | "archived" | null;
   kind: BlueprintKind | null;
   /** Null when no project is open, or when it is a legacy blueprint that can't be edited. */
   revision: number | null;
@@ -50,6 +53,8 @@ export interface EditState {
 export const INITIAL_EDIT_STATE: EditState = {
   status: "idle",
   projectId: null,
+  projectName: null,
+  projectStatus: null,
   kind: null,
   revision: null,
   blueprint: null,
@@ -93,15 +98,21 @@ export interface EditController {
   subscribe(listener: () => void): () => void;
   /** Saves a finished generation as a project and opens it. Ignored while busy. */
   open(generationId: string): Promise<void>;
+  /** Opens an existing project by id. Ignored while busy. */
+  load(projectId: string): Promise<void>;
   /** Sends one chat edit. Ignored while busy. */
   edit(instruction: string): Promise<void>;
   /** Cancels anything in flight and clears everything. */
   reset(): void;
 }
 
-function fromProject(project: ProjectView): Pick<EditState, "projectId" | "kind" | "revision" | "blueprint"> {
+function fromProject(
+  project: ProjectView,
+): Pick<EditState, "projectId" | "projectName" | "projectStatus" | "kind" | "revision" | "blueprint"> {
   return {
     projectId: project.id,
+    projectName: project.name,
+    projectStatus: project.status,
     kind: project.kind,
     revision: project.revision,
     blueprint: project.blueprint,
@@ -176,6 +187,33 @@ export function createEditController(deps: EditControllerDeps): EditController {
         const message = userFacingMessage(error);
         setState({ ...INITIAL_EDIT_STATE, status: "failed", error: message });
         deps.notifier.error("Couldn't open for editing", message);
+      }
+    },
+
+    async load(projectId) {
+      if (state.status === "opening" || state.status === "editing") {
+        return;
+      }
+      const run = begin("opening");
+      try {
+        const project = await deps.api.projects.get(projectId, { signal: run.signal });
+        if (run.id !== runId) {
+          return;
+        }
+        abort = null;
+        setState({ ...INITIAL_EDIT_STATE, ...fromProject(project) });
+      } catch (error) {
+        if (run.id !== runId) {
+          return;
+        }
+        abort = null;
+        if (isSilent(error)) {
+          setState(INITIAL_EDIT_STATE);
+          return;
+        }
+        const message = userFacingMessage(error);
+        setState({ ...INITIAL_EDIT_STATE, status: "failed", error: message });
+        deps.notifier.error("Couldn't load project", message);
       }
     },
 
