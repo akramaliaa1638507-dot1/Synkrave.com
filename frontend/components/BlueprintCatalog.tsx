@@ -35,9 +35,17 @@ export function BlueprintCatalog({
   const [activeDomain, setActiveDomain] = useState<string>(ALL_DOMAIN_ID);
   const [expanded, setExpanded] = useState(false);
 
+  // The list handed in can change under us (the parent filters it by blueprint category), so only
+  // offer domains that still have a template, and fall back to "All" if the chosen one vanished.
+  const availableDomains = useMemo(
+    () => domains.filter((domain) => templates.some((t) => t.domain === domain.id)),
+    [domains, templates],
+  );
+  const domainFilter = availableDomains.some((domain) => domain.id === activeDomain) ? activeDomain : ALL_DOMAIN_ID;
+
   const filtered = useMemo(
-    () => (activeDomain === ALL_DOMAIN_ID ? templates : templates.filter((t) => t.domain === activeDomain)),
-    [templates, activeDomain],
+    () => (domainFilter === ALL_DOMAIN_ID ? templates : templates.filter((t) => t.domain === domainFilter)),
+    [templates, domainFilter],
   );
 
   const visible = expanded ? filtered : filtered.slice(0, INITIAL_COUNT);
@@ -66,14 +74,14 @@ export function BlueprintCatalog({
       <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
         <DomainChip
           label="All"
-          active={activeDomain === ALL_DOMAIN_ID}
+          active={domainFilter === ALL_DOMAIN_ID}
           onPress={() => chooseDomain(ALL_DOMAIN_ID)}
         />
-        {domains.map((domain) => (
+        {availableDomains.map((domain) => (
           <DomainChip
             key={domain.id}
             label={domain.label}
-            active={activeDomain === domain.id}
+            active={domainFilter === domain.id}
             onPress={() => chooseDomain(domain.id)}
           />
         ))}
