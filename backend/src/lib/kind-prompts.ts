@@ -1,11 +1,11 @@
-import type { BlueprintKind } from "../db/schema/blueprintCommon";
+import type { BlueprintKind } from "../db/schema/blueprint-common";
 
 /**
  * System prompts for the three blueprint kinds. Kept apart from the tool definitions
- * (lib/kindTools.ts) so wording can be tuned without touching schema code.
+ * (lib/kind-tools.ts) so wording can be tuned without touching schema code.
  *
  * Every prompt is the shared rules plus one kind section. The id prefixes named here
- * (page_*, step_*, tool_*, ...) must match the schemas in db/schema. lib/kindTools.ts
+ * (page_*, step_*, tool_*, ...) must match the schemas in db/schema. lib/kind-tools.ts
  * checks that at boot (assertKindGenerationReady), so a renamed prefix fails loudly
  * instead of quietly producing blueprints that never validate.
  */
