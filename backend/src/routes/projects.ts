@@ -1,4 +1,4 @@
-import { and, eq, isNull } from "drizzle-orm";
+import { and, desc, eq, isNull, sql } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { db, generationHistory, projects } from "../db";
@@ -8,8 +8,10 @@ import { getAuth, requireAuth } from "../middleware/auth";
 /**
  * Projects: the saved, editable copy of a blueprint.
  *
- *   POST /api/projects              { generationId, name? }  -> creates a project from a completed run
- *   GET  /api/projects/:projectId                            -> the project and its latest blueprint
+ *   POST  /api/projects              { generationId, name? }  -> creates a project from a completed run
+ *   GET   /api/projects?status=      active (default) | archived -> newest first, no blueprint bodies
+ *   GET   /api/projects/:projectId                            -> the project and its latest blueprint
+ *   PATCH /api/projects/:projectId   { name?, status? }       -> rename, archive or restore
  *
  * A project starts as a copy of a generation's blueprint. After that, chat edits
  * (routes/projectEdit.ts) change projects.latest_blueprint only; the original generation row
@@ -28,6 +30,22 @@ const createSchema = z.strictObject({
 });
 
 const idSchema = z.uuid();
+
+const listQuerySchema = z.object({
+  status: z.enum(["active", "archived"]).optional(),
+});
+
+const updateSchema = z
+  .strictObject({
+    name: z.string().trim().min(1).max(MAX_NAME_CHARS).optional(),
+    status: z.enum(["active", "archived"]).optional(),
+  })
+  .refine((value) => value.name !== undefined || value.status !== undefined, {
+    message: "Nothing to change.",
+  });
+
+/** A list is a menu, not a library. Newest 100 is plenty until someone asks for paging. */
+const LIST_LIMIT = 100;
 
 class AlreadyLinked extends Error {}
 
@@ -162,6 +180,35 @@ router.post(
 );
 
 router.get(
+  "/projects",
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { user } = getAuth(req);
+    const query = parseBody(listQuerySchema, req.query);
+
+    const rows = await db
+      .select({
+        id: projects.id,
+        name: projects.name,
+        status: projects.status,
+        kind: sql<string | null>`${projects.latestBlueprint} ->> 'kind'`,
+        revision: sql<number | null>`(${projects.latestBlueprint} ->> 'revision')::int`,
+        createdAt: projects.createdAt,
+        updatedAt: projects.updatedAt,
+      })
+      .from(projects)
+      .where(and(eq(projects.userId, user.id), eq(projects.status, query.status ?? "active")))
+      .orderBy(desc(projects.updatedAt))
+      .limit(LIST_LIMIT);
+
+    res.status(200).json({
+      success: true,
+      projects: rows.map((row) => ({ ...row, revision: row.revision === null ? null : Number(row.revision) })),
+    });
+  }),
+);
+
+router.get(
   "/projects/:projectId",
   requireAuth,
   asyncHandler(async (req: Request, res: Response) => {
@@ -175,6 +222,32 @@ router.get(
       .select(projectColumns)
       .from(projects)
       .where(and(eq(projects.id, parsed.data), eq(projects.userId, user.id)));
+    if (row === undefined) {
+      throw new HttpError(404, "project_not_found", "Project not found.");
+    }
+    res.status(200).json({ success: true, project: publicProject(row) });
+  }),
+);
+
+router.patch(
+  "/projects/:projectId",
+  requireAuth,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { user } = getAuth(req);
+    const parsed = idSchema.safeParse(req.params["projectId"]);
+    if (!parsed.success) {
+      throw new HttpError(404, "project_not_found", "Project not found.");
+    }
+    const input = parseBody(updateSchema, req.body);
+
+    const [row] = await db
+      .update(projects)
+      .set({
+        ...(input.name !== undefined ? { name: input.name } : {}),
+        ...(input.status !== undefined ? { status: input.status } : {}),
+      })
+      .where(and(eq(projects.id, parsed.data), eq(projects.userId, user.id)))
+      .returning(projectColumns);
     if (row === undefined) {
       throw new HttpError(404, "project_not_found", "Project not found.");
     }
