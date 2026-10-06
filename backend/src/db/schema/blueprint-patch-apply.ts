@@ -6,8 +6,8 @@ import {
   KIND_ROOT_FIELDS,
   validateKindBlueprint,
   type KindBlueprint,
-} from "./blueprintKinds";
-import { blueprintPatchSchema, type BlueprintPatchOp } from "./blueprintPatch";
+} from "./blueprint-kinds";
+import { blueprintPatchSchema, type BlueprintPatchOp } from "./blueprint-patch";
 
 /**
  * Applies a patch to a category blueprint. Pure: no database, no network.
@@ -197,4 +197,4 @@ export function applyBlueprintPatch(current: unknown, patchInput: unknown): Appl
     return { ok: false, code: "invalid_result", issues: result.issues };
   }
   return { ok: true, blueprint: result.data, revision: result.data.revision, applied: patch.data.ops.length };
-}
+  }
