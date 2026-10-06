@@ -1,4 +1,5 @@
-import type { z } from "zod/v4";
+import { z } from "zod/v4";
+import { blueprintSchema, type Blueprint } from "./blueprint";
 import { BLUEPRINT_KINDS, type BlueprintKind } from "./blueprint-common";
 import {
   AGENT_COLLECTIONS,
@@ -105,3 +106,18 @@ export function validateKindBlueprint(input: unknown): KindValidationResult {
   }
   return { success: false, kind, data: null, issues };
 }
+
+/**
+ * Anything that can sit in a stored blueprint column: a v1 website blueprint (no `kind`, every
+ * row written before the category redesign) or a v2 category blueprint.
+ */
+export type StoredBlueprint = Blueprint | KindBlueprint;
+
+/**
+ * Validates a value for a stored blueprint column. A missing `kind` means a legacy v1 website
+ * blueprint, so it is checked against the original schema and not rejected.
+ */
+export const storedBlueprintSchema = z.custom<StoredBlueprint>((value) => {
+  const kind = blueprintKindOf(value);
+  return kind === null ? blueprintSchema.safeParse(value).success : KIND_SCHEMAS[kind].safeParse(value).success;
+}, "Not a valid blueprint.");
