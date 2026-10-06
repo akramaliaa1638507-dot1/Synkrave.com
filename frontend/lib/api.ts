@@ -174,6 +174,22 @@ export interface ProjectView {
   updatedAt: string;
 }
 
+/** One row of the projects list. No blueprint body, so the list stays small. */
+export interface ProjectSummary {
+  id: string;
+  name: string;
+  status: "active" | "archived";
+  kind: BlueprintKind | null;
+  revision: number | null;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface UpdateProjectInput {
+  name?: string;
+  status?: "active" | "archived";
+}
+
 export interface CreateProjectResult {
   /** False when this generation had already been saved and the existing project came back. */
   created: boolean;
@@ -565,6 +581,29 @@ export const api = {
         auth: true,
         body: { generationId, ...(name ? { name } : {}) },
         parse: (data: any) => ({ created: data.created === true, project: data.project }) as CreateProjectResult,
+      });
+    },
+
+    /** Newest first, up to 100. Defaults to active projects. */
+    async list(status: "active" | "archived" = "active", options: CallOptions = {}): Promise<ProjectSummary[]> {
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/projects?status=${status}`,
+        auth: true,
+        parse: (data: any) => (Array.isArray(data?.projects) ? data.projects : []) as ProjectSummary[],
+      });
+    },
+
+    /** Rename, archive or restore. Archived projects can't be edited by chat until restored. */
+    async update(projectId: string, input: UpdateProjectInput, options: CallOptions = {}): Promise<ProjectView> {
+      return request({
+        ...options,
+        method: "PATCH",
+        path: `/api/projects/${encodeURIComponent(projectId)}`,
+        auth: true,
+        body: input,
+        parse: (data: any) => data.project as ProjectView,
       });
     },
 
