@@ -1,0 +1,107 @@
+import type { z } from "zod/v4";
+import { BLUEPRINT_KINDS, type BlueprintKind } from "./blueprintCommon";
+import {
+  AGENT_COLLECTIONS,
+  AGENT_OBJECT_FIELDS,
+  agentBlueprintSchema,
+  type AgentBlueprint,
+} from "./agentBlueprint";
+import {
+  AUTOMATION_COLLECTIONS,
+  AUTOMATION_OBJECT_FIELDS,
+  automationBlueprintSchema,
+  type AutomationBlueprint,
+} from "./automationBlueprint";
+import {
+  WEBSITE_COLLECTIONS,
+  WEBSITE_OBJECT_FIELDS,
+  websiteBlueprintSchema,
+  type WebsiteBlueprint,
+} from "./websiteBlueprint";
+import { formatIssuePath, isJsonObject, type BlueprintValidationIssue } from "./validation";
+
+/**
+ * One place that knows all three categories. Everything generic (validation by kind, the patch
+ * applier, later the generation pipeline and the catalog) goes through here, so adding a
+ * fourth category later means adding one entry to each table below.
+ *
+ * Deliberately not a zod discriminatedUnion: each schema carries cross-reference checks, and
+ * dispatching on `kind` by hand keeps error messages pointing at the right category.
+ */
+
+export type KindBlueprint = WebsiteBlueprint | AutomationBlueprint | AgentBlueprint;
+
+const KIND_SCHEMAS: Record<BlueprintKind, z.ZodType> = {
+  website: websiteBlueprintSchema,
+  automation: automationBlueprintSchema,
+  agent: agentBlueprintSchema,
+};
+
+/** Top-level arrays whose items have ids. These are what patch ops add, update, remove and move. */
+export const KIND_COLLECTIONS: Record<BlueprintKind, readonly string[]> = {
+  website: WEBSITE_COLLECTIONS,
+  automation: AUTOMATION_COLLECTIONS,
+  agent: AGENT_COLLECTIONS,
+};
+
+/** Singleton objects whose fields can be set one at a time. */
+export const KIND_OBJECT_FIELDS: Record<BlueprintKind, readonly string[]> = {
+  website: WEBSITE_OBJECT_FIELDS,
+  automation: AUTOMATION_OBJECT_FIELDS,
+  agent: AGENT_OBJECT_FIELDS,
+};
+
+/** Scalar fields every category has at the top level that a patch may set. */
+export const KIND_ROOT_FIELDS = ["app_name", "summary"] as const;
+
+const MAX_REPORTED_ISSUES = 20;
+
+export function blueprintKindOf(input: unknown): BlueprintKind | null {
+  if (!isJsonObject(input)) {
+    return null;
+  }
+  const kind = input.kind;
+  return typeof kind === "string" && (BLUEPRINT_KINDS as readonly string[]).includes(kind)
+    ? (kind as BlueprintKind)
+    : null;
+}
+
+/**
+ * Flat on purpose. The project compiles with strict off, where a success/failure union does not
+ * narrow (validation.ts works around the same thing). Check `success`, then read `data` and `kind`.
+ * `issues` is empty on success.
+ */
+export interface KindValidationResult {
+  success: boolean;
+  kind: BlueprintKind | null;
+  data: KindBlueprint | null;
+  issues: BlueprintValidationIssue[];
+}
+
+/** Validates a category blueprint. Unknown keys are stripped and defaults applied, like the legacy validator. */
+export function validateKindBlueprint(input: unknown): KindValidationResult {
+  const kind = blueprintKindOf(input);
+  if (kind === null) {
+    return {
+      success: false,
+      kind: null,
+      data: null,
+      issues: [{ path: "kind", message: `kind must be one of: ${BLUEPRINT_KINDS.join(", ")}` }],
+    };
+  }
+
+  const result = KIND_SCHEMAS[kind].safeParse(input);
+  if (result.success) {
+    return { success: true, kind, data: result.data as KindBlueprint, issues: [] };
+  }
+
+  const all = result.error.issues;
+  const issues = all.slice(0, MAX_REPORTED_ISSUES).map((issue) => ({
+    path: formatIssuePath(issue.path),
+    message: issue.message,
+  }));
+  if (all.length > MAX_REPORTED_ISSUES) {
+    issues.push({ path: "(root)", message: `${all.length - MAX_REPORTED_ISSUES} more issues omitted` });
+  }
+  return { success: false, kind, data: null, issues };
+}
