@@ -5,7 +5,7 @@ import { checkTemplateAccess, MAX_CUSTOM_PROMPT_CHARS, resolvePrompt } from "../
 import { DEFAULT_MODEL_ID, getRunnableModel } from "../config/models";
 import { getPlan } from "../config/plans";
 import { db, generationHistory } from "../db";
-import { generateBlueprint } from "../lib/anthropic";
+import { generateBlueprint, generateKindBlueprint } from "../lib/anthropic";
 import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQuota";
 import { consumeTokens, InsufficientTokensError, refundGeneration } from "../lib/tokenWallet";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
@@ -17,6 +17,12 @@ const generateSchema = z.strictObject({
   templateId: z.string().min(1).max(100),
   prompt: z.string().max(MAX_CUSTOM_PROMPT_CHARS).optional(),
   model: z.string().min(1).max(100).optional(),
+  /**
+   * Opt-in to category blueprints (website, automation, agent). Omitted means the original
+   * website blueprint, which is what every app build released before the category redesign
+   * can render. Do not make 2 the default until those builds are gone.
+   */
+  schemaVersion: z.literal(2).optional(),
 });
 
 const router = Router();
@@ -121,7 +127,11 @@ router.post(
     }
 
     try {
-      const generated = await generateBlueprint(runnableModel.id, promptResolution.prompt);
+      // One result shape for both paths, so the update and the response are written once.
+      const generated =
+        input.schemaVersion === 2
+          ? await generateKindBlueprint(runnableModel.id, promptResolution.prompt, template.category)
+          : { ...(await generateBlueprint(runnableModel.id, promptResolution.prompt)), kind: undefined };
 
       await db
         .update(generationHistory)
@@ -138,6 +148,7 @@ router.post(
         success: true,
         generationId,
         model: runnableModel.id,
+        ...(input.schemaVersion === 2 ? { schemaVersion: 2, kind: generated.kind } : {}),
         blueprint: generated.blueprint,
       });
     } catch (error) {
