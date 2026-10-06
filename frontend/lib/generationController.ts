@@ -134,6 +134,7 @@ export function createGenerationController(deps: GenerationControllerDeps): Gene
           {
             ...(templateId ? { templateId } : {}),
             ...(prompt ? { prompt } : {}),
+            ...(request.model ? { model: request.model } : {}),
             ...(request.schemaVersion ? { schemaVersion: request.schemaVersion } : {}),
           },
           { signal: controller.signal },
