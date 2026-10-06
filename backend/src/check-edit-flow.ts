@@ -341,6 +341,34 @@ async function main(): Promise<number> {
       expectError(theirs, 404, "project_not_found");
     });
 
+    await step("list shows my projects without blueprint bodies, and only mine", async () => {
+      const mine = await call("GET", "/api/projects", free.token);
+      expect(mine.status === 200 && Array.isArray(mine.body?.projects), `got ${mine.status}`);
+      const row = mine.body.projects.find((p: any) => p.id === createdProjectId);
+      expect(row !== undefined, "saved project is missing from the list");
+      expect(row.kind === "website" && row.revision === 1 && !("blueprint" in row), "list row has the wrong shape");
+      const theirs = await call("GET", "/api/projects", paid.token);
+      expect(!theirs.body.projects.some((p: any) => p.id === createdProjectId), "list leaked another user's project");
+      expectError(await call("GET", "/api/projects?status=bogus", free.token), 400, "invalid_request");
+    });
+
+    await step("PATCH archives, restores and renames; bad or foreign requests are rejected", async () => {
+      const archive = await call("PATCH", `/api/projects/${createdProjectId}`, free.token, { status: "archived" });
+      expect(archive.status === 200 && archive.body.project.status === "archived", `archive got ${archive.status}`);
+      const active = await call("GET", "/api/projects", free.token);
+      const archived = await call("GET", "/api/projects?status=archived", free.token);
+      expect(!active.body.projects.some((p: any) => p.id === createdProjectId), "archived project still in Active");
+      expect(archived.body.projects.some((p: any) => p.id === createdProjectId), "archived project missing from Archived");
+
+      const restore = await call("PATCH", `/api/projects/${createdProjectId}`, free.token, { status: "active", name: "  Renamed  " });
+      expect(restore.status === 200 && restore.body.project.status === "active", "restore failed");
+      expect(restore.body.project.name === "Renamed", `name should be trimmed, got "${restore.body.project.name}"`);
+
+      expectError(await call("PATCH", `/api/projects/${createdProjectId}`, free.token, {}), 400, "invalid_request");
+      expectError(await call("PATCH", `/api/projects/${createdProjectId}`, free.token, { id: "x" }), 400, "invalid_request");
+      expectError(await call("PATCH", `/api/projects/${createdProjectId}`, paid.token, { status: "archived" }), 404, "project_not_found");
+    });
+
     /* ------------------------------ edit gates ------------------------------- */
     console.log("\nEdit route: gates (no model calls)");
 
