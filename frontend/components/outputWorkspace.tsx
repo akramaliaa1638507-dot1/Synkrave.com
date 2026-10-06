@@ -92,7 +92,7 @@ export function OutputWorkspace({ status, result, error, startedAt, onRetry, onC
       {status === "idle" ? (
         <StateCard icon="layers" title="Your blueprint will appear here">
           <Text style={[styles.body, { color: colors.mutedForeground }]}>
-            Generate one to see its entities, endpoints, pages and flows as JSON.
+            Generate one to see it here with a quick check and the full JSON.
           </Text>
         </StateCard>
       ) : null}
@@ -238,13 +238,7 @@ function ResultView({
     );
   };
 
-  const stats: { label: string; value: number }[] = [
-    { label: "Entities", value: check.stats.entities },
-    { label: "Fields", value: check.stats.fields },
-    { label: "Endpoints", value: check.stats.apis },
-    { label: "Pages", value: check.stats.pages },
-    { label: "Flows", value: check.stats.flows },
-  ];
+  const stats = check.stats;
 
   return (
     <View style={styles.resultWrap}>
