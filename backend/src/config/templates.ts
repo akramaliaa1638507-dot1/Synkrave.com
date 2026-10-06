@@ -1,232 +1,44 @@
 import { FREE_TEMPLATE_ID, type MembershipTier } from "../db/schema";
 import { tierAtLeast } from "./plans";
+import { AGENT_TEMPLATES } from "./template-data/agent-templates";
+import { AUTOMATION_TEMPLATES } from "./template-data/automation-templates";
+import { WEBSITE_TEMPLATES } from "./template-data/website-templates";
+import {
+  MAX_CUSTOM_PROMPT_CHARS,
+  TEMPLATE_CATEGORIES,
+  TEMPLATE_DOMAINS,
+  type PromptMode,
+  type TemplateCategory,
+  type TemplateDefinition,
+  type TemplateDomain,
+} from "./template-types";
 
 /**
- * Template registry. This is the only place templates are defined.
+ * Template registry. This is the only place templates are looked up and checked.
+ * The templates themselves are written per category in config/template-data/, and the
+ * shared types live in config/template-types.ts.
  *
  * Rules the backend enforces from this file:
  * - The client sends a template id, never a prompt, for `fixed` templates. The prompt
- *   comes from here. This is what stops a free account from running arbitrary text
- *   through a fixed template's slot.
- * - `freeform` templates (only `custom`) accept the person's own text.
- * - `minTier` exists on every template but is currently "free" on all of them — no
- *   template is tier-gated anymore. What differs by tier is purely how many runs an
- *   account gets (plan limits in config/plans.ts, enforced by lib/generationQuota.ts and
- *   lib/tokenWallet.ts for paid tiers, and a single-lifetime-run unique index at the
- *   database level for free). `checkTemplateAccess`'s "requires_upgrade" branch and the
- *   frontend's `locked`/lock-icon UI (frontend/components/BlueprintCatalog.tsx) are
- *   consequently dead in practice right now — they still work correctly and will light up
- *   again the moment any template's minTier is raised above "free", but until then they
- *   will never actually fire. This is intentional, not a bug: if template-level tier
- *   gating is reintroduced later (e.g. an Enterprise-only template), the mechanism is
- *   already here and does not need to be rebuilt.
- *
- * Tags use lowercase kebab-case industry terms so they can drive search and filters.
+ *   comes from the registry. This is what stops a free account from running arbitrary
+ *   text through a fixed template's slot.
+ * - `freeform` templates (one per category) accept the person's own text.
+ * - `minTier` exists on every template but is currently "free" on all of them. What differs
+ *   by tier is how many runs an account gets (config/plans.ts, lib/generationQuota.ts,
+ *   lib/tokenWallet.ts, and a single-lifetime-run unique index for free). The
+ *   "requires_upgrade" branch and the frontend lock UI still work and will light up again
+ *   if any template's minTier is raised above "free".
+ * - `category` says which kind of blueprint a template produces (website, automation,
+ *   agent). Tags use lowercase kebab-case terms so they can drive search and filters.
  */
 
-export const TEMPLATE_DOMAINS = [
-  { id: "ecommerce", label: "E-commerce & Retail" },
-  { id: "saas", label: "SaaS & Billing" },
-  { id: "identity", label: "Identity & Access" },
-  { id: "finance", label: "Finance & Payments" },
-  { id: "healthcare", label: "Healthcare" },
-  { id: "logistics", label: "Logistics & Supply Chain" },
-  { id: "education", label: "Education" },
-  { id: "real_estate", label: "Real Estate" },
-  { id: "hr", label: "HR & Corporate" },
-  { id: "services", label: "Services & Booking" },
-  { id: "custom", label: "Custom" },
-] as const;
-
-export type TemplateDomain = (typeof TEMPLATE_DOMAINS)[number]["id"];
-
-export type PromptMode = "fixed" | "freeform";
-
-export interface TemplateDefinition {
-  /** Stable slug. Stored in generation_history.template_id, so never rename a shipped id. */
-  readonly id: string;
-  readonly title: string;
-  readonly summary: string;
-  readonly domain: TemplateDomain;
-  readonly tags: readonly string[];
-  readonly minTier: MembershipTier;
-  readonly promptMode: PromptMode;
-  /** Server-side seed prompt for `fixed` templates. Empty for `freeform`. Never sent to clients. */
-  readonly prompt: string;
-  /** Feather icon name, used by the client only for display. */
-  readonly icon: string;
-}
-
-export const MAX_CUSTOM_PROMPT_CHARS = 1000;
+export { MAX_CUSTOM_PROMPT_CHARS, TEMPLATE_CATEGORIES, TEMPLATE_DOMAINS };
+export type { PromptMode, TemplateCategory, TemplateDefinition, TemplateDomain };
 
 export const TEMPLATES: readonly TemplateDefinition[] = [
-  {
-    id: FREE_TEMPLATE_ID,
-    title: "Simple Grocery Store",
-    summary: "Products, stock, orders and local delivery.",
-    domain: "ecommerce",
-    tags: ["e-commerce", "retail", "inventory", "orders", "delivery"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for a simple grocery store with local delivery: customers and delivery addresses, product categories, products with price, unit and stock level, shopping carts, orders and order items, delivery slots and delivery status, and payments.",
-    icon: "shopping-bag",
-  },
-  {
-    id: "ecommerce-store",
-    title: "E-commerce Store",
-    summary: "Catalog, variants, carts, checkout, orders and reviews.",
-    domain: "ecommerce",
-    tags: ["e-commerce", "catalog", "checkout", "payments", "reviews"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for an online store: customers, addresses, categories, products with variants and prices, inventory levels, carts, checkout sessions, orders and order items, payments, refunds, shipments, discount codes and product reviews.",
-    icon: "shopping-cart",
-  },
-  {
-    id: "inventory",
-    title: "Inventory Management",
-    summary: "Items, warehouses, stock movements and purchasing.",
-    domain: "logistics",
-    tags: ["inventory", "warehouse", "suppliers", "purchasing", "stock-control"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for inventory management: items with SKUs and units, warehouses and bin locations, stock levels, stock movements and adjustments, suppliers, purchase orders and receipts, and low-stock alerts.",
-    icon: "package",
-  },
-  {
-    id: "service-booking",
-    title: "Service Booking",
-    summary: "Services, staff, business hours and appointments.",
-    domain: "services",
-    tags: ["booking", "scheduling", "appointments", "calendar", "staff"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for a service booking business: customers, services with duration and price, staff members and their skills, weekly business hours and time off, appointments with status, cancellations and reminders, and payments.",
-    icon: "calendar",
-  },
-  {
-    id: "hr-payroll",
-    title: "HR & Payroll",
-    summary: "Company structure, employees, leave and payroll runs.",
-    domain: "hr",
-    tags: ["hr", "payroll", "employees", "org-structure", "leave-management"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for HR and payroll: companies and departments, positions and reporting lines, employees and contracts, attendance, leave types and leave requests, salary components, payroll runs and payslips.",
-    icon: "briefcase",
-  },
-  {
-    id: "real-estate",
-    title: "Real Estate Listings",
-    summary: "Properties, listings, agents, viewings and contracts.",
-    domain: "real_estate",
-    tags: ["real-estate", "listings", "agents", "viewings", "contracts"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for a real estate platform: properties with features and photos, listings for sale or rent, agents and agencies, clients and inquiries, viewing appointments, offers, contracts and payments.",
-    icon: "home",
-  },
-  {
-    id: "lms",
-    title: "Learning Management (LMS)",
-    summary: "Courses, lessons, enrollments and grading.",
-    domain: "education",
-    tags: ["education", "lms", "courses", "enrollment", "grading"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for a learning management system: users with roles, courses, modules and lessons, enrollments, assignments and submissions, quizzes and attempts, grades, certificates and course reviews.",
-    icon: "book-open",
-  },
-  {
-    id: "auth-identity",
-    title: "Auth & OAuth Identity",
-    summary: "Users, credentials, sessions, roles and OAuth accounts.",
-    domain: "identity",
-    tags: ["auth", "oauth", "rbac", "sessions", "security"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for authentication and authorization: users, password credentials, sessions and refresh tokens, roles and permissions, linked OAuth accounts, email verification and password reset tokens, API keys and an audit log.",
-    icon: "key",
-  },
-  {
-    id: "subscription-billing",
-    title: "Subscription & Billing",
-    summary: "Plans, subscriptions, invoices, usage and coupons.",
-    domain: "saas",
-    tags: ["saas", "billing", "subscriptions", "invoicing", "usage-metering"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for SaaS subscription billing: customers, products and plans with prices per currency, subscriptions and their status history, invoices and line items, payments and refunds, usage records, coupons and webhook events.",
-    icon: "credit-card",
-  },
-  {
-    id: "financial-ledger",
-    title: "Financial Ledger & Analytics",
-    summary: "Accounts, journal entries, budgets and reporting.",
-    domain: "finance",
-    tags: ["finance", "accounting", "ledger", "budgeting", "reporting"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for a financial ledger and analytics system: chart of accounts, double-entry journal entries and lines, transactions, categories, budgets, recurring expenses, currencies and exchange rates, and monthly reporting snapshots.",
-    icon: "bar-chart-2",
-  },
-  {
-    id: "fintech-wallet",
-    title: "FinTech Wallet & Payments",
-    summary: "Wallets, transfers, limits and compliance checks.",
-    domain: "finance",
-    tags: ["fintech", "wallet", "payments", "kyc", "ledger"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for a fintech wallet: users and KYC verification, wallets per currency, an immutable ledger of entries, transfers and their status, payment methods, transaction limits, fees and fraud flags.",
-    icon: "dollar-sign",
-  },
-  {
-    id: "healthcare-records",
-    title: "Healthcare & Patient Records",
-    summary: "Patients, providers, encounters and prescriptions.",
-    domain: "healthcare",
-    tags: ["healthcare", "patients", "appointments", "records", "prescriptions"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for a clinic management system: patients and contacts, providers and specialties, appointments, encounters and clinical notes, diagnoses, prescriptions and medications, lab orders and results, insurance and billing codes.",
-    icon: "heart",
-  },
-  {
-    id: "logistics-supply-chain",
-    title: "Logistics & Supply Chain",
-    summary: "Shipments, carriers, routes and tracking events.",
-    domain: "logistics",
-    tags: ["logistics", "shipping", "tracking", "supply-chain", "fleet"],
-    minTier: "free",
-    promptMode: "fixed",
-    prompt:
-      "Design the database for logistics and supply chain: customers and orders, shipments and packages, carriers and vehicles, drivers, routes and stops, warehouses, tracking events and proof of delivery.",
-    icon: "truck",
-  },
-  {
-    id: "custom",
-    title: "Custom Blueprint",
-    summary: "Describe your own system in plain language.",
-    domain: "custom",
-    tags: ["custom", "freeform"],
-    minTier: "free",
-    promptMode: "freeform",
-    prompt: "",
-    icon: "edit-3",
-  },
+  ...WEBSITE_TEMPLATES,
+  ...AUTOMATION_TEMPLATES,
+  ...AGENT_TEMPLATES,
 ];
 
 /* -------------------------------------------------------------------------- */
@@ -238,6 +50,7 @@ const TAG_PATTERN = /^[a-z0-9]+(-[a-z0-9]+)*$/;
 
 function assertRegistry(templates: readonly TemplateDefinition[]): void {
   const domainIds = new Set<string>(TEMPLATE_DOMAINS.map((domain) => domain.id));
+  const categoryIds = new Set<string>(TEMPLATE_CATEGORIES.map((category) => category.id));
   const seen = new Set<string>();
 
   for (const template of templates) {
@@ -252,6 +65,9 @@ function assertRegistry(templates: readonly TemplateDefinition[]): void {
     if (!domainIds.has(template.domain)) {
       throw new Error(`Template registry: "${template.id}" has an unknown domain`);
     }
+    if (!categoryIds.has(template.category)) {
+      throw new Error(`Template registry: "${template.id}" has an unknown category`);
+    }
     if (template.tags.length < 1 || template.tags.length > 6) {
       throw new Error(`Template registry: "${template.id}" must have between 1 and 6 tags`);
     }
@@ -261,17 +77,27 @@ function assertRegistry(templates: readonly TemplateDefinition[]): void {
     if (template.promptMode === "fixed" && template.prompt.trim() === "") {
       throw new Error(`Template registry: fixed template "${template.id}" needs a prompt`);
     }
+    if (template.promptMode === "freeform" && template.prompt !== "") {
+      throw new Error(`Template registry: freeform template "${template.id}" must have an empty prompt`);
+    }
   }
 
-  // Every template is now minTier: "free" — the free tier is no longer restricted to one
-  // specific template, only to one lifetime run total (enforced by the database, see
-  // generation_history_one_free_per_user_uidx in db/schema/index.ts). What used to be
-  // validated here — "exactly one free template, and it must be fixed-prompt" — no longer
-  // applies: there isn't a single quarantined free template anymore, and the freeform
-  // "custom" template being free is deliberate, not a bug. The one thing still worth
-  // guaranteeing at boot is that FREE_TEMPLATE_ID genuinely exists in the registry, since
-  // other code (db/schema/index.ts's doc comments, and historical data in
-  // generation_history) still references it by that id.
+  // Every category needs at least one ready-made template and exactly one freeform one,
+  // so the "describe your own" card always has a single, unambiguous target per category.
+  for (const category of TEMPLATE_CATEGORIES) {
+    const inCategory = templates.filter((template) => template.category === category.id);
+    const freeform = inCategory.filter((template) => template.promptMode === "freeform");
+    if (inCategory.length - freeform.length < 1) {
+      throw new Error(`Template registry: category "${category.id}" has no fixed template`);
+    }
+    if (freeform.length !== 1) {
+      throw new Error(`Template registry: category "${category.id}" must have exactly one freeform template`);
+    }
+  }
+
+  // The free tier is limited to one lifetime run (database unique index), not to a
+  // specific template. FREE_TEMPLATE_ID must still exist because db/schema/index.ts and
+  // historical generation_history rows reference it.
   const defaultTemplate = templates.find((template) => template.id === FREE_TEMPLATE_ID);
   if (defaultTemplate === undefined) {
     throw new Error(`Template registry: FREE_TEMPLATE_ID "${FREE_TEMPLATE_ID}" must exist as a template`);
@@ -324,6 +150,18 @@ const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;
 const SURROGATES = /[\uD800-\uDBFF][\uDC00-\uDFFF]|[\uD800-\uDFFF]/g;
 
 /**
+ * Accepts the person's text either as a plain string or as `{ userPrompt: string }`.
+ * The generate route passes the object form. Before this helper existed, that object was
+ * rejected as "not a string", so freeform templates could never run.
+ */
+function readUserText(input: unknown): unknown {
+  if (typeof input === "object" && input !== null && "userPrompt" in input) {
+    return (input as { userPrompt?: unknown }).userPrompt;
+  }
+  return input;
+}
+
+/**
  * Decides the prompt that goes to the model.
  * Fixed templates ignore whatever the client sent. Freeform templates use the cleaned client text.
  */
@@ -332,11 +170,12 @@ export function resolvePrompt(template: TemplateDefinition, userPrompt: unknown)
     return { ok: true, prompt: template.prompt };
   }
 
-  if (typeof userPrompt !== "string") {
+  const text = readUserText(userPrompt);
+  if (typeof text !== "string") {
     return { ok: false, reason: "prompt_required" };
   }
 
-  const cleaned = userPrompt
+  const cleaned = text
     .replace(SURROGATES, (match) => (match.length === 2 ? match : ""))
     .replace(CONTROL_CHARS, "")
     .trim();
@@ -358,6 +197,7 @@ export interface PublicTemplate {
   id: string;
   title: string;
   summary: string;
+  category: TemplateCategory;
   domain: TemplateDomain;
   tags: readonly string[];
   minTier: MembershipTier;
@@ -372,6 +212,7 @@ export function listPublicTemplates(tier: MembershipTier): PublicTemplate[] {
     id: template.id,
     title: template.title,
     summary: template.summary,
+    category: template.category,
     domain: template.domain,
     tags: [...template.tags],
     minTier: template.minTier,
@@ -379,4 +220,4 @@ export function listPublicTemplates(tier: MembershipTier): PublicTemplate[] {
     icon: template.icon,
     locked: !tierAtLeast(tier, template.minTier),
   }));
-    }
+}
