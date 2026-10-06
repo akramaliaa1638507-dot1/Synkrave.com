@@ -1,4 +1,5 @@
 import type { BlueprintView, LegacyBlueprintView } from "./api";
+import { checkKindBlueprint } from "./kindChecks";
 import { isKindBlueprint } from "./blueprintSummary";
 
 /**
@@ -9,12 +10,10 @@ import { isKindBlueprint } from "./blueprintSummary";
  * Entities, APIs and fields arrive as loosely typed data, so every read is defensive.
  */
 
-export interface BlueprintStats {
-  entities: number;
-  fields: number;
-  apis: number;
-  pages: number;
-  flows: number;
+/** One counter chip on the result card. Each blueprint kind supplies its own set. */
+export interface BlueprintStat {
+  label: string;
+  value: number;
 }
 
 export type CheckLevel = "error" | "warning";
@@ -27,7 +26,7 @@ export interface CheckIssue {
 export interface BlueprintCheck {
   /** False when there is at least one error. */
   ok: boolean;
-  stats: BlueprintStats;
+  stats: BlueprintStat[];
   issues: CheckIssue[];
 }
 
@@ -67,13 +66,9 @@ function hasIdField(entityName: string, fieldNames: string[]): boolean {
   });
 }
 
-const EMPTY_STATS: BlueprintStats = { entities: 0, fields: 0, apis: 0, pages: 0, flows: 0 };
-
 export function checkBlueprint(blueprint: BlueprintView): BlueprintCheck {
   if (isKindBlueprint(blueprint)) {
-    // TODO(3E-3): per-kind stats and checks. Until then a category blueprint passes with no
-    // stats. This is unreachable today because nothing asks the server for schemaVersion 2.
-    return { ok: true, stats: EMPTY_STATS, issues: [] };
+    return checkKindBlueprint(blueprint);
   }
   return checkLegacyBlueprint(blueprint);
 }
@@ -165,13 +160,13 @@ function checkLegacyBlueprint(blueprint: LegacyBlueprintView): BlueprintCheck {
 
   return {
     ok: !issues.some((issue) => issue.level === "error"),
-    stats: {
-      entities: blueprint.entities.length,
-      fields: fieldTotal,
-      apis: blueprint.apis.length,
-      pages: blueprint.pages.length,
-      flows: blueprint.user_flows.length,
-    },
+    stats: [
+      { label: "Entities", value: blueprint.entities.length },
+      { label: "Fields", value: fieldTotal },
+      { label: "Endpoints", value: blueprint.apis.length },
+      { label: "Pages", value: blueprint.pages.length },
+      { label: "Flows", value: blueprint.user_flows.length },
+    ],
     issues,
   };
 }
