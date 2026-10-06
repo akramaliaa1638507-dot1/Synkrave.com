@@ -1,4 +1,5 @@
-import type { BlueprintView } from "./api";
+import type { BlueprintView, LegacyBlueprintView } from "./api";
+import { isKindBlueprint } from "./blueprintSummary";
 
 /**
  * A local, instant check of a generated blueprint. It runs on the device, costs nothing and never
@@ -66,7 +67,18 @@ function hasIdField(entityName: string, fieldNames: string[]): boolean {
   });
 }
 
+const EMPTY_STATS: BlueprintStats = { entities: 0, fields: 0, apis: 0, pages: 0, flows: 0 };
+
 export function checkBlueprint(blueprint: BlueprintView): BlueprintCheck {
+  if (isKindBlueprint(blueprint)) {
+    // TODO(3E-3): per-kind stats and checks. Until then a category blueprint passes with no
+    // stats. This is unreachable today because nothing asks the server for schemaVersion 2.
+    return { ok: true, stats: EMPTY_STATS, issues: [] };
+  }
+  return checkLegacyBlueprint(blueprint);
+}
+
+function checkLegacyBlueprint(blueprint: LegacyBlueprintView): BlueprintCheck {
   const issues: CheckIssue[] = [];
   const add = (level: CheckLevel, message: string) => {
     if (issues.length < MAX_ISSUES) {
