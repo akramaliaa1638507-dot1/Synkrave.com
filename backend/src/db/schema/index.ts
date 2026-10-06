@@ -19,6 +19,13 @@ import { z } from "zod/v4";
 import { blueprintSchema, type Blueprint } from "./blueprint";
 
 export * from "./blueprint";
+export * from "./blueprint-common";
+export * from "./website-blueprint";
+export * from "./automation-blueprint";
+export * from "./agent-blueprint";
+export * from "./blueprint-kinds";
+export * from "./blueprint-patch";
+export * from "./blueprint-patch-apply";
 export * from "./normalize";
 export * from "./validation";
 
