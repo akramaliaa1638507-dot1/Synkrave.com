@@ -3,6 +3,20 @@ import cors from "cors";
 import router from "./routes";
 import { errorHandler, notFoundHandler } from "./lib/http";
 import { getEnv } from "./config/env";
+import { assertKindGenerationReady } from "./lib/kind-tools";
+
+/**
+ * Build all three category tools once at startup. A schema, prompt or registry mismatch is
+ * logged loudly here and also fails `npm run check:kinds`, which is what should block a deploy.
+ * It deliberately does not throw: this module is the whole API, and a typo in one prompt must
+ * not take down auth and billing. Kind runs that hit the same problem fail on their own and
+ * refund the user (routes/generate.ts).
+ */
+try {
+  assertKindGenerationReady();
+} catch (error) {
+  console.error("[kind-generation] NOT READY. Category blueprints will fail until this is fixed.", error);
+}
 
 const app = express();
 
