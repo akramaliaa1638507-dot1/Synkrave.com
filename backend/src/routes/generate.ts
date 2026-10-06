@@ -4,7 +4,7 @@ import { z } from "zod/v4";
 import { checkTemplateAccess, MAX_CUSTOM_PROMPT_CHARS, resolvePrompt } from "../config/templates";
 import { DEFAULT_MODEL_ID, getRunnableModel } from "../config/models";
 import { getPlan } from "../config/plans";
-import { db, generationHistory } from "../db";
+import { db, generationHistory, isUsableBlueprint } from "../db";
 import { generateBlueprint, generateKindBlueprint } from "../lib/anthropic";
 import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQuota";
 import { consumeTokens, InsufficientTokensError, refundGeneration } from "../lib/tokenWallet";
@@ -148,6 +148,9 @@ router.post(
         success: true,
         generationId,
         model: runnableModel.id,
+        // The app reads this to decide between "ready" and "no usable blueprint". Without it
+        // every run looks unusable to the client.
+        usable: isUsableBlueprint(generated.blueprint),
         ...(input.schemaVersion === 2 ? { schemaVersion: 2, kind: generated.kind } : {}),
         blueprint: generated.blueprint,
       });
