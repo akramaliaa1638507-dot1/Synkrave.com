@@ -13,7 +13,7 @@ import {
   optionalRef,
   unknownRefIssues,
   type IntegrityIssue,
-} from "./blueprintCommon";
+} from "./blueprint-common";
 
 /**
  * Agent blueprint: who the agent is, what it can do, and where it must stop.
