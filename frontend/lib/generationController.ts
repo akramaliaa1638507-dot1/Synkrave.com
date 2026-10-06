@@ -7,6 +7,7 @@ import {
   type GenerateInput,
   type GenerateResult,
 } from "./api";
+import { summarizeBlueprint } from "./blueprintSummary";
 
 /**
  * The blueprint generation state machine, with no React so it can be tested alone.
@@ -17,7 +18,7 @@ import {
  *   succeeded  `result` holds a usable blueprint
  *   failed     `error` holds a message that is safe to show
  *
- * A response the server marks as not usable (no entities) is treated as a failure, never shown as a
+ * A response the server marks as not usable (an empty blueprint) is treated as a failure, never shown as a
  * success. Errors are routed like this:
  *   - the session is no longer valid: no toast here, the session layer signs the person out and says so
  *   - the plan does not allow it: a warning toast with an optional "See plans" action
@@ -77,10 +78,6 @@ export interface GenerationController {
   reset(): void;
 }
 
-function entityCount(result: GenerateResult): number {
-  return result.blueprint.entities.length;
-}
-
 export function createGenerationController(deps: GenerationControllerDeps): GenerationController {
   const now = deps.now ?? Date.now;
   const listeners = new Set<() => void>();
@@ -134,7 +131,11 @@ export function createGenerationController(deps: GenerationControllerDeps): Gene
 
       try {
         const result = await deps.api.generate(
-          { ...(templateId ? { templateId } : {}), ...(prompt ? { prompt } : {}) },
+          {
+            ...(templateId ? { templateId } : {}),
+            ...(prompt ? { prompt } : {}),
+            ...(request.schemaVersion ? { schemaVersion: request.schemaVersion } : {}),
+          },
           { signal: controller.signal },
         );
         if (id !== runId) {
@@ -149,11 +150,7 @@ export function createGenerationController(deps: GenerationControllerDeps): Gene
         }
 
         setState({ status: "succeeded", result, error: null, startedAt: null });
-        const count = entityCount(result);
-        deps.notifier.success(
-          "Blueprint ready",
-          `${result.blueprint.app_name}: ${count} ${count === 1 ? "entity" : "entities"}.`,
-        );
+        deps.notifier.success("Blueprint ready", `${result.blueprint.app_name}: ${summarizeBlueprint(result.blueprint)}.`);
       } catch (error) {
         if (id !== runId) {
           return;
