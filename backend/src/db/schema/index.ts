@@ -16,7 +16,7 @@ import {
 } from "drizzle-orm/pg-core";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod/v4";
-import { blueprintSchema, type Blueprint } from "./blueprint";
+import { storedBlueprintSchema, type StoredBlueprint } from "./blueprint-kinds";
 
 export * from "./blueprint";
 export * from "./blueprint-common";
@@ -252,7 +252,7 @@ export const projects = pgTable(
     name: text("name").notNull(),
     description: text("description"),
     status: projectStatus("status").notNull().default("active"),
-    latestBlueprint: jsonb("latest_blueprint").$type<Blueprint>(),
+    latestBlueprint: jsonb("latest_blueprint").$type<StoredBlueprint>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
@@ -281,7 +281,7 @@ export const generationHistory = pgTable(
     templateId: text("template_id"),
     tierAtGeneration: membershipTier("tier_at_generation").notNull(),
     prompt: text("prompt").notNull(),
-    blueprint: jsonb("blueprint").$type<Blueprint>(),
+    blueprint: jsonb("blueprint").$type<StoredBlueprint>(),
     status: generationStatus("status").notNull().default("pending"),
     errorMessage: text("error_message"),
     model: text("model"),
@@ -650,7 +650,7 @@ export const insertUserSchema = createInsertSchema(users, {
 export const insertProjectSchema = createInsertSchema(projects, {
   name: z.string().trim().min(1).max(120),
   description: z.string().trim().max(2000).nullable().optional(),
-  latestBlueprint: blueprintSchema.nullable().optional(),
+  latestBlueprint: storedBlueprintSchema.nullable().optional(),
 }).omit({
   id: true,
   createdAt: true,
@@ -659,7 +659,7 @@ export const insertProjectSchema = createInsertSchema(projects, {
 
 export const insertGenerationHistorySchema = createInsertSchema(generationHistory, {
   prompt: z.string().trim().min(1).max(4000),
-  blueprint: blueprintSchema.nullable().optional(),
+  blueprint: storedBlueprintSchema.nullable().optional(),
 }).omit({
   id: true,
   createdAt: true,
