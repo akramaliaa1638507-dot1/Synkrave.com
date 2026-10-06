@@ -8,6 +8,7 @@ import { createEditController, type EditController, type EditState } from "@/lib
  *
  *   const editing = useProjectEdit({ onUpgrade: openPlans, getModel: () => selectedModelId });
  *   await editing.open(generationId);        // once the blueprint is on screen
+ *   await editing.load(projectId);           // or open a saved project (project screen)
  *   await editing.edit("Add a pricing page");
  *   editing.state.blueprint                  // the latest version, show this
  *   editing.state.revision                   // null means a legacy blueprint: hide the edit box
@@ -27,6 +28,7 @@ export interface UseProjectEditOptions {
 export interface UseProjectEdit {
   state: EditState;
   open: (generationId: string) => Promise<void>;
+  load: (projectId: string) => Promise<void>;
   edit: (instruction: string) => Promise<void>;
   reset: () => void;
 }
@@ -57,8 +59,9 @@ export function useProjectEdit(options: UseProjectEditOptions): UseProjectEdit {
   useEffect(() => () => controller.reset(), [controller]);
 
   const open = useCallback((generationId: string) => controller.open(generationId), [controller]);
+  const load = useCallback((projectId: string) => controller.load(projectId), [controller]);
   const edit = useCallback((instruction: string) => controller.edit(instruction), [controller]);
   const reset = useCallback(() => controller.reset(), [controller]);
 
-  return { state, open, edit, reset };
+  return { state, open, load, edit, reset };
 }
