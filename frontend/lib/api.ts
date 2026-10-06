@@ -159,6 +159,48 @@ export interface ErrorDetail {
   message: string;
 }
 
+/** A saved, editable copy of a blueprint (backend routes/projects.ts). */
+export interface ProjectView {
+  id: string;
+  name: string;
+  description: string | null;
+  status: "active" | "archived";
+  /** Null for a legacy V1 blueprint, which chat edits can't touch. */
+  kind: BlueprintKind | null;
+  /** Null for a legacy V1 blueprint. Send it back as baseRevision when editing. */
+  revision: number | null;
+  blueprint: BlueprintView;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface CreateProjectResult {
+  /** False when this generation had already been saved and the existing project came back. */
+  created: boolean;
+  project: ProjectView;
+}
+
+export interface EditProjectInput {
+  instruction: string;
+  /** The revision the person is looking at. A stale one gets a 409 revision_conflict. */
+  baseRevision: number;
+  model?: string;
+}
+
+export interface EditProjectResult {
+  /** False when the AI changed nothing. Nothing was saved and no credits were charged. */
+  changed: boolean;
+  generationId: string;
+  projectId: string;
+  kind: BlueprintKind;
+  revision: number;
+  summary: string;
+  applied: number;
+  attempts: number;
+  creditsCharged: number;
+  blueprint: KindBlueprintView;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -183,6 +225,11 @@ export function isUnauthenticated(error: unknown): boolean {
 
 export function isUpgradeRequired(error: unknown): boolean {
   return isApiError(error) && (error.code === "upgrade_required" || error.code === "plan_limit_exceeded");
+}
+
+/** Another tab or device saved a newer revision. Reload the project before editing again. */
+export function isRevisionConflict(error: unknown): boolean {
+  return isApiError(error) && error.status === 409 && error.code === "revision_conflict";
 }
 
 export function userFacingMessage(error: unknown, fallback = "Something went wrong. Please try again."): string {
@@ -506,6 +553,49 @@ export const api = {
         schemaVersion: input.schemaVersion,
       },
     });
+  },
+
+  projects: {
+    /** Saves a finished generation as a project. Safe to call twice: the same project comes back. */
+    async create(generationId: string, name?: string, options: CallOptions = {}): Promise<CreateProjectResult> {
+      return request({
+        ...options,
+        method: "POST",
+        path: "/api/projects",
+        auth: true,
+        body: { generationId, ...(name ? { name } : {}) },
+        parse: (data: any) => ({ created: data.created === true, project: data.project }) as CreateProjectResult,
+      });
+    },
+
+    async get(projectId: string, options: CallOptions = {}): Promise<ProjectView> {
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/projects/${encodeURIComponent(projectId)}`,
+        auth: true,
+        parse: (data: any) => data.project as ProjectView,
+      });
+    },
+
+    /**
+     * Chat edit. Paid plans only (403 upgrade_required otherwise). Throws ApiError with
+     * code revision_conflict (409) when baseRevision is stale, plan_limit_reached (403)
+     * when credits run short, and edit_* (422/502) when the AI couldn't make the change.
+     */
+    async edit(projectId: string, input: EditProjectInput, options: CallOptions = {}): Promise<EditProjectResult> {
+      return request({
+        ...options,
+        method: "POST",
+        path: `/api/projects/${encodeURIComponent(projectId)}/edit`,
+        auth: true,
+        body: {
+          instruction: input.instruction,
+          baseRevision: input.baseRevision,
+          ...(input.model ? { model: input.model } : {}),
+        },
+      });
+    },
   },
 
   admin: {
