@@ -12,7 +12,7 @@ import {
   optionalRef,
   unknownRefIssues,
   type IntegrityIssue,
-} from "./blueprintCommon";
+} from "./blueprint-common";
 
 /**
  * Website blueprint: what a site is made of, page by page and section by section.
