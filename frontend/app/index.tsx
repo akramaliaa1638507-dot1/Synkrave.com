@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { ScrollView, View } from "react-native";
+import { ScrollView, View, Pressable, Text } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueprintCatalog } from "@/components/BlueprintCatalog";
@@ -111,6 +111,9 @@ export default function HomeScreen() {
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
       <Header />
+      <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
+        <Text style={{ color: "#6EE7F9", fontWeight: "600" }}>My projects</Text>
+      </Pressable>
       {modelsStatus === "ready" ? (
         <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
       ) : null}
@@ -167,4 +170,4 @@ export default function HomeScreen() {
       <ComingSoonBanner />
     </ScrollView>
   );
-      }
+}
