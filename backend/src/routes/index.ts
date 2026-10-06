@@ -5,6 +5,8 @@ import auth from "./auth";
 import billing from "./billing";
 import database from "./database";
 import generate from "./generate";
+import projectEdit from "./projectEdit";
+import projects from "./projects";
 import health from "./health";
 import models from "./model";
 import passwordReset from "./passwordReset";
@@ -59,6 +61,8 @@ router.use(passwordReset);
 
 router.use("/generate", requireAuth);
 router.use(generate);
+router.use(projects);
+router.use(projectEdit);
 
 router.use(models);
 router.use(templates);
