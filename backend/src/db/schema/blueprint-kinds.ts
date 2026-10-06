@@ -1,23 +1,23 @@
 import type { z } from "zod/v4";
-import { BLUEPRINT_KINDS, type BlueprintKind } from "./blueprintCommon";
+import { BLUEPRINT_KINDS, type BlueprintKind } from "./blueprint-common";
 import {
   AGENT_COLLECTIONS,
   AGENT_OBJECT_FIELDS,
   agentBlueprintSchema,
   type AgentBlueprint,
-} from "./agentBlueprint";
+} from "./agent-blueprint";
 import {
   AUTOMATION_COLLECTIONS,
   AUTOMATION_OBJECT_FIELDS,
   automationBlueprintSchema,
   type AutomationBlueprint,
-} from "./automationBlueprint";
+} from "./automation-blueprint";
 import {
   WEBSITE_COLLECTIONS,
   WEBSITE_OBJECT_FIELDS,
   websiteBlueprintSchema,
   type WebsiteBlueprint,
-} from "./websiteBlueprint";
+} from "./website-blueprint";
 import { formatIssuePath, isJsonObject, type BlueprintValidationIssue } from "./validation";
 
 /**
