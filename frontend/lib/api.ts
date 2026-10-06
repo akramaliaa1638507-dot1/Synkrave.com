@@ -31,11 +31,25 @@ export interface GenerateInput {
   templateId?: string;
   prompt?: string;
   model?: string;
+  /**
+   * Ask for a category blueprint (website, automation, agent). Leave unset until the app can
+   * draw every kind: without it the server returns the original website blueprint.
+   */
+  schemaVersion?: 2;
 }
 
 export interface TemplateDomain {
   id: string;
   label: string;
+}
+
+export type BlueprintKind = "website" | "automation" | "agent";
+
+export interface TemplateCategory {
+  id: BlueprintKind;
+  label: string;
+  summary: string;
+  icon: string;
 }
 
 export interface Template {
@@ -45,12 +59,16 @@ export interface Template {
   description?: string;
   icon: string;
   domain: string;
+  /** Which kind of blueprint this template produces. Absent when talking to an older server. */
+  category?: BlueprintKind;
   promptMode: "fixed" | "freeform";
   tags: string[];
   locked: boolean;
 }
 
 export interface TemplateCatalog {
+  /** Absent when talking to an older server. */
+  categories?: TemplateCategory[];
   domains: TemplateDomain[];
   templates: Template[];
 }
@@ -103,7 +121,8 @@ export interface AuthSession {
   user: AuthUser;
 }
 
-export interface BlueprintView {
+/** The original website blueprint (schema_version 1). It has no `kind`. */
+export interface LegacyBlueprintView {
   app_name: string;
   entities: unknown[];
   apis: unknown[];
@@ -111,9 +130,28 @@ export interface BlueprintView {
   user_flows: unknown[];
 }
 
+/**
+ * A category blueprint (schema_version 2). Only the fields every kind shares are typed here.
+ * Each kind's own collections arrive as loose data and are read defensively
+ * (see lib/blueprintSummary.ts).
+ */
+export interface KindBlueprintView {
+  kind: BlueprintKind;
+  schema_version: number;
+  app_name: string;
+  [key: string]: unknown;
+}
+
+export type BlueprintView = LegacyBlueprintView | KindBlueprintView;
+
 export interface GenerateResult {
   usable: boolean;
   blueprint: BlueprintView;
+  generationId?: string;
+  model?: string;
+  /** Present only when the request asked for schemaVersion 2. */
+  schemaVersion?: 2;
+  kind?: BlueprintKind;
 }
 
 export interface ErrorDetail {
@@ -465,6 +503,7 @@ export const api = {
         templateId: input.templateId,
         prompt: input.prompt,
         model: input.model,
+        schemaVersion: input.schemaVersion,
       },
     });
   },
