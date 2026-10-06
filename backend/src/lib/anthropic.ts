@@ -21,7 +21,7 @@ const KIND_MAX_OUTPUT_TOKENS = 12000;
 
 let client: Anthropic | undefined;
 
-function getClient(): Anthropic {
+export function getClient(): Anthropic {
   if (client !== undefined) {
     return client;
   }
