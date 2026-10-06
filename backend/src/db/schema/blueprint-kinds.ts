@@ -121,3 +121,32 @@ export const storedBlueprintSchema = z.custom<StoredBlueprint>((value) => {
   const kind = blueprintKindOf(value);
   return kind === null ? blueprintSchema.safeParse(value).success : KIND_SCHEMAS[kind].safeParse(value).success;
 }, "Not a valid blueprint.");
+
+function countOf(doc: Record<string, unknown>, key: string): number {
+  const value = doc[key];
+  return Array.isArray(value) ? value.length : 0;
+}
+
+/**
+ * Whether a validated blueprint has enough in it to be worth showing: schema-valid is not the same
+ * as useful, because every collection defaults to []. The client shows "no usable blueprint"
+ * instead of an empty success when this is false. Legacy v1 blueprints keep their old rule
+ * (at least one entity), the same one normalize.ts applies.
+ */
+export function isUsableBlueprint(blueprint: StoredBlueprint): boolean {
+  const doc = blueprint as unknown as Record<string, unknown>;
+  switch (blueprintKindOf(doc)) {
+    case null:
+      return countOf(doc, "entities") > 0;
+    case "website":
+      return countOf(doc, "pages") > 0 && countOf(doc, "sections") > 0;
+    case "automation":
+      return countOf(doc, "triggers") > 0 && countOf(doc, "steps") > 0;
+    case "agent": {
+      const profile = doc.profile as { role?: unknown } | undefined;
+      const hasRole = typeof profile?.role === "string" && profile.role.trim() !== "";
+      return hasRole && countOf(doc, "guardrails") > 0;
+    }
+  }
+}
+
