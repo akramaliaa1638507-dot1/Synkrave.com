@@ -15,7 +15,8 @@ import {
 import { useToast } from "@/components/ui/Toast";
 import { DEFAULT_VOICE_LANGUAGE, VOICE_LANGUAGES } from "@/constants/voiceLanguage";
 import { useColors } from "@/hooks/useColors";
-import type { Template } from "@/lib/api";
+import { CATEGORY_COPY, LEGACY_COPY } from "@/constants/categoryCopy";
+import type { BlueprintKind, Template } from "@/lib/api";
 
 /**
  * The prompt area.
@@ -37,13 +38,6 @@ import type { Template } from "@/lib/api";
  */
 
 export const MAX_PROMPT_CHARS = 500;
-
-const EXAMPLES: readonly string[] = [
-  "Gym memberships with class booking",
-  "Recipes with weekly meal plans",
-  "Habit tracker with daily streaks",
-  "Freelance invoicing with clients and payments",
-];
 
 interface SpeechRecognitionLike {
   lang: string;
@@ -71,6 +65,8 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
 
 export interface PromptWorkbenchProps {
   template: Template | null;
+  /** The blueprint category being worked in. Null talking to an older server: original wording is used. */
+  category?: BlueprintKind | null;
   templatesStatus: "loading" | "ready" | "error";
   templatesError: string | null;
   onRetryTemplates: () => void;
@@ -88,6 +84,7 @@ export interface PromptWorkbenchProps {
 
 export function PromptWorkbench({
   template,
+  category = null,
   templatesStatus,
   templatesError,
   onRetryTemplates,
@@ -113,6 +110,7 @@ export function PromptWorkbench({
   const promptRef = useRef(prompt);
   promptRef.current = prompt;
 
+  const copy = category === null ? LEGACY_COPY : CATEGORY_COPY[category];
   const isFreeform = template?.promptMode === "freeform";
   // A freeform template only accepts a submission when the account is actually entitled to it
   // (canUseFreeform) — otherwise the box below isn't even shown, and submitting must not be
@@ -208,9 +206,7 @@ export function PromptWorkbench({
         <Text style={{ color: colors.primary }}>into blueprints.</Text>
       </Text>
       <Text style={[styles.subtitle, { color: colors.mutedForeground }]}>
-        {isFreeform
-          ? "Describe what you want to build. We'll shape the first version for you."
-          : "Pick a template and generate a database blueprint you can export."}
+        {isFreeform ? copy.subtitle : "Pick a template and generate a blueprint you can export."}
       </Text>
 
       {templatesStatus === "loading" ? (
@@ -305,12 +301,12 @@ export function PromptWorkbench({
         <>
           <View style={[styles.promptBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
             <TextInput
-              accessibilityLabel="Describe your database system or schema"
+              accessibilityLabel={copy.placeholder.replace(/\.+$/, "")}
               editable={!isGenerating}
               maxLength={MAX_PROMPT_CHARS}
               multiline
               onChangeText={onChangePrompt}
-              placeholder="Describe your database system or schema..."
+              placeholder={copy.placeholder}
               placeholderTextColor={colors.mutedForeground}
               style={[styles.promptInput, { color: colors.foreground }]}
               textAlignVertical="top"
@@ -371,7 +367,7 @@ export function PromptWorkbench({
           <View style={styles.examplesRow}>
             <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>TRY</Text>
             <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.examples}>
-              {EXAMPLES.map((example) => (
+              {copy.examples.map((example) => (
                 <Pressable
                   key={example}
                   accessibilityRole="button"
