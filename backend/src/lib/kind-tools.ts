@@ -1,10 +1,10 @@
 import { z } from "zod/v4";
-import { BLUEPRINT_KINDS, BLUEPRINT_V2_SCHEMA_VERSION, type BlueprintKind } from "../db/schema/blueprintCommon";
-import { agentBlueprintSchema } from "../db/schema/agentBlueprint";
-import { automationBlueprintSchema } from "../db/schema/automationBlueprint";
-import { KIND_COLLECTIONS } from "../db/schema/blueprintKinds";
-import { websiteBlueprintSchema } from "../db/schema/websiteBlueprint";
-import { KIND_SYSTEM_PROMPTS, KIND_TOOL_NAMES } from "./kindPrompts";
+import { BLUEPRINT_KINDS, BLUEPRINT_V2_SCHEMA_VERSION, type BlueprintKind } from "../db/schema/blueprint-common";
+import { agentBlueprintSchema } from "../db/schema/agent-blueprint";
+import { automationBlueprintSchema } from "../db/schema/automation-blueprint";
+import { KIND_COLLECTIONS } from "../db/schema/blueprint-kinds";
+import { websiteBlueprintSchema } from "../db/schema/website-blueprint";
+import { KIND_SYSTEM_PROMPTS, KIND_TOOL_NAMES } from "./kind-prompts";
 
 /**
  * Tool definitions for the three blueprint kinds.
