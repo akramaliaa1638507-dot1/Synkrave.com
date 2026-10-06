@@ -12,7 +12,7 @@ import {
   optionalRef,
   unknownRefIssues,
   type IntegrityIssue,
-} from "./blueprintCommon";
+} from "./blueprint-common";
 
 /**
  * Automation blueprint: triggers, then a graph of steps.
