@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { ScrollView, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueprintCatalog } from "@/components/BlueprintCatalog";
+import { CategoryTabs } from "@/components/CategoryTabs";
 import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { Header } from "@/components/header";
 import { ModelPicker } from "@/components/ModelPicker";
@@ -11,9 +12,7 @@ import { PromptWorkbench } from "@/components/promptWorkbench";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
-import type { Template } from "@/lib/api";
-
-const CUSTOM_TEMPLATE_ID = "custom";
+import type { BlueprintKind, Template } from "@/lib/api";
 
 const openPlans = () => router.push("/plans");
 
@@ -23,39 +22,61 @@ export default function HomeScreen() {
   const { status: modelsStatus, models } = useModelCatalog();
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
+  const [activeCategory, setActiveCategory] = useState<BlueprintKind>("website");
   const [prompt, setPrompt] = useState("");
   const generation = useBlueprintGeneration(openPlans);
 
-  // Default landing view is the free-text "Custom Blueprint" prompt box, so the app opens
-  // straight into "describe what you want" rather than requiring a template tap first.
-  // Simple Grocery Store stays visible and first in the grid below either way — this only
-  // changes what's selected by default, it never hides or reorders the free tier's template.
-  useEffect(() => {
-    if (selectedTemplate === null && catalog) {
-      const custom = catalog.templates.find((t) => t.id === CUSTOM_TEMPLATE_ID);
-      if (custom) {
-        setSelectedTemplate(custom);
-      }
+  const isRunning = generation.state.status === "running";
+
+  // The server decides whether category blueprints exist. An older server sends no `categories`,
+  // and then the screen behaves exactly as before: one list, original wording, no schemaVersion.
+  const categories = catalog?.categories;
+  const categoryMode = categories !== undefined && categories.length > 0;
+  const category: BlueprintKind | null = categoryMode
+    ? categories.some((item) => item.id === activeCategory)
+      ? activeCategory
+      : categories[0].id
+    : null;
+
+  // Templates shown for the current category (or all of them talking to an older server).
+  const templatesInView = useMemo<readonly Template[]>(() => {
+    if (!catalog) {
+      return [];
     }
-    // Only runs once, when the catalog first becomes available and nothing is selected yet.
+    return category === null ? catalog.templates : catalog.templates.filter((t) => t.category === category);
+  }, [catalog, category]);
+
+  // Each category has exactly one freeform ("describe your own") template. Finding it by
+  // promptMode, not by id, keeps this working for custom, custom-automation and custom-agent.
+  const freeformTemplate = templatesInView.find((t) => t.promptMode === "freeform");
+
+  // Default landing view is the free-text prompt box of the current category. When the person
+  // switches category, the selection moves to that category's own freeform template.
+  useEffect(() => {
+    if (!catalog) {
+      return;
+    }
+    const outOfCategory = category !== null && selectedTemplate !== null && selectedTemplate.category !== category;
+    if (selectedTemplate === null || outOfCategory) {
+      setSelectedTemplate(freeformTemplate ?? null);
+    }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [catalog]);
+  }, [catalog, category]);
 
   const submit = () => {
     if (!selectedTemplate) return;
-    generation.run({ templateId: selectedTemplate.id, prompt, model: selectedModelId ?? undefined });
+    generation.run({
+      templateId: selectedTemplate.id,
+      prompt,
+      model: selectedModelId ?? undefined,
+      // Only ask for a category blueprint when the server said it has categories.
+      ...(category !== null ? { schemaVersion: 2 as const } : {}),
+    });
   };
 
-  // Whether THIS ACCOUNT'S TIER can use freeform/custom prompts — derived from the server's
-  // own `locked` flag on the custom template, not from which template happens to be selected
-  // right now. The previous version of this file checked
-  // `selectedTemplate?.promptMode === "freeform"`, which only reflects the currently-viewed
-  // template's type, not the account's actual entitlement — so a paying customer viewing a
-  // fixed template (e.g. Simple Grocery) was incorrectly shown an "upgrade to unlock custom
-  // prompts" nag they had already paid for, and a free account viewing the freeform template
-  // would see a live, submittable text box that could only ever fail with a 403 on submit.
-  const customTemplate = catalog?.templates.find((t) => t.id === CUSTOM_TEMPLATE_ID);
-  const canUseFreeform = customTemplate ? !customTemplate.locked : false;
+  // Whether THIS ACCOUNT'S TIER can use freeform prompts, taken from the server's own `locked`
+  // flag on the category's freeform template, not from which template is selected right now.
+  const canUseFreeform = freeformTemplate ? !freeformTemplate.locked : false;
 
   return (
     <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
@@ -63,8 +84,19 @@ export default function HomeScreen() {
       {modelsStatus === "ready" ? (
         <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
       ) : null}
+      {categoryMode && category !== null ? (
+        <View>
+          <CategoryTabs
+            categories={categories}
+            active={category}
+            onChange={setActiveCategory}
+            disabled={isRunning}
+          />
+        </View>
+      ) : null}
       <PromptWorkbench
         template={selectedTemplate}
+        category={category}
         templatesStatus={templatesStatus}
         templatesError={templatesError}
         onRetryTemplates={reload}
@@ -72,14 +104,14 @@ export default function HomeScreen() {
         onChangePrompt={setPrompt}
         onSubmit={submit}
         onCancel={generation.cancel}
-        isGenerating={generation.state.status === "running"}
+        isGenerating={isRunning}
         canUseFreeform={canUseFreeform}
         onUpgradePress={openPlans}
       />
       {templatesStatus === "ready" && catalog ? (
         <BlueprintCatalog
           domains={catalog.domains}
-          templates={catalog.templates}
+          templates={templatesInView}
           selectedTemplateId={selectedTemplate?.id ?? null}
           onSelectTemplate={setSelectedTemplate}
           onLockedTemplatePress={openPlans}
@@ -97,4 +129,4 @@ export default function HomeScreen() {
       <ComingSoonBanner />
     </ScrollView>
   );
-}
+      }
