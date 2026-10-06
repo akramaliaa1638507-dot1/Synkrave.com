@@ -5,6 +5,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BlueprintCatalog } from "@/components/BlueprintCatalog";
 import { CategoryTabs } from "@/components/CategoryTabs";
 import { ComingSoonBanner } from "@/components/ComingSoonBanner";
+import { EditPanel } from "@/components/EditPanel";
 import { Header } from "@/components/header";
 import { ModelPicker } from "@/components/ModelPicker";
 import { OutputWorkspace } from "@/components/outputWorkspace";
@@ -12,7 +13,9 @@ import { PromptWorkbench } from "@/components/promptWorkbench";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
-import type { BlueprintKind, Template } from "@/lib/api";
+import { useProjectEdit } from "@/hooks/useProjectEdit";
+import { useSession } from "@/lib/session";
+import type { BlueprintKind, GenerateResult, Template } from "@/lib/api";
 
 const openPlans = () => router.push("/plans");
 
@@ -25,8 +28,35 @@ export default function HomeScreen() {
   const [activeCategory, setActiveCategory] = useState<BlueprintKind>("website");
   const [prompt, setPrompt] = useState("");
   const generation = useBlueprintGeneration(openPlans);
+  const { state: session } = useSession();
+  const editing = useProjectEdit({ onUpgrade: openPlans, getModel: () => selectedModelId ?? undefined });
 
   const isRunning = generation.state.status === "running";
+
+  // Paid plans are the monthly ones. The server enforces this too; the UI only avoids showing a
+  // box that can't work.
+  const canEditByChat = session.user?.plan.limit.kind === "monthly";
+
+  // A finished category blueprint is saved as a project so it can be edited by chat. Saving is
+  // free on every plan and safe to repeat. Starting a new run (or leaving "succeeded") clears it.
+  const generated = generation.state.result;
+  const generatedId = generated?.generationId;
+  useEffect(() => {
+    if (generation.state.status === "succeeded" && generatedId && generated?.kind !== undefined) {
+      void editing.open(generatedId);
+    } else {
+      editing.reset();
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generation.state.status, generatedId]);
+
+  // Show the latest edited blueprint instead of the one the first run produced.
+  const shownResult = useMemo<GenerateResult | null>(() => {
+    if (generated === null || editing.state.projectId === null || editing.state.blueprint === null) {
+      return generated;
+    }
+    return { ...generated, blueprint: editing.state.blueprint };
+  }, [generated, editing.state.projectId, editing.state.blueprint]);
 
   // The server decides whether category blueprints exist. An older server sends no `categories`,
   // and then the screen behaves exactly as before: one list, original wording, no schemaVersion.
@@ -119,12 +149,20 @@ export default function HomeScreen() {
       ) : null}
       <OutputWorkspace
         status={generation.state.status}
-        result={generation.state.result}
+        result={shownResult}
         error={generation.state.error}
         startedAt={generation.state.startedAt}
         onRetry={submit}
         onCancel={generation.cancel}
       />
+      {generation.state.status === "succeeded" ? (
+        <EditPanel
+          state={editing.state}
+          canEdit={canEditByChat}
+          onSubmit={(instruction) => void editing.edit(instruction)}
+          onUpgradePress={openPlans}
+        />
+      ) : null}
       {/* Every tier sees this — previously only visible on /plans, so most users never saw it. */}
       <ComingSoonBanner />
     </ScrollView>
