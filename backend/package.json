@@ -10,7 +10,8 @@
     "db:generate": "drizzle-kit generate --config ./drizzle.config.ts",
     "db:check": "drizzle-kit check --config ./drizzle.config.ts",
     "db:migrate": "drizzle-kit migrate --config ./drizzle.config.ts",
-    "check:kinds": "tsx src/check-kinds.ts"
+    "check:kinds": "tsx src/check-kinds.ts",
+    "check:edit": "tsx src/check-edit-flow.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^0.32.1",
