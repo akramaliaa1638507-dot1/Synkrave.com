@@ -1,10 +1,23 @@
 import Anthropic from "@anthropic-ai/sdk";
 import { getEnv } from "../config/env";
-import { BLUEPRINT_SCHEMA_VERSION, blueprintSchema, type Blueprint } from "../db";
+import {
+  BLUEPRINT_SCHEMA_VERSION,
+  blueprintSchema,
+  validateKindBlueprint,
+  type Blueprint,
+  type BlueprintKind,
+  type KindBlueprint,
+} from "../db";
 import { HttpError } from "./http";
 import { BLUEPRINT_SYSTEM_PROMPT, BLUEPRINT_TOOL, BLUEPRINT_TOOL_NAME } from "./blueprintPrompt";
+import { getKindGeneration, withServerFields } from "./kind-tools";
 
 const MAX_OUTPUT_TOKENS = 8000;
+/**
+ * v2 blueprints carry ids, cross-references and more collections than v1, so they run longer.
+ * A guess, not a measurement: if runs report generation_too_large, raise it or trim the schema.
+ */
+const KIND_MAX_OUTPUT_TOKENS = 12000;
 
 let client: Anthropic | undefined;
 
@@ -77,6 +90,79 @@ export async function generateBlueprint(apiModelId: string, prompt: string): Pro
   }
 
   return {
+    blueprint: parsed.data,
+    inputTokens: response.usage.input_tokens,
+    outputTokens: response.usage.output_tokens,
+  };
+}
+
+export interface GeneratedKindBlueprint {
+  kind: BlueprintKind;
+  blueprint: KindBlueprint;
+  inputTokens: number;
+  outputTokens: number;
+}
+
+/**
+ * The v2 path. Same contract as generateBlueprint (HttpError for every failure, so the caller can
+ * always write a clean generation_history row), but the tool, system prompt and validation all
+ * come from the requested kind. The model never sets kind, schema_version or revision. The
+ * server adds them (withServerFields) before validating, then validateKindBlueprint runs the
+ * same cross-reference checks the patch layer relies on.
+ */
+export async function generateKindBlueprint(
+  apiModelId: string,
+  prompt: string,
+  kind: BlueprintKind,
+): Promise<GeneratedKindBlueprint> {
+  const anthropic = getClient();
+
+  let generation: ReturnType<typeof getKindGeneration>;
+  try {
+    generation = getKindGeneration(kind);
+  } catch (error) {
+    console.error(`[anthropic] kind "${kind}" is not ready`, error);
+    throw new HttpError(500, "generation_not_ready", "This blueprint type is temporarily unavailable. Try again later.");
+  }
+
+  let response: Anthropic.Message;
+  try {
+    response = await anthropic.messages.create({
+      model: apiModelId,
+      max_tokens: KIND_MAX_OUTPUT_TOKENS,
+      system: generation.systemPrompt,
+      messages: [{ role: "user", content: prompt }],
+      tools: [generation.tool],
+      tool_choice: { type: "tool", name: generation.toolName },
+    });
+  } catch (error) {
+    console.error("[anthropic] request failed", error);
+    throw new HttpError(502, "generation_upstream_error", "The AI engine couldn't be reached. Try again in a moment.");
+  }
+
+  // A cut-off tool call is truncated JSON. Say so, instead of reporting a confusing shape error.
+  if (response.stop_reason === "max_tokens") {
+    console.error("[anthropic] kind output hit max_tokens", { kind, outputTokens: response.usage.output_tokens });
+    throw new HttpError(502, "generation_too_large", "That blueprint came out too large. Try a shorter, more focused description.");
+  }
+
+  const toolUse = response.content.find(
+    (block): block is Extract<(typeof response.content)[number], { type: "tool_use" }> =>
+      block.type === "tool_use" && block.name === generation.toolName,
+  );
+  if (toolUse === undefined) {
+    console.error("[anthropic] no tool_use block in response", { kind, stopReason: response.stop_reason });
+    throw new HttpError(502, "generation_no_output", "The AI engine didn't return a blueprint. Try again.");
+  }
+
+  const parsed = validateKindBlueprint(withServerFields(kind, toolUse.input));
+  if (!parsed.success) {
+    console.error("[anthropic] kind output failed validation", { kind, issues: parsed.issues.slice(0, 10) });
+    throw new HttpError(502, "generation_invalid_output", "The AI engine returned an unexpected blueprint shape. Try again.");
+  }
+
+  return {
+    kind,
     blueprint: parsed.data,
     inputTokens: response.usage.input_tokens,
     outputTokens: response.usage.output_tokens,
