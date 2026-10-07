@@ -15,6 +15,7 @@ import health from "./health";
 import models from "./model";
 import passwordReset from "./passwordReset";
 import templates from "./templates";
+import vercelConnections from "./vercelConnections";
 import webhooks from "./webhooks";
 
 /**
@@ -29,7 +30,8 @@ import webhooks from "./webhooks";
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
  *              POST /api/projects/:id/export/github, POST /api/projects/:id/export/bitbucket,
- *              GET/PUT/DELETE /api/git/connections
+ *              GET/PUT/DELETE /api/git/connections,
+ *              GET/PUT/DELETE /api/vercel/connection
  *   admin    GET  /api/health/database
  *            GET  /api/admin/users, PATCH /api/admin/users/:id
  *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
@@ -73,6 +75,7 @@ router.use(projectExport);
 router.use(projectExportBitbucket);
 router.use(projectExportGithub);
 router.use(gitConnections);
+router.use(vercelConnections);
 
 router.use(models);
 router.use(templates);
