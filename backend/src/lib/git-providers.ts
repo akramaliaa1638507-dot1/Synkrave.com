@@ -66,7 +66,9 @@ export function parseCredential(text: string): GitCredential {
     throw new SecretBoxError();
   }
 
-  return { token, email: email ?? undefined };
+  // `typeof` narrows `unknown` to string. `email ?? undefined` doesn't, because this project builds
+  // with strict off and `undefined` is then part of every type, so the value stays `unknown`.
+  return { token, email: typeof email === "string" ? email : undefined };
 }
 
 function unreachable(provider: GitProvider): HttpError {
