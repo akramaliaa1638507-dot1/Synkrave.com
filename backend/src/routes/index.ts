@@ -8,6 +8,7 @@ import generate from "./generate";
 import gitConnections from "./gitConnections";
 import projectEdit from "./projectEdit";
 import projectExport from "./projectExport";
+import projectExportGithub from "./projectExportGithub";
 import projects from "./projects";
 import health from "./health";
 import models from "./model";
@@ -26,6 +27,7 @@ import webhooks from "./webhooks";
  *                 see routes/webhooks.ts and the raw-body exception in app.ts)
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
+ *              POST /api/projects/:id/export/github,
  *              GET/PUT/DELETE /api/git/connections
  *   admin    GET  /api/health/database
  *            GET  /api/admin/users, PATCH /api/admin/users/:id
@@ -67,6 +69,7 @@ router.use(generate);
 router.use(projects);
 router.use(projectEdit);
 router.use(projectExport);
+router.use(projectExportGithub);
 router.use(gitConnections);
 
 router.use(models);
