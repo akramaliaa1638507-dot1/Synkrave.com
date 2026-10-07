@@ -1,3 +1,4 @@
+import { api, expectStatus, obj, permissionDenied, sleep, str, unreachable } from "./github-api";
 import type { ExportFile } from "./export-bundle";
 import { HttpError } from "./http";
 
@@ -16,18 +17,12 @@ import { HttpError } from "./http";
  *      Files that are not part of the export are left alone, and nothing is ever force-pushed.
  *   4. Same content as the last export -> no commit is made (`unchanged: true`).
  *
- * Only the Git Data API is used, so every file lands in a single commit. Messages in the errors
- * below are fixed text. Nothing GitHub sends back, and never the token, is passed on.
- *
- *   409 git_token_rejected      GitHub refused the saved token (revoked or expired)
- *   409 repository_in_use       the repository exists and is not a Synkrave export
- *   422 git_permission_denied   the token cannot create or write to repositories
- *   429 git_provider_rate_limited
- *   502 git_provider_unreachable
+ * Only the Git Data API is used, so every file lands in a single commit. The HTTP calls and the
+ * safe error messages live in github-api.ts. Errors added here:
+ *   409 repository_in_use    the repository exists and is not a Synkrave export
+ *   409 repository_changed   someone pushed while the export was running
  */
 
-const API = "https://api.github.com";
-const REQUEST_TIMEOUT_MS = 20_000;
 const MARKER_FILE = "synkrave.json";
 const REF_RETRIES = 4;
 const REF_RETRY_DELAY_MS = 700;
@@ -53,97 +48,6 @@ export interface PushResult {
   unchanged: boolean;
 }
 
-interface ApiResult {
-  status: number;
-  data: unknown;
-  rateLimited: boolean;
-}
-
-/* -------------------------------------------------------------------------- */
-/* HTTP plumbing                                                              */
-/* -------------------------------------------------------------------------- */
-
-function unreachable(): HttpError {
-  return new HttpError(502, "git_provider_unreachable", "Couldn't reach GitHub. Try again in a moment.");
-}
-
-async function api(token: string, method: string, path: string, body?: unknown): Promise<ApiResult> {
-  const headers: Record<string, string> = {
-    Authorization: `Bearer ${token}`,
-    Accept: "application/vnd.github+json",
-    "X-GitHub-Api-Version": "2022-11-28",
-    "User-Agent": "Synkrave",
-  };
-  if (body !== undefined) {
-    headers["Content-Type"] = "application/json";
-  }
-
-  let response: Response;
-  try {
-    response = await fetch(`${API}${path}`, {
-      method,
-      headers,
-      body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
-    });
-  } catch {
-    throw unreachable();
-  }
-
-  const data: unknown = await response.json().catch(() => null);
-  const rateLimited =
-    response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0");
-  return { status: response.status, data, rateLimited };
-}
-
-/** Returns the JSON body when the status is one of `ok`, otherwise throws a safe HttpError. */
-function expectStatus(result: ApiResult, ok: number[]): Record<string, unknown> {
-  if (ok.includes(result.status)) {
-    if (typeof result.data === "object" && result.data !== null && !Array.isArray(result.data)) {
-      return result.data as Record<string, unknown>;
-    }
-    throw unreachable();
-  }
-  if (result.rateLimited) {
-    throw new HttpError(429, "git_provider_rate_limited", "GitHub is limiting requests right now. Try again in a few minutes.");
-  }
-  if (result.status === 401) {
-    throw new HttpError(
-      409,
-      "git_token_rejected",
-      "GitHub no longer accepts your saved token. Disconnect GitHub and connect it again.",
-    );
-  }
-  if (result.status === 403) {
-    throw permissionDenied();
-  }
-  throw unreachable();
-}
-
-function permissionDenied(): HttpError {
-  return new HttpError(
-    422,
-    "git_permission_denied",
-    'GitHub didn\'t allow this. Check that your token has the "repo" permission.',
-  );
-}
-
-function str(value: unknown): string {
-  return typeof value === "string" ? value : "";
-}
-
-function obj(value: unknown): Record<string, unknown> {
-  return typeof value === "object" && value !== null ? (value as Record<string, unknown>) : {};
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => setTimeout(resolve, ms));
-}
-
-/* -------------------------------------------------------------------------- */
-/* Steps                                                                      */
-/* -------------------------------------------------------------------------- */
-
 interface RepoInfo {
   branch: string;
   repoUrl: string;
@@ -155,7 +59,6 @@ async function createRepository(token: string, options: PushOptions): Promise<Re
     name: options.repo,
     description: (options.description ?? "").slice(0, MAX_DESCRIPTION_CHARS),
     private: options.visibility === "private",
-    // The initial commit gives the Git Data API a branch to build on. An empty repository has none.
     auto_init: true,
   });
   if (result.status === 422) {
@@ -189,7 +92,6 @@ async function findOrCreateRepository(token: string, owner: string, options: Pus
   return openExistingRepository(token, owner, options.repo, expectStatus(existing, [200]));
 }
 
-/** A freshly created repository can take a moment before its first branch is readable. */
 async function readHeadCommit(token: string, owner: string, repo: string, branch: string): Promise<string> {
   for (let attempt = 1; attempt <= REF_RETRIES; attempt++) {
     const ref = await api(token, "GET", `/repos/${owner}/${repo}/git/ref/heads/${encodeURIComponent(branch)}`);
@@ -221,52 +123,63 @@ export async function pushToGitHub(options: PushOptions): Promise<PushResult> {
   const headSha = await readHeadCommit(token, owner, repo, info.branch);
 
   const headCommit = expectStatus(await api(token, "GET", `/repos/${owner}/${repo}/git/commits/${headSha}`), [200]);
-  const baseTree = str(obj(headCommit["tree"])["sha"]);
-  if (baseTree === "") {
-    throw unreachable();
-  }
+  const baseTreeSha = str(obj(headCommit["tree"])["sha"]);
 
-  const tree = expectStatus(
+  const treeItems = files.map((file) => ({
+    path: file.path,
+    mode: "100644",
+    type: "blob",
+    content: file.content,
+  }));
+
+  const treeResult = expectStatus(
     await api(token, "POST", `/repos/${owner}/${repo}/git/trees`, {
-      base_tree: baseTree,
-      tree: files.map((file) => ({ path: file.path, mode: "100644", type: "blob", content: file.content })),
+      base_tree: baseTreeSha,
+      tree: treeItems,
     }),
-    [201],
+,
   );
-  const treeSha = str(tree["sha"]);
-  if (treeSha === "") {
-    throw unreachable();
+  const newTreeSha = str(treeResult["sha"]);
+
+  if (newTreeSha === baseTreeSha) {
+    return {
+      owner,
+      repo,
+      branch: info.branch,
+      repoUrl: info.repoUrl,
+      commitSha: null,
+      created: info.created,
+      unchanged: true,
+    };
   }
 
-  const result = { owner, repo, branch: info.branch, repoUrl: info.repoUrl, created: info.created };
-
-  // Git trees are content-addressed: the same files give the same tree, so nothing changed.
-  if (treeSha === baseTree) {
-    return { ...result, commitSha: null, unchanged: true };
-  }
-
-  const commit = expectStatus(
+  const commitResult = expectStatus(
     await api(token, "POST", `/repos/${owner}/${repo}/git/commits`, {
-      message: info.created ? "Add Synkrave export" : "Update from Synkrave",
-      tree: treeSha,
+      message: "Export blueprint via Synkrave",
+      tree: newTreeSha,
       parents: [headSha],
     }),
-    [201],
+,
   );
-  const commitSha = str(commit["sha"]);
-  if (commitSha === "") {
-    throw unreachable();
-  }
+  const newCommitSha = str(commitResult["sha"]);
 
-  // Never forced: if someone pushed in the meantime, GitHub refuses and nothing is overwritten.
-  const moved = await api(token, "PATCH", `/repos/${owner}/${repo}/git/refs/heads/${encodeURIComponent(info.branch)}`, {
-    sha: commitSha,
+  const updateRefResult = await api(token, "PATCH", `/repos/${owner}/${repo}/git/refs/heads/${encodeURIComponent(info.branch)}`, {
+    sha: newCommitSha,
     force: false,
   });
-  if (moved.status === 422) {
-    throw new HttpError(409, "repository_changed", "The repository changed while exporting. Try again.");
-  }
-  expectStatus(moved, [200]);
 
-  return { ...result, commitSha, unchanged: false };
+  if (updateRefResult.status === 422) {
+    throw new HttpError(409, "repository_changed", "Someone else pushed to the repository while the export was running. Try again.");
+  }
+  expectStatus(updateRefResult, [200]);
+
+  return {
+    owner,
+    repo,
+    branch: info.branch,
+    repoUrl: info.repoUrl,
+    commitSha: newCommitSha,
+    created: info.created,
+    unchanged: false,
+  };
 }
