@@ -41,6 +41,34 @@ const PROVIDER_LABELS: Record<GitProvider, string> = {
   bitbucket: "Bitbucket",
 };
 
+export function serializeCredential(credential: GitCredential): string {
+  return JSON.stringify(credential);
+}
+
+export function parseCredential(text: string): GitCredential {
+  let data: unknown;
+  try {
+    data = JSON.parse(text);
+  } catch {
+    throw new SecretBoxError();
+  }
+
+  if (typeof data !== "object" || data === null || Array.isArray(data)) {
+    throw new SecretBoxError();
+  }
+
+  const { token, email } = data as { token?: unknown; email?: unknown };
+  if (typeof token !== "string" || token === "") {
+    throw new SecretBoxError();
+  }
+
+  if (email !== undefined && typeof email !== "string") {
+    throw new SecretBoxError();
+  }
+
+  return { token, email: email ?? undefined };
+}
+
 function unreachable(provider: GitProvider): HttpError {
   return new HttpError(
     502,
@@ -82,7 +110,7 @@ function cleanLogin(provider: GitProvider, value: unknown): string {
 }
 
 async function verifyGitHub(credential: GitCredential): Promise<VerifiedAccount> {
-  const response = await callProvider("github", "https://api.github.com/user", {
+  const response = await callProvider("github", "https://github.com", {
     Authorization: `Bearer ${credential.token}`,
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
@@ -102,7 +130,6 @@ async function verifyGitHub(credential: GitCredential): Promise<VerifiedAccount>
     throw unreachable("github");
   }
 
-  // Classic tokens list their permissions here. Fine-grained tokens send no header at all.
   const scopeHeader = response.headers.get("x-oauth-scopes");
   if (scopeHeader !== null) {
     const scopes = scopeHeader.split(",").map((scope) => scope.trim());
@@ -125,7 +152,7 @@ async function verifyBitbucket(credential: GitCredential): Promise<VerifiedAccou
   }
 
   const basic = Buffer.from(`${credential.email}:${credential.token}`, "utf8").toString("base64");
-  const response = await callProvider("bitbucket", "https://api.bitbucket.org/2.0/user", {
+  const response = await callProvider("bitbucket", "https://bitbucket.org", {
     Authorization: `Basic ${basic}`,
     Accept: "application/json",
     "User-Agent": "Synkrave",
@@ -135,42 +162,19 @@ async function verifyBitbucket(credential: GitCredential): Promise<VerifiedAccou
     throw invalidToken("bitbucket");
   }
   if (response.status === 429) {
-    throw new HttpError(429, "git_provider_rate_limited", "Bitbucket is limiting requests right now. Try again in a few minutes.");
+    throw new HttpError(429, "git_provider_rate_limited", "Bitbucket is limiting requests right now.");
   }
   if (!response.ok) {
     throw unreachable("bitbucket");
   }
 
   const body = await readObject("bitbucket", response);
-  return { login: cleanLogin("bitbucket", body["nickname"] ?? body["display_name"] ?? body["username"]) };
+  return { login: cleanLogin("bitbucket", body["username"] || body["display_name"]) };
 }
 
 export async function verifyGitCredential(provider: GitProvider, credential: GitCredential): Promise<VerifiedAccount> {
-  return provider === "github" ? verifyGitHub(credential) : verifyBitbucket(credential);
-}
-
-/* -------------------------------------------------------------------------- */
-/* What gets encrypted and stored                                             */
-/* -------------------------------------------------------------------------- */
-
-export function serializeCredential(credential: GitCredential): string {
-  return JSON.stringify(credential.email === undefined ? { token: credential.token } : { token: credential.token, email: credential.email });
-}
-
-/** Throws SecretBoxError when the decrypted text is not a credential this code wrote. */
-export function parseCredential(text: string): GitCredential {
-  let data: unknown;
-  try {
-    data = JSON.parse(text);
-  } catch {
-    throw new SecretBoxError();
+  if (provider === "github") {
+    return verifyGitHub(credential);
   }
-  if (typeof data !== "object" || data === null) {
-    throw new SecretBoxError();
-  }
-  const { token, email } = data as { token?: unknown; email?: unknown };
-  if (typeof token !== "string" || token === "") {
-    throw new SecretBoxError();
-  }
-  return typeof email === "string" && email !== "" ? { token, email } : { token };
+  return verifyBitbucket(credential);
 }
