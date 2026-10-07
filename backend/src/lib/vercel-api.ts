@@ -27,6 +27,8 @@ import { HttpError } from "./http";
  * has fixed text that is safe to show:
  *   409 vercel_token_rejected      Vercel no longer accepts the token (revoked or expired)
  *   422 vercel_permission_denied   the token can't deploy (wrong scope or team)
+ *   422 vercel_team_not_accessible the token can't see the team id it was saved with
+ *   422 invalid_vercel_token       Vercel refused the token when it was first connected
  *   422 vercel_plan_limit          the Vercel account hit a usage or billing limit
  *   422 vercel_deploy_rejected     Vercel refused the files or the project name
  *   422 vercel_deploy_failed       the deployment was created but failed or was canceled
@@ -220,12 +222,16 @@ function expectStatus(result: VercelResult, ok: number[], context: "verify" | "c
 /* Token check                                                                */
 /* -------------------------------------------------------------------------- */
 
-/** Confirms the token works and returns the account name to show in the app. */
+/**
+ * Confirms the token works and returns the account name to show in the app.
+ * When `auth.teamId` is set, also confirms the token can see that team, because /v2/user
+ * ignores the team and a wrong team id would otherwise only fail later, at deploy time.
+ */
 export async function verifyVercelToken(auth: VercelAuth): Promise<{ login: string }> {
   if (auth.token === undefined || auth.token.trim() === "") {
     throw new HttpError(400, "invalid_request", "A Vercel token is required.");
   }
-  const result = await vercelApi(auth, "GET", withTeam("/v2/user", auth), VERIFY_TIMEOUT_MS);
+  const result = await vercelApi(auth, "GET", "/v2/user", VERIFY_TIMEOUT_MS);
   if (result.status === 401 || result.status === 403) {
     throw new HttpError(422, "invalid_vercel_token", "Vercel didn't accept this token. Check it and try again.");
   }
@@ -233,6 +239,18 @@ export async function verifyVercelToken(auth: VercelAuth): Promise<{ login: stri
   const user = obj(data["user"]);
   const login = (str(user["username"]) || str(user["name"]) || str(user["email"]).split("@")[0]).trim().slice(0, MAX_LOGIN_CHARS);
   if (login === "") throw unreachable();
+
+  if (auth.teamId !== undefined && auth.teamId !== "") {
+    if (!/^team_[A-Za-z0-9]+$/.test(auth.teamId)) {
+      throw new HttpError(422, "vercel_team_not_accessible", "This token can't use that Vercel team. Check the team id and the token's scope.");
+    }
+    const team = await vercelApi(auth, "GET", `/v2/teams/${auth.teamId}`, VERIFY_TIMEOUT_MS);
+    if (team.status === 403 || team.status === 404) {
+      throw new HttpError(422, "vercel_team_not_accessible", "This token can't use that Vercel team. Check the team id and the token's scope.");
+    }
+    expectStatus(team, [200], "verify");
+  }
+
   return { login };
 }
 
