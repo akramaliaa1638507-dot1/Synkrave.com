@@ -3,14 +3,16 @@ import { authedJson } from "./authedFetch";
 import { slugify } from "./blueprintExport";
 
 /**
- * GitHub connection and export calls (backend routes/gitConnections.ts and
- * routes/projectExportGithub.ts).
+ * GitHub and Bitbucket connection and export calls (backend routes/gitConnections.ts,
+ * routes/projectExportGithub.ts and routes/projectExportBitbucket.ts).
  *
- *   listGitConnections()                 -> the person's saved connections
- *   connectGit("github", { token })      -> checks the token, saves it, returns the connection
- *   disconnectGit("github")              -> removes the saved token
- *   exportToGitHub(projectId, options)   -> pushes the project, returns where it went
+ *   listGitConnections()                         -> the person's saved connections
+ *   connectGit(provider, { token, email? })      -> checks the token, saves it, returns the connection
+ *   disconnectGit(provider)                      -> removes the saved token
+ *   exportToGit(provider, projectId, options)    -> pushes the project, returns where it went
  *
+ * GIT_PROVIDER_INFO holds everything that differs between the two services (labels, where to
+ * create a token, whether an email or workspace is needed), so the screens stay the same.
  * The token is only ever sent, never stored on the phone or returned by the server.
  */
 
@@ -24,32 +26,74 @@ export interface GitConnection {
   lastUsedAt: string | null;
 }
 
-export interface GitHubExportOptions {
+export interface GitExportOptions {
   /** Repository name. Left out, the server uses the project's name as a slug. */
   repo?: string;
   visibility?: "private" | "public";
+  /** Bitbucket only. Left out, the server uses the first workspace the account owns. */
+  workspace?: string;
 }
 
-export interface GitHubExportResult {
+export interface GitExportResult {
+  /** The GitHub account, or the Bitbucket workspace. */
   owner: string;
   repo: string;
   branch: string;
   repoUrl: string;
-  /** The new commit, or null when nothing had changed. */
+  /** The new commit, or null when nothing had changed (or the commit address was not given). */
   commitSha: string | null;
   created: boolean;
   unchanged: boolean;
 }
 
-const REPO_NAME_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
-
-/** Same rule as the server, so a bad name is caught before any request is made. */
-export function isValidRepoName(name: string): boolean {
-  const trimmed = name.trim();
-  return REPO_NAME_PATTERN.test(trimmed) && trimmed !== "." && trimmed !== ".." && !trimmed.toLowerCase().endsWith(".git");
+export interface GitProviderInfo {
+  label: string;
+  /** Where the person creates the access token. */
+  tokenUrl: string;
+  tokenLabel: string;
+  /** One or two sentences on what the token needs. */
+  tokenHelp: string;
+  needsEmail: boolean;
+  supportsWorkspace: boolean;
+  /** A repository link is only opened when it starts with this. */
+  repoUrlPrefix: string;
 }
 
-/** A starting suggestion for the repository name field. */
+export const GIT_PROVIDER_INFO: Record<GitProvider, GitProviderInfo> = {
+  github: {
+    label: "GitHub",
+    tokenUrl: "https://github.com/settings/tokens/new?scopes=repo&description=Synkrave",
+    tokenLabel: "Create a token on GitHub",
+    tokenHelp: "Create a classic token with the repo permission, then paste it here.",
+    needsEmail: false,
+    supportsWorkspace: false,
+    repoUrlPrefix: "https://github.com/",
+  },
+  bitbucket: {
+    label: "Bitbucket",
+    tokenUrl: "https://id.atlassian.com/manage-profile/security/api-tokens",
+    tokenLabel: "Create a token on Atlassian",
+    tokenHelp:
+      "Create an API token that can read your account and workspaces and read and write repositories. Enter it with the email address of your Atlassian account.",
+    needsEmail: true,
+    supportsWorkspace: true,
+    repoUrlPrefix: "https://bitbucket.org/",
+  },
+};
+
+const GITHUB_REPO_PATTERN = /^[A-Za-z0-9._-]{1,100}$/;
+const BITBUCKET_REPO_PATTERN = /^[a-z0-9][a-z0-9._-]{0,99}$/;
+
+/** Same rules as the server, so a bad name is caught before any request is made. */
+export function isValidRepoName(provider: GitProvider, name: string): boolean {
+  const trimmed = name.trim();
+  if (provider === "bitbucket") {
+    return BITBUCKET_REPO_PATTERN.test(trimmed);
+  }
+  return GITHUB_REPO_PATTERN.test(trimmed) && trimmed !== "." && trimmed !== ".." && !trimmed.toLowerCase().endsWith(".git");
+}
+
+/** A starting suggestion for the repository name field (lowercase, so valid on both services). */
 export function suggestedRepoName(projectName: string): string {
   return slugify(projectName);
 }
@@ -70,7 +114,7 @@ function parseConnection(value: unknown): GitConnection | null {
   return { id, provider, accountLogin, createdAt, lastUsedAt: typeof lastUsedAt === "string" ? lastUsedAt : null };
 }
 
-function parseExportResult(value: unknown): GitHubExportResult | null {
+function parseExportResult(value: unknown): GitExportResult | null {
   if (!isRecord(value)) return null;
   const { owner, repo, branch, repoUrl, commitSha, created, unchanged } = value;
   if (typeof owner !== "string" || typeof repo !== "string" || typeof branch !== "string") return null;
@@ -85,7 +129,8 @@ export async function listGitConnections(): Promise<GitConnection[]> {
 }
 
 export async function connectGit(provider: GitProvider, input: { token: string; email?: string }): Promise<GitConnection> {
-  const body = input.email === undefined ? { token: input.token } : { token: input.token, email: input.email };
+  const email = input.email?.trim() ?? "";
+  const body = provider === "bitbucket" && email !== "" ? { token: input.token, email } : { token: input.token };
   const data = await authedJson("PUT", `/api/git/connections/${provider}`, body);
   const connection = isRecord(data) ? parseConnection(data["connection"]) : null;
   if (connection === null) throw invalidResponse();
@@ -96,13 +141,16 @@ export async function disconnectGit(provider: GitProvider): Promise<void> {
   await authedJson("DELETE", `/api/git/connections/${provider}`);
 }
 
-export async function exportToGitHub(projectId: string, options: GitHubExportOptions): Promise<GitHubExportResult> {
-  const body: GitHubExportOptions = {};
+export async function exportToGit(provider: GitProvider, projectId: string, options: GitExportOptions): Promise<GitExportResult> {
+  const body: GitExportOptions = {};
   if (options.repo !== undefined && options.repo.trim() !== "") body.repo = options.repo.trim();
   if (options.visibility !== undefined) body.visibility = options.visibility;
+  if (provider === "bitbucket" && options.workspace !== undefined && options.workspace.trim() !== "") {
+    body.workspace = options.workspace.trim();
+  }
 
-  const data = await authedJson("POST", `/api/projects/${encodeURIComponent(projectId)}/export/github`, body);
+  const data = await authedJson("POST", `/api/projects/${encodeURIComponent(projectId)}/export/${provider}`, body);
   const result = isRecord(data) ? parseExportResult(data["result"]) : null;
   if (result === null) throw invalidResponse();
   return result;
-}
+      }
