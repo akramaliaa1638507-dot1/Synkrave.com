@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EditPanel } from "@/components/EditPanel";
-import { GitHubSheet } from "@/components/GitHubSheet";
+import { GitSheet } from "@/components/GitSheet";
 import { OutputWorkspace } from "@/components/outputWorkspace";
 import { useToast } from "@/components/ui/Toast";
 import { useColors } from "@/hooks/useColors";
@@ -31,7 +31,7 @@ export default function ProjectScreen() {
   const editing = useProjectEdit({ onUpgrade: openPlans });
   const zip = useProjectZipDownload();
   const [restoring, setRestoring] = useState(false);
-  const [githubOpen, setGithubOpen] = useState(false);
+  const [gitOpen, setGitOpen] = useState(false);
   const { state } = editing;
 
   useEffect(() => {
@@ -82,13 +82,13 @@ export default function ProjectScreen() {
           <>
             <Pressable
               accessibilityRole="button"
-              accessibilityLabel="Push project to GitHub"
-              onPress={() => setGithubOpen(true)}
+              accessibilityLabel="Push project to GitHub or Bitbucket"
+              onPress={() => setGitOpen(true)}
               hitSlop={8}
               style={[styles.zipButton, { borderColor: colors.border, borderRadius: colors.radius }]}
             >
-              <Feather name="github" size={16} color={colors.foreground} />
-              <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>GitHub</Text>
+              <Feather name="git-branch" size={16} color={colors.foreground} />
+              <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>Git</Text>
             </Pressable>
             <Pressable
               accessibilityRole="button"
@@ -158,9 +158,9 @@ export default function ProjectScreen() {
       ) : null}
 
       {result !== null && projectId ? (
-        <GitHubSheet
-          visible={githubOpen}
-          onClose={() => setGithubOpen(false)}
+        <GitSheet
+          visible={gitOpen}
+          onClose={() => setGitOpen(false)}
           projectId={projectId}
           projectName={state.projectName ?? "project"}
         />
