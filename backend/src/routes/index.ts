@@ -16,7 +16,7 @@ import health from "./health";
 import models from "./model";
 import passwordReset from "./passwordReset";
 import templates from "./templates";
-import vercelConnections from "./vercelConnections";
+import vercelConnections from "./vercel-connections";
 import webhooks from "./webhooks";
 
 /**
