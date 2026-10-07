@@ -288,6 +288,8 @@ export const generationHistory = pgTable(
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
     costMicroUsd: bigint("cost_micro_usd", { mode: "number" }),
+        /** One-line AI summary of a chat edit. Null for normal generations. */
+    editSummary: text("edit_summary"),
     /** How many plan runs this generation consumes. 1 for the default model, more for expensive models. */
     runCost: integer("run_cost").notNull().default(1),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
