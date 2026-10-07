@@ -39,11 +39,16 @@ import { getAuth, requireAuth } from "../middleware/auth";
  * Billing detail: the wallet is charged the precise credits, but generation_history.run_cost
  * is clamped to 1..20 because of the generation_history_run_cost_range CHECK constraint.
  * generation_token_draws is the real ledger of what was taken from the wallet.
+ *
+ * Chat history: the model's one-line summary of each finished edit is stored in
+ * generation_history.edit_summary (null when the model gave none, and for failed edits),
+ * so a project's chat can be shown again after the app is reopened.
  */
 
 const MAX_RUN_COST_ROW = 20;
 const MIN_RUN_COST_ROW = 1;
 const MICRO = 1_000_000;
+const MAX_EDIT_SUMMARY_CHARS = 1000;
 
 const projectIdSchema = z.uuid();
 
@@ -57,6 +62,12 @@ const router = Router();
 
 function clampRunCost(credits: number): number {
   return Math.min(MAX_RUN_COST_ROW, Math.max(MIN_RUN_COST_ROW, credits));
+}
+
+/** The summary as stored: trimmed, capped to the column's CHECK limit, null when empty. */
+function summaryOrNull(summary: string): string | null {
+  const trimmed = summary.trim();
+  return trimmed.length === 0 ? null : trimmed.slice(0, MAX_EDIT_SUMMARY_CHARS);
 }
 
 /** 409 body keeps the usual error shape and adds currentRevision so the app can reload. */
@@ -228,6 +239,7 @@ router.post(
     try {
       const charge = computeEditCharge(apiModelId, outcome.usage);
       const costMicroUsd = Math.round(charge.providerCostUsd * MICRO);
+      const editSummary = summaryOrNull(outcome.summary);
 
       // No-op: the provider cost us money, the customer pays nothing and nothing is saved.
       if (!outcome.changed) {
@@ -236,6 +248,7 @@ router.post(
           .set({
             status: "completed",
             blueprint: outcome.blueprint,
+            editSummary,
             inputTokens: outcome.usage.inputTokens,
             outputTokens: outcome.usage.outputTokens,
             costMicroUsd,
@@ -287,6 +300,7 @@ router.post(
           .set({
             status: "completed",
             blueprint: outcome.blueprint,
+            editSummary,
             inputTokens: outcome.usage.inputTokens,
             outputTokens: outcome.usage.outputTokens,
             costMicroUsd,
