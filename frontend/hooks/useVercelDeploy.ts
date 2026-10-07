@@ -179,7 +179,9 @@ export function useVercelDeploy(): UseVercelDeploy {
     [run, depsFor, deployment],
   );
 
+  /** Also stops any polling in progress, so a preview never reports into a screen that moved on. */
   const clearMessages = useCallback(() => {
+    runRef.current += 1;
     setError(null);
     setDeployment(null);
     setStillBuilding(false);
