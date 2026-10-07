@@ -15,6 +15,13 @@ export interface AppEnv {
   EMAIL_FROM: string | undefined;
   /** Secret used to HMAC one-time codes before they are stored. At least 32 characters. */
   OTP_SECRET: string | undefined;
+  /**
+   * Secret that protects saved GitHub / Bitbucket access tokens (src/lib/secret-box.ts).
+   * At least 32 random characters, different from every other secret. Without it, connecting
+   * a Git account is refused in production. Changing it later makes saved tokens unreadable,
+   * so people would have to reconnect.
+   */
+  GIT_TOKEN_SECRET: string | undefined;
   /** Anthropic API key. Required for any Claude API calls (src/lib/anthropic.ts). */
   ANTHROPIC_API_KEY: string | undefined;
   /**
@@ -39,6 +46,7 @@ export interface AppEnv {
 }
 
 const MIN_OTP_SECRET_LENGTH = 32;
+const MIN_GIT_TOKEN_SECRET_LENGTH = 32;
 
 let cached: AppEnv | undefined;
 
@@ -56,6 +64,13 @@ export function getEnv(): AppEnv {
     otpSecret = undefined;
   }
 
+  const gitSecretRaw = process.env.GIT_TOKEN_SECRET?.trim() || undefined;
+  let gitTokenSecret = gitSecretRaw;
+  if (gitSecretRaw !== undefined && gitSecretRaw.length < MIN_GIT_TOKEN_SECRET_LENGTH) {
+    console.warn(`GIT_TOKEN_SECRET is shorter than ${MIN_GIT_TOKEN_SECRET_LENGTH} characters and was ignored.`);
+    gitTokenSecret = undefined;
+  }
+
   cached = {
     SESSION_TTL_DAYS: sessionTtlDays,
     GOOGLE_CLIENT_ID: process.env.GOOGLE_CLIENT_ID?.trim() || undefined,
@@ -64,6 +79,7 @@ export function getEnv(): AppEnv {
     RESEND_API_KEY: process.env.RESEND_API_KEY?.trim() || undefined,
     EMAIL_FROM: process.env.EMAIL_FROM?.trim() || undefined,
     OTP_SECRET: otpSecret,
+    GIT_TOKEN_SECRET: gitTokenSecret,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
     LEMONSQUEEZY_STORE_SUBDOMAIN: process.env.LEMONSQUEEZY_STORE_SUBDOMAIN?.trim() || undefined,
     LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID:
