@@ -137,7 +137,7 @@ export async function pushToGitHub(options: PushOptions): Promise<PushResult> {
       base_tree: baseTreeSha,
       tree: treeItems,
     }),
-,
+    [201],
   );
   const newTreeSha = str(treeResult["sha"]);
 
@@ -159,7 +159,7 @@ export async function pushToGitHub(options: PushOptions): Promise<PushResult> {
       tree: newTreeSha,
       parents: [headSha],
     }),
-,
+    [201],
   );
   const newCommitSha = str(commitResult["sha"]);
 
@@ -182,4 +182,4 @@ export async function pushToGitHub(options: PushOptions): Promise<PushResult> {
     created: info.created,
     unchanged: false,
   };
-}
+      }
