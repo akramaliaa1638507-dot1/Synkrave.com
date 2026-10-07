@@ -7,6 +7,7 @@ import database from "./database";
 import generate from "./generate";
 import gitConnections from "./gitConnections";
 import projectEdit from "./projectEdit";
+import projectEditHistory from "./projectEditHistory";
 import projectExport from "./projectExport";
 import projectExportBitbucket from "./projectExportBitbucket";
 import projectDeployVercel from "./projectDeployVercel";
@@ -30,6 +31,7 @@ import webhooks from "./webhooks";
  *                 see routes/webhooks.ts and the raw-body exception in app.ts)
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
+ *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
  *              POST /api/projects/:id/export/github, POST /api/projects/:id/export/bitbucket,
  *              POST /api/projects/:id/deploy/vercel, GET /api/projects/:id/deploy/vercel/:deploymentId,
  *              GET/PUT/DELETE /api/git/connections,
@@ -73,6 +75,7 @@ router.use("/generate", requireAuth);
 router.use(generate);
 router.use(projects);
 router.use(projectEdit);
+router.use(projectEditHistory);
 router.use(projectExport);
 router.use(projectExportBitbucket);
 router.use(projectExportGithub);
