@@ -8,6 +8,7 @@ import { OutputWorkspace } from "@/components/outputWorkspace";
 import { useToast } from "@/components/ui/Toast";
 import { useColors } from "@/hooks/useColors";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
+import { useProjectZipDownload } from "@/hooks/useProjectZipDownload";
 import { api, isUnauthenticated, userFacingMessage, type GenerateResult } from "@/lib/api";
 import { useSignedInUser } from "@/lib/session";
 
@@ -27,6 +28,7 @@ export default function ProjectScreen() {
   const projectId = Array.isArray(id) ? id[0] : id;
 
   const editing = useProjectEdit({ onUpgrade: openPlans });
+  const zip = useProjectZipDownload();
   const [restoring, setRestoring] = useState(false);
   const { state } = editing;
 
@@ -74,6 +76,23 @@ export default function ProjectScreen() {
         <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>
           {state.projectName ?? "Project"}
         </Text>
+        {result !== null ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel="Download project as ZIP"
+            disabled={zip.busy}
+            onPress={() => projectId && void zip.download(projectId, state.projectName ?? "project")}
+            hitSlop={8}
+            style={[styles.zipButton, { borderColor: colors.border, borderRadius: colors.radius, opacity: zip.busy ? 0.5 : 1 }]}
+          >
+            {zip.busy ? (
+              <ActivityIndicator size="small" color={colors.primary} />
+            ) : (
+              <Feather name="download" size={16} color={colors.foreground} />
+            )}
+            <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>ZIP</Text>
+          </Pressable>
+        ) : null}
       </View>
 
       {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
@@ -131,5 +150,6 @@ const styles = StyleSheet.create({
   topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { fontSize: 22, fontWeight: "700", flex: 1 },
   card: { borderWidth: 1, padding: 16, gap: 12, flexDirection: "row", alignItems: "center" },
+  zipButton: { flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, paddingHorizontal: 12, minHeight: 36 },
   button: { alignItems: "center", justifyContent: "center", paddingVertical: 10, paddingHorizontal: 16, minHeight: 44 },
 });
