@@ -217,6 +217,27 @@ export interface EditProjectResult {
   blueprint: KindBlueprintView;
 }
 
+/** One finished chat edit in a project's history (GET /api/projects/:id/edits). */
+export interface EditHistoryItem {
+  id: string;
+  /** What the person asked for. */
+  instruction: string;
+  /** The AI's one-line summary. Null for older edits and when the AI gave none. */
+  summary: string | null;
+  model: string | null;
+  /** The revision the project reached with this edit. Null for a no-op edit. */
+  revision: number | null;
+  /** ISO time. Pass the oldest one you have as `before` to load older edits. */
+  createdAt: string;
+}
+
+export interface EditHistoryResult {
+  /** Oldest first within the page. */
+  edits: EditHistoryItem[];
+  /** True when older edits exist beyond this page. */
+  hasMore: boolean;
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -633,6 +654,32 @@ export const api = {
           baseRevision: input.baseRevision,
           ...(input.model ? { model: input.model } : {}),
         },
+      });
+    },
+
+    /**
+     * Chat history of one project: its finished chat edits, oldest first. Pass `before`
+     * (the oldest createdAt already loaded) to get the page of older edits.
+     */
+    async edits(
+      projectId: string,
+      params: { limit?: number; before?: string } = {},
+      options: CallOptions = {},
+    ): Promise<EditHistoryResult> {
+      const search = new URLSearchParams();
+      if (params.limit) search.set("limit", String(params.limit));
+      if (params.before) search.set("before", params.before);
+      const qs = search.toString();
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/projects/${encodeURIComponent(projectId)}/edits${qs ? `?${qs}` : ""}`,
+        auth: true,
+        parse: (data: any) =>
+          ({
+            edits: Array.isArray(data?.edits) ? data.edits : [],
+            hasMore: data?.hasMore === true,
+          }) as EditHistoryResult,
       });
     },
   },
