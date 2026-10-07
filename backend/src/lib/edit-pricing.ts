@@ -42,21 +42,31 @@ interface ModelRate {
  * Official API rates in USD per 1,000,000 tokens, keyed by the exact apiModelId from
  * config/models.ts.
  *
- * `null` means "rates not entered yet". Pricing fails closed in that case: the edit route
- * gets a 500 instead of silently charging the wrong amount. To switch a model on, replace
- * `null` with { inputUsdPerMTok: <number>, outputUsdPerMTok: <number> } copied from
- * Anthropic's official pricing page.
+ * `null` means "rates not entered yet". In that case FALLBACK_RATE (below) is used, so an edit
+ * never fails with a config error. To price a model exactly, replace `null` with
+ * { inputUsdPerMTok: <number>, outputUsdPerMTok: <number> } copied from Anthropic's official
+ * pricing page.
  */
 const MODEL_RATES: Readonly<Record<string, ModelRate | null>> = Object.freeze({
   "claude-fable-5-1": null,
 });
 
 /**
- * Profit layer on top of the provider cost. 1.5 means we charge 1.5x what the provider
- * bills us (a 50% markup, i.e. one third of the charge is margin). Change this one number
- * to change the margin for every edit.
+ * Used ONLY when a model has no entry (or a null entry) in MODEL_RATES. These numbers are a
+ * deliberately high PLACEHOLDER, not Anthropic's official prices. Replace them with the
+ * official rates of your main model, or fill in MODEL_RATES, as soon as you can. A warning is
+ * logged once per model while this is in use.
  */
-export const PROFIT_MARGIN_MULTIPLIER = 1.5;
+const FALLBACK_RATE: ModelRate = Object.freeze({ inputUsdPerMTok: 15, outputUsdPerMTok: 75 });
+
+const warnedFallbackModels = new Set<string>();
+
+/**
+ * Profit layer on top of the provider cost. 2 means we charge exactly 2x what the provider
+ * bills us. Change this one number to change the margin for every edit.
+ * Wallet credits are whole numbers, so the credits are rounded up after this multiplication.
+ */
+export const PROFIT_MARGIN_MULTIPLIER = 2;
 
 const TOKENS_PER_MTOK = 1_000_000;
 /** Absorbs floating-point noise so an exact whole number of credits is not rounded up by one. */
@@ -97,12 +107,11 @@ export function getUsdPerCredit(): number {
 function getModelRate(apiModelId: string): ModelRate {
   const rate = MODEL_RATES[apiModelId];
   if (rate === undefined || rate === null) {
-    console.error(`[edit-pricing] no API rates configured for model "${apiModelId}"`);
-    throw new HttpError(
-      500,
-      "edit_pricing_not_configured",
-      "Edit pricing is unavailable right now. Try again later.",
-    );
+    if (!warnedFallbackModels.has(apiModelId)) {
+      warnedFallbackModels.add(apiModelId);
+      console.warn(`[edit-pricing] no API rates configured for model "${apiModelId}", using the fallback rate`);
+    }
+    return FALLBACK_RATE;
   }
   if (
     !Number.isFinite(rate.inputUsdPerMTok) ||
@@ -187,4 +196,4 @@ export function estimateMaxEditCredits(
     inputTokens: Math.max(0, Math.ceil(estimatedInputTokens)),
     outputTokens: Math.max(0, Math.ceil(maxOutputTokens)),
   }).credits;
-}
+    }
