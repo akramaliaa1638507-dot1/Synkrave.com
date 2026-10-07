@@ -2,7 +2,8 @@ import { and, eq } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { db, projects } from "../db";
-import { ExportBundleError, buildExportBundle } from "../lib/export-bundle";
+import { ExportBundleError } from "../lib/export-bundle";
+import { buildProjectExport } from "../lib/export-project";
 import { HttpError, asyncHandler } from "../lib/http";
 import { bundleToZip } from "../lib/zip-writer";
 import { getAuth, requireAuth } from "../middleware/auth";
@@ -11,8 +12,9 @@ import { getAuth, requireAuth } from "../middleware/auth";
  * GET /api/projects/:projectId/export.zip  (Phase 3 Task 1: ZIP download)
  *
  * Streams the project's latest blueprint as a .zip (README, blueprint.json, synkrave.json,
- * .gitignore, all inside one "<slug>/" folder). The same bundle (lib/export-bundle.ts) is what
- * the GitHub, Bitbucket and Deploy steps will use later.
+ * .gitignore, plus the documentation files for its category, all inside one "<slug>/" folder).
+ * The bundle comes from lib/export-project.ts, the same one the GitHub, Bitbucket and Deploy
+ * steps will use later.
  *
  * Rules:
  *   - Signed in, and the project must belong to the caller (404 otherwise, never 403, so
@@ -65,7 +67,7 @@ router.get(
     let slug: string;
     let zip: Buffer;
     try {
-      const bundle = buildExportBundle({ projectName: project.name, blueprint: project.latestBlueprint });
+      const bundle = buildProjectExport({ projectName: project.name, blueprint: project.latestBlueprint });
       slug = bundle.slug;
       zip = bundleToZip(bundle);
     } catch (error) {
