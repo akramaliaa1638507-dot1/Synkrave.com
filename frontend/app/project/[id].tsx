@@ -7,11 +7,14 @@ import { EditPanel } from "@/components/EditPanel";
 import { GitSheet } from "@/components/GitSheet";
 import { OutputWorkspace } from "@/components/outputWorkspace";
 import { useToast } from "@/components/ui/Toast";
+import { VercelSheet } from "@/components/VercelSheet";
 import { useColors } from "@/hooks/useColors";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
 import { useProjectZipDownload } from "@/hooks/useProjectZipDownload";
+import { useVercelDeploy } from "@/hooks/useVercelDeploy";
 import { api, isUnauthenticated, userFacingMessage, type GenerateResult } from "@/lib/api";
 import { useSignedInUser } from "@/lib/session";
+import { canDeployToVercel } from "@/lib/vercelApi";
 
 /**
  * One saved project: the latest blueprint plus the chat-edit box. Reached from app/projects.tsx.
@@ -32,6 +35,8 @@ export default function ProjectScreen() {
   const zip = useProjectZipDownload();
   const [restoring, setRestoring] = useState(false);
   const [gitOpen, setGitOpen] = useState(false);
+  const [vercelOpen, setVercelOpen] = useState(false);
+  const vercel = useVercelDeploy();
   const { state } = editing;
 
   useEffect(() => {
@@ -41,6 +46,12 @@ export default function ProjectScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [projectId]);
 
+  // A preview belongs to one project. Opening another project must not show the last one's link.
+  const clearVercel = vercel.clearMessages;
+  useEffect(() => {
+    clearVercel();
+  }, [projectId, clearVercel]);
+
   const result = useMemo<GenerateResult | null>(
     () => (state.blueprint === null ? null : { usable: true, blueprint: state.blueprint }),
     [state.blueprint],
@@ -48,6 +59,9 @@ export default function ProjectScreen() {
 
   const canEditByChat = user.plan.limit.kind === "monthly";
   const archived = state.projectStatus === "archived";
+  // Only website projects can be previewed. The server enforces the same rule.
+  const canPreview = canDeployToVercel(state.blueprint);
+  const previewBusy = vercel.busy === "deploying" || vercel.busy === "checking";
 
   const restore = async () => {
     if (!projectId || restoring) return;
@@ -80,6 +94,22 @@ export default function ProjectScreen() {
         </Text>
         {result !== null ? (
           <>
+            {canPreview ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Deploy a preview of this website to Vercel"
+                onPress={() => setVercelOpen(true)}
+                hitSlop={8}
+                style={[styles.zipButton, { borderColor: colors.border, borderRadius: colors.radius }]}
+              >
+                {previewBusy ? (
+                  <ActivityIndicator size="small" color={colors.primary} />
+                ) : (
+                  <Feather name={vercel.deployment?.ready ? "check-circle" : "globe"} size={16} color={colors.foreground} />
+                )}
+                <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>Preview</Text>
+              </Pressable>
+            ) : null}
             <Pressable
               accessibilityRole="button"
               accessibilityLabel="Push project to GitHub or Bitbucket"
@@ -164,6 +194,10 @@ export default function ProjectScreen() {
           projectId={projectId}
           projectName={state.projectName ?? "project"}
         />
+      ) : null}
+
+      {result !== null && projectId && canPreview ? (
+        <VercelSheet visible={vercelOpen} onClose={() => setVercelOpen(false)} projectId={projectId} vercel={vercel} />
       ) : null}
     </ScrollView>
   );
