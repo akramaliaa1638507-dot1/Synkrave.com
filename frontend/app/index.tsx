@@ -164,10 +164,11 @@ export default function HomeScreen() {
           canEdit={canEditByChat}
           onSubmit={(instruction) => void editing.edit(instruction)}
           onUpgradePress={openPlans}
+          onFix={editing.fix}
         />
       ) : null}
       {/* Every tier sees this — previously only visible on /plans, so most users never saw it. */}
       <ComingSoonBanner />
     </ScrollView>
   );
-}
+      }
