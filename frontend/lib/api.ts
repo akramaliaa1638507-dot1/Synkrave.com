@@ -238,6 +238,46 @@ export interface EditHistoryResult {
   hasMore: boolean;
 }
 
+/** One problem found by the free blueprint check (GET /api/projects/:id/check). */
+export interface BlueprintHealthIssue {
+  /** Stable between runs, for example "page_no_sections:page_about". Send it back to fix just this one. */
+  id: string;
+  code: string;
+  severity: "error" | "warning";
+  /** The collection the item lives in ("pages", "steps", ...). Null for whole-blueprint problems. */
+  collection: string | null;
+  itemId: string | null;
+  /** Plain-language description to show the person. */
+  message: string;
+}
+
+export interface BlueprintCheckResult {
+  projectId: string;
+  kind: BlueprintKind;
+  /** The revision that was checked. Fixing is only allowed against this same revision. */
+  revision: number;
+  errors: number;
+  warnings: number;
+  /** Problems found before the list was capped. */
+  total: number;
+  truncated: boolean;
+  /** Errors first, then warnings. */
+  issues: BlueprintHealthIssue[];
+}
+
+export interface FixProjectInput {
+  /** The revision that was checked. A stale one gets a 409 revision_conflict. */
+  baseRevision: number;
+  /** Optional: fix only these problems (ids from the check). Omit to fix the most serious ones first. */
+  issueIds?: string[];
+  model?: string;
+}
+
+/** The same shape as an edit result, plus the problems this run worked on. */
+export interface FixProjectResult extends EditProjectResult {
+  issueIds: string[];
+}
+
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string;
@@ -267,6 +307,11 @@ export function isUpgradeRequired(error: unknown): boolean {
 /** Another tab or device saved a newer revision. Reload the project before editing again. */
 export function isRevisionConflict(error: unknown): boolean {
   return isApiError(error) && error.status === 409 && error.code === "revision_conflict";
+}
+
+/** The fix had nothing to do: no problems, or the chosen ones are gone. No credits were used. */
+export function isNothingToFix(error: unknown): boolean {
+  return isApiError(error) && error.status === 409 && (error.code === "nothing_to_fix" || error.code === "issues_not_found");
 }
 
 export function userFacingMessage(error: unknown, fallback = "Something went wrong. Please try again."): string {
@@ -652,6 +697,50 @@ export const api = {
         body: {
           instruction: input.instruction,
           baseRevision: input.baseRevision,
+          ...(input.model ? { model: input.model } : {}),
+        },
+      });
+    },
+
+    /**
+     * Free health check of a project's blueprint. No AI, no credits, every plan. Throws ApiError
+     * with code legacy_blueprint_not_editable / blueprint_invalid (422) for blueprints that can't
+     * be checked.
+     */
+    async check(projectId: string, options: CallOptions = {}): Promise<BlueprintCheckResult> {
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/projects/${encodeURIComponent(projectId)}/check`,
+        auth: true,
+        parse: (data: any) =>
+          ({
+            projectId: data.projectId,
+            kind: data.kind,
+            revision: data.revision,
+            errors: Number(data.errors ?? 0),
+            warnings: Number(data.warnings ?? 0),
+            total: Number(data.total ?? 0),
+            truncated: data.truncated === true,
+            issues: Array.isArray(data?.issues) ? data.issues : [],
+          }) as BlueprintCheckResult,
+      });
+    },
+
+    /**
+     * Fixes problems found by check() with the AI. Paid plans only (403 upgrade_required). Costs
+     * credits like a chat edit. Throws ApiError with revision_conflict (409) when baseRevision is
+     * stale, nothing_to_fix / issues_not_found (409, nothing charged), plan_limit_reached (403).
+     */
+    async fix(projectId: string, input: FixProjectInput, options: CallOptions = {}): Promise<FixProjectResult> {
+      return request({
+        ...options,
+        method: "POST",
+        path: `/api/projects/${encodeURIComponent(projectId)}/fix`,
+        auth: true,
+        body: {
+          baseRevision: input.baseRevision,
+          ...(input.issueIds && input.issueIds.length > 0 ? { issueIds: input.issueIds } : {}),
           ...(input.model ? { model: input.model } : {}),
         },
       });
