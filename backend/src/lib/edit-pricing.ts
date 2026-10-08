@@ -1,15 +1,25 @@
 import { PLANS } from "../config/plans";
+import type { MembershipTier } from "../db/schema";
 import { HttpError } from "./http";
 
 /**
- * Dynamic, token-based pricing for chat blueprint edits (Phase 3 Step 1).
+ * Dynamic, token-based pricing for chat blueprint edits and Bug Fixer runs.
  *
  * Replaces the flat RUN_COST = 1 used by /api/generate. For an edit we:
  *   1. take the summed input + output tokens the model actually used,
  *   2. price them at the model's official API rates (USD per million tokens),
- *   3. multiply by our profit margin,
+ *   3. multiply by our profit margin (PROFIT_MARGIN_MULTIPLIER, currently 2),
  *   4. convert the resulting dollars into customer credits (the same unit the token wallet
  *      in lib/tokenWallet.ts stores and deducts).
+ *
+ * Step 4 can use the credit price of the user's own tier (pass `tier`), which gives a strict
+ * 2x of the provider cost in the dollars that user actually paid per credit. Without `tier`
+ * it uses the LOWEST credit price among paid tiers (the older, safer-for-us behaviour), which
+ * charges every other tier more than 2x.
+ *
+ * Credits in the wallet are whole numbers, so the credits are rounded UP, with a floor of one
+ * credit for any run that used tokens. That rounding means the real ratio is "2x or slightly
+ * more", never less.
  *
  * This module is pure: no database, no network. It only computes numbers, so the route
  * decides when to charge (never for a no-op patch) and when to refund (failed validation).
@@ -45,7 +55,8 @@ interface ModelRate {
  * `null` means "rates not entered yet". In that case FALLBACK_RATE (below) is used, so an edit
  * never fails with a config error. To price a model exactly, replace `null` with
  * { inputUsdPerMTok: <number>, outputUsdPerMTok: <number> } copied from Anthropic's official
- * pricing page.
+ * pricing page. Every model added to config/models.ts needs an entry here, or the 2x is
+ * applied to the placeholder guess instead of the real cost.
  */
 const MODEL_RATES: Readonly<Record<string, ModelRate | null>> = Object.freeze({
   "claude-fable-5-1": null,
@@ -72,19 +83,28 @@ const TOKENS_PER_MTOK = 1_000_000;
 /** Absorbs floating-point noise so an exact whole number of credits is not rounded up by one. */
 const CEIL_EPSILON = 1e-9;
 
-let cachedUsdPerCredit: number | undefined;
+let cachedLowestUsdPerCredit: number | undefined;
+const cachedUsdPerCreditByTier = new Map<MembershipTier, number>();
+
+function pricingNotConfigured(): HttpError {
+  return new HttpError(
+    500,
+    "edit_pricing_not_configured",
+    "Edit pricing is unavailable right now. Try again later.",
+  );
+}
 
 /**
- * USD value of one credit, derived from PLANS so it can never drift from real prices.
+ * USD value of one credit at the LOWEST price per credit among paid tiers, derived from PLANS
+ * so it can never drift from real prices.
  *
  * Credits are sold at different effective prices per tier (e.g. Starter ~$0.030, Enterprise
- * ~$0.012). We convert dollars to credits at the LOWEST price per credit among paid tiers,
- * so even the cheapest-credit customers cover cost + margin. Customers on pricier tiers
- * simply get a little more margin for us, never a loss.
+ * ~$0.012). Converting at the lowest price means even the cheapest-credit customers cover cost
+ * plus margin. Customers on pricier tiers pay more than 2x. Used when no tier is given.
  */
 export function getUsdPerCredit(): number {
-  if (cachedUsdPerCredit !== undefined) {
-    return cachedUsdPerCredit;
+  if (cachedLowestUsdPerCredit !== undefined) {
+    return cachedLowestUsdPerCredit;
   }
   let lowest = Number.POSITIVE_INFINITY;
   for (const plan of Object.values(PLANS)) {
@@ -94,14 +114,31 @@ export function getUsdPerCredit(): number {
     lowest = Math.min(lowest, plan.priceUsdMonthly / plan.limit.runs);
   }
   if (!Number.isFinite(lowest) || lowest <= 0) {
-    throw new HttpError(
-      500,
-      "edit_pricing_not_configured",
-      "Edit pricing is unavailable right now. Try again later.",
-    );
+    throw pricingNotConfigured();
   }
-  cachedUsdPerCredit = lowest;
+  cachedLowestUsdPerCredit = lowest;
   return lowest;
+}
+
+/**
+ * USD value of one credit on the given tier (monthly price divided by monthly credits).
+ * A tier with no price per credit (free) falls back to getUsdPerCredit(), so this never
+ * returns a number that could undercharge.
+ */
+export function getUsdPerCreditForTier(tier: MembershipTier): number {
+  const cached = cachedUsdPerCreditByTier.get(tier);
+  if (cached !== undefined) {
+    return cached;
+  }
+  const plan = PLANS[tier];
+  const usable =
+    plan !== undefined && plan.limit.kind === "monthly" && plan.limit.runs > 0 && plan.priceUsdMonthly > 0;
+  const value = usable ? plan.priceUsdMonthly / plan.limit.runs : getUsdPerCredit();
+  if (!Number.isFinite(value) || value <= 0) {
+    throw pricingNotConfigured();
+  }
+  cachedUsdPerCreditByTier.set(tier, value);
+  return value;
 }
 
 function getModelRate(apiModelId: string): ModelRate {
@@ -120,11 +157,7 @@ function getModelRate(apiModelId: string): ModelRate {
     rate.outputUsdPerMTok < 0
   ) {
     console.error(`[edit-pricing] invalid API rates for model "${apiModelId}"`);
-    throw new HttpError(
-      500,
-      "edit_pricing_not_configured",
-      "Edit pricing is unavailable right now. Try again later.",
-    );
+    throw pricingNotConfigured();
   }
   return rate;
 }
@@ -156,13 +189,20 @@ export function sumUsage(usages: readonly EditTokenUsage[]): EditTokenUsage {
 /**
  * The full price breakdown for one edit. `credits` is the integer to pass to
  * consumeTokens(); the dollar fields are for logging and for storing next to the run.
+ *
+ * Pass `tier` (the paying user's current tier) for a strict 2x in that user's own credit
+ * price. Omit it to keep the older behaviour (lowest paid credit price).
  */
-export function computeEditCharge(apiModelId: string, usage: EditTokenUsage): EditCharge {
+export function computeEditCharge(
+  apiModelId: string,
+  usage: EditTokenUsage,
+  tier?: MembershipTier,
+): EditCharge {
   assertTokenCount(usage.inputTokens, "inputTokens");
   assertTokenCount(usage.outputTokens, "outputTokens");
 
   const rate = getModelRate(apiModelId);
-  const usdPerCredit = getUsdPerCredit();
+  const usdPerCredit = tier === undefined ? getUsdPerCredit() : getUsdPerCreditForTier(tier);
 
   const providerCost =
     (usage.inputTokens * rate.inputUsdPerMTok + usage.outputTokens * rate.outputUsdPerMTok) / TOKENS_PER_MTOK;
@@ -186,14 +226,20 @@ export function computeEditCharge(apiModelId: string, usage: EditTokenUsage): Ed
  * Worst-case credits for an edit, for a balance check BEFORE calling the model (the real
  * usage isn't known until the model has answered). Pass the estimated input size of the
  * request and the max_tokens cap the request will use; the real charge can never exceed it.
+ * Pass the same `tier` that the final computeEditCharge() call will use.
  */
 export function estimateMaxEditCredits(
   apiModelId: string,
   estimatedInputTokens: number,
   maxOutputTokens: number,
+  tier?: MembershipTier,
 ): number {
-  return computeEditCharge(apiModelId, {
-    inputTokens: Math.max(0, Math.ceil(estimatedInputTokens)),
-    outputTokens: Math.max(0, Math.ceil(maxOutputTokens)),
-  }).credits;
-    }
+  return computeEditCharge(
+    apiModelId,
+    {
+      inputTokens: Math.max(0, Math.ceil(estimatedInputTokens)),
+      outputTokens: Math.max(0, Math.ceil(maxOutputTokens)),
+    },
+    tier,
+  ).credits;
+}
