@@ -182,6 +182,7 @@ export default function ProjectScreen() {
               canEdit={canEditByChat}
               onSubmit={(instruction) => void editing.edit(instruction)}
               onUpgradePress={openPlans}
+              onFix={editing.fix}
             />
           ) : null}
         </>
