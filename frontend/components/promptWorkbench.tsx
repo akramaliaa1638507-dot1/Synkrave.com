@@ -366,7 +366,7 @@ export function PromptWorkbench({
 
           <View style={styles.examplesRow}>
             <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>TRY</Text>
-            <FadeScroll style={styles.examplesScroll} contentContainerStyle={styles.examples}>
+            <FadeScroll fadeColor={colors.card} style={styles.examplesScroll} contentContainerStyle={styles.examples}>
               {copy.examples.map((example) => (
                 <Pressable
                   key={example}
