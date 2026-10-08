@@ -5,10 +5,23 @@
  *
  * `id` values are also used as-is by /api/generate to decide which engine actually runs a
  * request (see src/routes/generate.ts) — keep the two in sync.
+ *
+ * Pricing: every model that can run carries its own API `rates` here (USD per million tokens).
+ * The credit charge for any run is computed from the tokens it used and these rates (see
+ * src/lib/edit-pricing.ts), so the same markup applies to every model automatically. A model
+ * with no `rates`, or whose provider has no engine in this backend yet, is NOT runnable
+ * (getRunnableModel returns undefined), so a config mistake fails closed instead of running
+ * at a guessed price or on the wrong engine.
  */
 
 export type ModelProvider = "fable" | "anthropic" | "google" | "openai";
 export type ModelStatus = "active" | "coming_soon";
+
+/** Official API prices in USD per 1,000,000 tokens. */
+export interface ModelRates {
+  readonly inputUsdPerMTok: number;
+  readonly outputUsdPerMTok: number;
+}
 
 export interface ModelDefinition {
   readonly id: string;
@@ -17,12 +30,24 @@ export interface ModelDefinition {
   readonly status: ModelStatus;
   readonly recommended: boolean;
   /**
-   * The exact model string passed to the Anthropic API for this entry. Only present on models
+   * The exact model string passed to the provider's API for this entry. Only present on models
    * this backend can actually call today — never send this to the client (see
    * `listPublicModels`), it's an implementation detail, not something the picker needs.
    */
   readonly apiModelId?: string;
+  /**
+   * API prices for this model. Required for a model to be runnable. Never sent to the client.
+   * Copy the numbers from the provider's official pricing page.
+   */
+  readonly rates?: ModelRates;
 }
+
+/**
+ * Providers this backend has an engine for today. lib/anthropic.ts and lib/blueprint-edit.ts
+ * call the Anthropic SDK only, so a model of any other provider must not run, even if it is
+ * marked active and has an apiModelId. Add a provider here only together with its engine.
+ */
+export const IMPLEMENTED_PROVIDERS: readonly ModelProvider[] = ["fable", "anthropic"];
 
 export const MODELS: readonly ModelDefinition[] = [
   {
@@ -32,6 +57,8 @@ export const MODELS: readonly ModelDefinition[] = [
     status: "active",
     recommended: true,
     apiModelId: "claude-fable-5-1",
+    // PLACEHOLDER, not Anthropic's official prices. Replace with the real input/output rates.
+    rates: { inputUsdPerMTok: 15, outputUsdPerMTok: 75 },
   },
   {
     id: "gemini-3-5-pro",
@@ -56,26 +83,34 @@ const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(
 /** The model /api/generate uses when the client doesn't specify one. */
 export const DEFAULT_MODEL_ID: string = MODELS.find((model) => model.recommended)?.id ?? MODELS[0].id;
 
-export type RunnableModel = ModelDefinition & { apiModelId: string };
+export type RunnableModel = ModelDefinition & { apiModelId: string; rates: ModelRates };
 
 /**
  * The only function that decides whether /api/generate may actually call a given model id.
- * Unknown ids, `coming_soon` entries, and any entry missing `apiModelId` are all rejected —
- * the last case matters even for an `active` model that hasn't been wired to a real API model
- * string yet, so a config mistake fails closed instead of quietly calling the wrong engine.
+ * Unknown ids, `coming_soon` entries, entries missing `apiModelId` or `rates`, and entries whose
+ * provider has no engine yet are all rejected, so a config mistake fails closed instead of
+ * quietly calling the wrong engine or charging at a guessed price.
  */
 export function getRunnableModel(id: unknown): RunnableModel | undefined {
   if (typeof id !== "string") {
     return undefined;
   }
   const model = MODEL_BY_ID.get(id);
-  if (model === undefined || model.status !== "active" || !model.apiModelId) {
+  if (model === undefined || model.status !== "active" || !model.apiModelId || !model.rates) {
+    return undefined;
+  }
+  if (!IMPLEMENTED_PROVIDERS.includes(model.provider)) {
     return undefined;
   }
   return model as RunnableModel;
 }
 
-/** Plain copy safe to send to a client. Strips apiModelId — the client never needs it. */
-export function listPublicModels(): Omit<ModelDefinition, "apiModelId">[] {
-  return MODELS.map(({ apiModelId: _apiModelId, ...rest }) => rest);
+/** The configured API rates for an exact provider model string, or undefined if there are none. */
+export function getRatesByApiModelId(apiModelId: string): ModelRates | undefined {
+  return MODELS.find((model) => model.apiModelId === apiModelId)?.rates;
+}
+
+/** Plain copy safe to send to a client. Strips apiModelId and rates — the client never needs them. */
+export function listPublicModels(): Omit<ModelDefinition, "apiModelId" | "rates">[] {
+  return MODELS.map(({ apiModelId: _apiModelId, rates: _rates, ...rest }) => rest);
 }
