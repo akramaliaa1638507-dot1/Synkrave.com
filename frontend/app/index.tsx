@@ -14,6 +14,7 @@ import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
+import { useColors } from "@/hooks/useColors";
 import { useSession } from "@/lib/session";
 import type { BlueprintKind, GenerateResult, Template } from "@/lib/api";
 
@@ -21,6 +22,7 @@ const openPlans = () => router.push("/plans");
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
+  const colors = useColors();
   const { status: templatesStatus, catalog, error: templatesError, reload } = useTemplateCatalog();
   const { status: modelsStatus, models } = useModelCatalog();
   const [selectedTemplate, setSelectedTemplate] = useState<Template | null>(null);
@@ -128,7 +130,7 @@ export default function HomeScreen() {
     <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
       <Header />
       <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
-        <Text style={{ color: "#6EE7F9", fontWeight: "600" }}>My projects</Text>
+        <Text style={{ color: colors.primary, fontWeight: "600" }}>My projects</Text>
       </Pressable>
       {categoryMode && category !== null ? (
         <View>
