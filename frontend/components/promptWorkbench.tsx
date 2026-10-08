@@ -6,12 +6,12 @@ import {
   Modal,
   Platform,
   Pressable,
-  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   View,
 } from "react-native";
+import { FadeScroll } from "@/components/ui/FadeScroll";
 import { useToast } from "@/components/ui/Toast";
 import { DEFAULT_VOICE_LANGUAGE, VOICE_LANGUAGES } from "@/constants/voiceLanguage";
 import { useColors } from "@/hooks/useColors";
@@ -366,7 +366,7 @@ export function PromptWorkbench({
 
           <View style={styles.examplesRow}>
             <Text style={[styles.cardLabel, { color: colors.mutedForeground }]}>TRY</Text>
-            <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.examples}>
+            <FadeScroll style={styles.examplesScroll} contentContainerStyle={styles.examples}>
               {copy.examples.map((example) => (
                 <Pressable
                   key={example}
@@ -381,7 +381,7 @@ export function PromptWorkbench({
                   <Text style={[styles.exampleText, { color: colors.foreground }]}>{example}</Text>
                 </Pressable>
               ))}
-            </ScrollView>
+            </FadeScroll>
           </View>
         </>
       ) : null}
@@ -647,6 +647,10 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     gap: 12,
+  },
+  examplesScroll: {
+    flex: 1,
+    minWidth: 0,
   },
   examples: {
     gap: 10,
