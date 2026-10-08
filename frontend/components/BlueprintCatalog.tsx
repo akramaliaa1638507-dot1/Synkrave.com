@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useMemo, useState } from "react";
-import { Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { Pressable, StyleSheet, Text, View } from "react-native";
+import { FadeScroll } from "@/components/ui/FadeScroll";
 import { useColors } from "@/hooks/useColors";
 import type { Template, TemplateDomain } from "@/lib/api";
 
@@ -71,7 +72,7 @@ export function BlueprintCatalog({
         </Text>
       </View>
 
-      <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRow}>
+      <FadeScroll contentContainerStyle={styles.chipRow}>
         <DomainChip
           label="All"
           active={domainFilter === ALL_DOMAIN_ID}
@@ -85,7 +86,7 @@ export function BlueprintCatalog({
             onPress={() => chooseDomain(domain.id)}
           />
         ))}
-      </ScrollView>
+      </FadeScroll>
 
       <View style={styles.grid}>
         {visible.map((template) => (
