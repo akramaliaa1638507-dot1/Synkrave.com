@@ -128,10 +128,12 @@ router.post(
 
     try {
       // One result shape for both paths, so the update and the response are written once.
+      // The provider API gets runnableModel.apiModelId (the exact API model string), never the
+      // public catalog id (runnableModel.id), which is only the app's own name for the model.
       const generated =
         input.schemaVersion === 2
-          ? await generateKindBlueprint(runnableModel.id, promptResolution.prompt, template.category)
-          : { ...(await generateBlueprint(runnableModel.id, promptResolution.prompt)), kind: undefined };
+          ? await generateKindBlueprint(runnableModel.apiModelId, promptResolution.prompt, template.category)
+          : { ...(await generateBlueprint(runnableModel.apiModelId, promptResolution.prompt)), kind: undefined };
 
       await db
         .update(generationHistory)
