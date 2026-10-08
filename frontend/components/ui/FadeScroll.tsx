@@ -15,10 +15,13 @@ const END_TOLERANCE = 4;
 export function FadeScroll({
   children,
   contentContainerStyle,
+  fadeColor,
   style,
 }: {
   children: ReactNode;
   contentContainerStyle?: StyleProp<ViewStyle>;
+  /** Solid color the fade blends into. Defaults to the page background; pass the card color when inside a card. Must be a 6-digit hex. */
+  fadeColor?: string;
   style?: StyleProp<ViewStyle>;
 }) {
   const colors = useColors();
@@ -26,6 +29,7 @@ export function FadeScroll({
   const [contentWidth, setContentWidth] = useState(0);
   const [offset, setOffset] = useState(0);
 
+  const edge = fadeColor ?? colors.background;
   const hasMoreToRight = viewportWidth > 0 && contentWidth - (offset + viewportWidth) > END_TOLERANCE;
 
   return (
@@ -44,7 +48,7 @@ export function FadeScroll({
       {hasMoreToRight ? (
         <LinearGradient
           pointerEvents="none"
-          colors={[`${colors.background}00`, colors.background]}
+          colors={[`${edge}00`, edge]}
           start={{ x: 0, y: 0 }}
           end={{ x: 1, y: 0 }}
           style={styles.fade}
