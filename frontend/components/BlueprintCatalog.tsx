@@ -67,7 +67,7 @@ export function BlueprintCatalog({
           <Text style={[styles.title, { color: colors.foreground }]}>Choose a template</Text>
         </View>
         <Text style={[styles.count, { color: colors.mutedForeground }]}>
-          {freeCount} free · {lockedCount} locked
+          {lockedCount > 0 ? `${freeCount} free · ${lockedCount} locked` : `${freeCount} free`}
         </Text>
       </View>
 
@@ -168,8 +168,10 @@ function TemplateCard({
       style={({ pressed }) => [
         styles.card,
         {
-          backgroundColor: colors.card,
+          backgroundColor: selected ? colors.accent : colors.card,
           borderColor: selected ? colors.primary : colors.border,
+          borderWidth: selected ? 2 : 1,
+          padding: selected ? 13 : 14,
           opacity: pressed ? 0.85 : template.locked ? 0.7 : 1,
         },
       ]}
@@ -179,8 +181,13 @@ function TemplateCard({
           <Feather name={template.icon as keyof typeof Feather.glyphMap} size={18} color={colors.primary} />
         </View>
         {template.locked ? <Feather name="lock" size={14} color={colors.mutedForeground} /> : null}
+        {selected && !template.locked ? (
+          <View style={[styles.checkBadge, { backgroundColor: colors.primary }]}>
+            <Feather name="check" size={12} color={colors.primaryForeground} />
+          </View>
+        ) : null}
       </View>
-      <Text numberOfLines={1} style={[styles.cardTitle, { color: colors.foreground }]}>
+      <Text numberOfLines={2} style={[styles.cardTitle, { color: colors.foreground }]}>
         {template.title}
       </Text>
       <Text numberOfLines={2} style={[styles.cardSummary, { color: colors.mutedForeground }]}>
@@ -210,7 +217,8 @@ const styles = StyleSheet.create({
   card: { borderRadius: 16, borderWidth: 1, gap: 8, minWidth: 160, flexBasis: "47%", flexGrow: 1, padding: 14 },
   cardTop: { alignItems: "center", flexDirection: "row", justifyContent: "space-between" },
   iconWrap: { alignItems: "center", borderRadius: 10, height: 36, justifyContent: "center", width: 36 },
-  cardTitle: { fontFamily: "Inter_700Bold", fontSize: 15 },
+  checkBadge: { alignItems: "center", borderRadius: 10, height: 20, justifyContent: "center", width: 20 },
+  cardTitle: { fontFamily: "Inter_700Bold", fontSize: 15, lineHeight: 20 },
   cardSummary: { fontFamily: "Inter_400Regular", fontSize: 12.5, lineHeight: 17 },
   tagRow: { flexDirection: "row", flexWrap: "wrap", gap: 6, marginTop: 2 },
   tag: { borderRadius: 10, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 2 },
