@@ -9,6 +9,7 @@ import gitConnections from "./gitConnections";
 import projectCheck from "./projectCheck";
 import projectEdit from "./projectEdit";
 import projectEditHistory from "./projectEditHistory";
+import projectFix from "./projectFix";
 import projectExport from "./projectExport";
 import projectExportBitbucket from "./projectExportBitbucket";
 import projectDeployVercel from "./projectDeployVercel";
@@ -33,7 +34,7 @@ import webhooks from "./webhooks";
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
  *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
- *              GET /api/projects/:id/check,
+ *              GET /api/projects/:id/check, POST /api/projects/:id/fix,
  *              POST /api/projects/:id/export/github, POST /api/projects/:id/export/bitbucket,
  *              POST /api/projects/:id/deploy/vercel, GET /api/projects/:id/deploy/vercel/:deploymentId,
  *              GET/PUT/DELETE /api/git/connections,
@@ -79,6 +80,7 @@ router.use(projects);
 router.use(projectCheck);
 router.use(projectEdit);
 router.use(projectEditHistory);
+router.use(projectFix);
 router.use(projectExport);
 router.use(projectExportBitbucket);
 router.use(projectExportGithub);
