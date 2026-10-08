@@ -36,9 +36,12 @@ import { InsufficientTokensError, consumeTokens, getTokenBalance, refundGenerati
  *      revision inside the same transaction that completes the history row. If another tab
  *      saved first, the charge is refunded and the result is a conflict.
  *
- * Billing detail: the wallet is charged the precise credits, but generation_history.run_cost
- * is clamped to 1..20 because of the generation_history_run_cost_range CHECK constraint.
- * generation_token_draws is the real ledger of what was taken from the wallet.
+ * Billing detail: the charge is 2x the provider cost (PROFIT_MARGIN_MULTIPLIER in
+ * lib/edit-pricing.ts), converted to credits at the credit price of the user's own tier
+ * (user.tier), for the balance check and for the final charge alike. The wallet is charged the
+ * precise credits, but generation_history.run_cost is clamped to 1..20 because of the
+ * generation_history_run_cost_range CHECK constraint. generation_token_draws is the real ledger
+ * of what was taken from the wallet.
  *
  * Chat history: the model's one-line summary of each finished edit is stored in
  * generation_history.edit_summary (null when the model gave none, and for failed edits).
@@ -207,7 +210,7 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
   // 1g. Balance check against the worst case. Reads only, deducts nothing.
   await failStalePendingRuns(user.id);
   const worstCase = estimateEditWorstCaseUsage(editable, instruction);
-  const maxCredits = estimateMaxEditCredits(apiModelId, worstCase.inputTokens, worstCase.outputTokens);
+  const maxCredits = estimateMaxEditCredits(apiModelId, worstCase.inputTokens, worstCase.outputTokens, user.tier);
   const balance = await getTokenBalance(user.id);
   if (balance < maxCredits) {
     throw new HttpError(
@@ -250,7 +253,7 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
   // 4 and 5. Settle: price it, charge it, save it.
   let charged = false;
   try {
-    const charge = computeEditCharge(apiModelId, outcome.usage);
+    const charge = computeEditCharge(apiModelId, outcome.usage, user.tier);
     const costMicroUsd = Math.round(charge.providerCostUsd * MICRO);
     const editSummary = summaryOrNull(outcome.summary);
 
