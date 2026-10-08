@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View, Pressable, Text } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -32,6 +32,22 @@ export default function HomeScreen() {
   const editing = useProjectEdit({ onUpgrade: openPlans, getModel: () => selectedModelId ?? undefined });
 
   const isRunning = generation.state.status === "running";
+
+  // The output sits below the prompt and the whole template list. Without this, tapping Generate
+  // leaves the person looking at the form while the progress and the result appear off screen.
+  // Scroll once per state change: when a run starts, and when it ends (success or failure).
+  const scrollRef = useRef<ScrollView>(null);
+  const outputY = useRef(0);
+  useEffect(() => {
+    const status = generation.state.status;
+    if (status === "idle") {
+      return;
+    }
+    const timer = setTimeout(() => {
+      scrollRef.current?.scrollTo({ y: Math.max(0, outputY.current - 12), animated: true });
+    }, 80);
+    return () => clearTimeout(timer);
+  }, [generation.state.status]);
 
   // Paid plans are the monthly ones. The server enforces this too; the UI only avoids showing a
   // box that can't work.
@@ -109,7 +125,7 @@ export default function HomeScreen() {
   const canUseFreeform = freeformTemplate ? !freeformTemplate.locked : false;
 
   return (
-    <ScrollView contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
+    <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
       <Header />
       <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
         <Text style={{ color: "#6EE7F9", fontWeight: "600" }}>My projects</Text>
@@ -150,14 +166,16 @@ export default function HomeScreen() {
           onLockedTemplatePress={openPlans}
         />
       ) : null}
-      <OutputWorkspace
-        status={generation.state.status}
-        result={shownResult}
-        error={generation.state.error}
-        startedAt={generation.state.startedAt}
-        onRetry={submit}
-        onCancel={generation.cancel}
-      />
+      <View onLayout={(event) => { outputY.current = event.nativeEvent.layout.y; }}>
+        <OutputWorkspace
+          status={generation.state.status}
+          result={shownResult}
+          error={generation.state.error}
+          startedAt={generation.state.startedAt}
+          onRetry={submit}
+          onCancel={generation.cancel}
+        />
+      </View>
       {generation.state.status === "succeeded" ? (
         <EditPanel
           state={editing.state}
