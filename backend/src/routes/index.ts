@@ -6,6 +6,7 @@ import billing from "./billing";
 import database from "./database";
 import generate from "./generate";
 import gitConnections from "./gitConnections";
+import projectCheck from "./projectCheck";
 import projectEdit from "./projectEdit";
 import projectEditHistory from "./projectEditHistory";
 import projectExport from "./projectExport";
@@ -32,6 +33,7 @@ import webhooks from "./webhooks";
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
  *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
+ *              GET /api/projects/:id/check,
  *              POST /api/projects/:id/export/github, POST /api/projects/:id/export/bitbucket,
  *              POST /api/projects/:id/deploy/vercel, GET /api/projects/:id/deploy/vercel/:deploymentId,
  *              GET/PUT/DELETE /api/git/connections,
@@ -74,6 +76,7 @@ router.use(passwordReset);
 router.use("/generate", requireAuth);
 router.use(generate);
 router.use(projects);
+router.use(projectCheck);
 router.use(projectEdit);
 router.use(projectEditHistory);
 router.use(projectExport);
