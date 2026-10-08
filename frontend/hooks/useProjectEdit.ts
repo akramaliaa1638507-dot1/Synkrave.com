@@ -10,6 +10,7 @@ import { createEditController, type EditController, type EditState } from "@/lib
  *   await editing.open(generationId);        // once the blueprint is on screen
  *   await editing.load(projectId);           // or open a saved project (project screen)
  *   await editing.edit("Add a pricing page");
+ *   await editing.fix();                     // fix the problems the blueprint check found
  *   editing.state.blueprint                  // the latest version, show this
  *   editing.state.revision                   // null means a legacy blueprint: hide the edit box
  *
@@ -30,6 +31,8 @@ export interface UseProjectEdit {
   open: (generationId: string) => Promise<void>;
   load: (projectId: string) => Promise<void>;
   edit: (instruction: string) => Promise<void>;
+  /** Fixes problems found by the blueprint check. Pass issue ids to fix only those. */
+  fix: (issueIds?: string[]) => Promise<void>;
   reset: () => void;
 }
 
@@ -61,7 +64,8 @@ export function useProjectEdit(options: UseProjectEditOptions): UseProjectEdit {
   const open = useCallback((generationId: string) => controller.open(generationId), [controller]);
   const load = useCallback((projectId: string) => controller.load(projectId), [controller]);
   const edit = useCallback((instruction: string) => controller.edit(instruction), [controller]);
+  const fix = useCallback((issueIds?: string[]) => controller.fix(issueIds), [controller]);
   const reset = useCallback(() => controller.reset(), [controller]);
 
-  return { state, open, load, edit, reset };
+  return { state, open, load, edit, fix, reset };
 }
