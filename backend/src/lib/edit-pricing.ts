@@ -1,16 +1,21 @@
+import { getRatesByApiModelId, type ModelRates } from "../config/models";
 import { PLANS } from "../config/plans";
 import type { MembershipTier } from "../db/schema";
 import { HttpError } from "./http";
 
 /**
- * Dynamic, token-based pricing for chat blueprint edits and Bug Fixer runs.
+ * Dynamic, token-based pricing for every paid AI run (chat edits and Bug Fixer runs today).
  *
- * Replaces the flat RUN_COST = 1 used by /api/generate. For an edit we:
+ * Replaces the flat RUN_COST = 1 used by /api/generate. For a run we:
  *   1. take the summed input + output tokens the model actually used,
- *   2. price them at the model's official API rates (USD per million tokens),
+ *   2. price them at the model's API rates (USD per million tokens, from config/models.ts),
  *   3. multiply by our profit margin (PROFIT_MARGIN_MULTIPLIER, currently 2),
  *   4. convert the resulting dollars into customer credits (the same unit the token wallet
  *      in lib/tokenWallet.ts stores and deducts).
+ *
+ * Nothing here knows which AI provider produced the tokens. Any engine only has to report
+ * { inputTokens, outputTokens }, and any model only has to carry `rates` in config/models.ts.
+ * A model without rates cannot run at all (getRunnableModel), so there is no guessed price.
  *
  * Step 4 can use the credit price of the user's own tier (pass `tier`), which gives a strict
  * 2x of the provider cost in the dollars that user actually paid per credit. Without `tier`
@@ -43,38 +48,9 @@ export interface EditCharge {
   readonly credits: number;
 }
 
-interface ModelRate {
-  readonly inputUsdPerMTok: number;
-  readonly outputUsdPerMTok: number;
-}
-
-/**
- * Official API rates in USD per 1,000,000 tokens, keyed by the exact apiModelId from
- * config/models.ts.
- *
- * `null` means "rates not entered yet". In that case FALLBACK_RATE (below) is used, so an edit
- * never fails with a config error. To price a model exactly, replace `null` with
- * { inputUsdPerMTok: <number>, outputUsdPerMTok: <number> } copied from Anthropic's official
- * pricing page. Every model added to config/models.ts needs an entry here, or the 2x is
- * applied to the placeholder guess instead of the real cost.
- */
-const MODEL_RATES: Readonly<Record<string, ModelRate | null>> = Object.freeze({
-  "claude-fable-5-1": null,
-});
-
-/**
- * Used ONLY when a model has no entry (or a null entry) in MODEL_RATES. These numbers are a
- * deliberately high PLACEHOLDER, not Anthropic's official prices. Replace them with the
- * official rates of your main model, or fill in MODEL_RATES, as soon as you can. A warning is
- * logged once per model while this is in use.
- */
-const FALLBACK_RATE: ModelRate = Object.freeze({ inputUsdPerMTok: 15, outputUsdPerMTok: 75 });
-
-const warnedFallbackModels = new Set<string>();
-
 /**
  * Profit layer on top of the provider cost. 2 means we charge exactly 2x what the provider
- * bills us. Change this one number to change the margin for every edit.
+ * bills us. Change this one number to change the margin for every model and every run.
  * Wallet credits are whole numbers, so the credits are rounded up after this multiplication.
  */
 export const PROFIT_MARGIN_MULTIPLIER = 2;
@@ -141,14 +117,15 @@ export function getUsdPerCreditForTier(tier: MembershipTier): number {
   return value;
 }
 
-function getModelRate(apiModelId: string): ModelRate {
-  const rate = MODEL_RATES[apiModelId];
+/**
+ * The API rates of a model, from config/models.ts. A missing or invalid rate is a config error
+ * and fails closed: there is no fallback price, because charging 2x of a guess is not 2x.
+ */
+function getModelRate(apiModelId: string): ModelRates {
+  const rate = getRatesByApiModelId(apiModelId);
   if (rate === undefined || rate === null) {
-    if (!warnedFallbackModels.has(apiModelId)) {
-      warnedFallbackModels.add(apiModelId);
-      console.warn(`[edit-pricing] no API rates configured for model "${apiModelId}", using the fallback rate`);
-    }
-    return FALLBACK_RATE;
+    console.error(`[edit-pricing] no API rates configured for model "${apiModelId}"`);
+    throw pricingNotConfigured();
   }
   if (
     !Number.isFinite(rate.inputUsdPerMTok) ||
@@ -173,7 +150,7 @@ function roundUsd(value: number): number {
   return Math.round(value * 1_000_000) / 1_000_000;
 }
 
-/** Adds up usage across every model call that belonged to one edit (e.g. a retry). */
+/** Adds up usage across every model call that belonged to one run (e.g. a retry). */
 export function sumUsage(usages: readonly EditTokenUsage[]): EditTokenUsage {
   let inputTokens = 0;
   let outputTokens = 0;
@@ -187,7 +164,7 @@ export function sumUsage(usages: readonly EditTokenUsage[]): EditTokenUsage {
 }
 
 /**
- * The full price breakdown for one edit. `credits` is the integer to pass to
+ * The full price breakdown for one run. `credits` is the integer to pass to
  * consumeTokens(); the dollar fields are for logging and for storing next to the run.
  *
  * Pass `tier` (the paying user's current tier) for a strict 2x in that user's own credit
@@ -223,7 +200,7 @@ export function computeEditCharge(
 }
 
 /**
- * Worst-case credits for an edit, for a balance check BEFORE calling the model (the real
+ * Worst-case credits for a run, for a balance check BEFORE calling the model (the real
  * usage isn't known until the model has answered). Pass the estimated input size of the
  * request and the max_tokens cap the request will use; the real charge can never exceed it.
  * Pass the same `tier` that the final computeEditCharge() call will use.
