@@ -130,9 +130,6 @@ export default function HomeScreen() {
       <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
         <Text style={{ color: "#6EE7F9", fontWeight: "600" }}>My projects</Text>
       </Pressable>
-      {modelsStatus === "ready" ? (
-        <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
-      ) : null}
       {categoryMode && category !== null ? (
         <View>
           <CategoryTabs
@@ -142,6 +139,9 @@ export default function HomeScreen() {
             disabled={isRunning}
           />
         </View>
+      ) : null}
+      {modelsStatus === "ready" ? (
+        <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
       ) : null}
       <PromptWorkbench
         template={selectedTemplate}
