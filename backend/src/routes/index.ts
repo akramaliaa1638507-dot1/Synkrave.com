@@ -4,6 +4,7 @@ import admin from "./admin";
 import auth from "./auth";
 import billing from "./billing";
 import database from "./database";
+import feedback from "./feedback";
 import generate from "./generate";
 import gitConnections from "./gitConnections";
 import projectCheck from "./projectCheck";
@@ -38,7 +39,8 @@ import webhooks from "./webhooks";
  *              POST /api/projects/:id/export/github, POST /api/projects/:id/export/bitbucket,
  *              POST /api/projects/:id/deploy/vercel, GET /api/projects/:id/deploy/vercel/:deploymentId,
  *              GET/PUT/DELETE /api/git/connections,
- *              GET/PUT/DELETE /api/vercel/connection
+ *              GET/PUT/DELETE /api/vercel/connection,
+ *              POST /api/feedback
  *   admin    GET  /api/health/database
  *            GET  /api/admin/users, PATCH /api/admin/users/:id
  *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
@@ -87,6 +89,7 @@ router.use(projectExportGithub);
 router.use(projectDeployVercel);
 router.use(gitConnections);
 router.use(vercelConnections);
+router.use(feedback);
 
 router.use(models);
 router.use(templates);
