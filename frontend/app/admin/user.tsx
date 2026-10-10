@@ -14,10 +14,11 @@ import {
 } from "@/lib/api";
 import { useToast } from "@/components/ui/Toast";
 import { ReasonModal } from "@/components/admin/ReasonModal";
+import { CreditsModal } from "@/components/admin/CreditsModal";
 
 /**
- * One user (opened as /admin/user?id=<uuid>): facts, usage, subscription, and the three things an admin can change (plan,
- * access, role). Every change goes through ReasonModal, so the reason is always sent and
+ * One user (opened as /admin/user?id=<uuid>): facts, usage, subscription, and the things an admin can change (plan,
+ * access, role, credits). Every change asks for a reason first, so the reason is always sent and
  * stored in the audit log. The server also refuses to edit your own account and to remove
  * the last active admin.
  */
@@ -39,8 +40,18 @@ function formatDateTime(value: string | null): string {
   return value ? new Date(value).toLocaleString() : "never";
 }
 
-function describeChange(before: Record<string, unknown> | null, after: Record<string, unknown> | null): string {
+function describeChange(
+  action: string,
+  before: Record<string, unknown> | null,
+  after: Record<string, unknown> | null,
+): string {
   if (!after) return "";
+  if (action === "credits.grant") {
+    const granted = Number(after.granted);
+    if (Number.isFinite(granted)) {
+      return `Granted ${granted} credits (balance ${String(before?.creditBalance ?? 0)} → ${String(after.creditBalance ?? "?")})`;
+    }
+  }
   return Object.keys(after)
     .map((key) => `${key}: ${String(before?.[key] ?? "none")} → ${String(after[key])}`)
     .join(", ");
@@ -61,6 +72,8 @@ export default function AdminUserScreen() {
   const [error, setError] = useState<string | null>(null);
   const [pending, setPending] = useState<Pending | null>(null);
   const [saving, setSaving] = useState(false);
+  const [creditsOpen, setCreditsOpen] = useState(false);
+  const [granting, setGranting] = useState(false);
 
   const load = useCallback(async () => {
     if (!id) return;
@@ -91,6 +104,21 @@ export default function AdminUserScreen() {
       toastRef.current.error("Couldn't save", userFacingMessage(err));
     } finally {
       setSaving(false);
+    }
+  };
+
+  const grantCredits = async (amount: number, reason: string) => {
+    if (!id) return;
+    setGranting(true);
+    try {
+      const result = await api.admin.grantCredits(id, { amount, reason });
+      toastRef.current.success("Credits granted", `Added ${result.granted}. Balance is now ${result.creditBalance}.`);
+      setCreditsOpen(false);
+      await load();
+    } catch (err) {
+      toastRef.current.error("Couldn't grant credits", userFacingMessage(err));
+    } finally {
+      setGranting(false);
     }
   };
 
@@ -189,6 +217,9 @@ export default function AdminUserScreen() {
                   ))}
                 </View>
 
+                <Text style={[styles.sub, { color: colors.mutedForeground, marginTop: 16 }]}>Credits</Text>
+                <ActionButton label="Grant credits" color={colors.primary} onPress={() => setCreditsOpen(true)} />
+
                 <Text style={[styles.sub, { color: colors.mutedForeground, marginTop: 16 }]}>Access</Text>
                 <ActionButton
                   label={disabled ? "Re-enable account" : "Disable account"}
@@ -236,7 +267,9 @@ export default function AdminUserScreen() {
             ) : (
               detail.recentActions.map((entry) => (
                 <View key={entry.id} style={[styles.logRow, { borderTopColor: colors.border }]}>
-                  <Text style={{ color: colors.foreground, fontSize: 13 }}>{describeChange(entry.beforeState, entry.afterState) || entry.action}</Text>
+                  <Text style={{ color: colors.foreground, fontSize: 13 }}>
+                    {describeChange(entry.action, entry.beforeState, entry.afterState) || entry.action}
+                  </Text>
                   {entry.reason ? <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 2 }}>Reason: {entry.reason}</Text> : null}
                   <Text style={{ color: colors.mutedForeground, fontSize: 12, marginTop: 2 }}>
                     {entry.actorEmail} · {formatDateTime(entry.createdAt)}
@@ -257,6 +290,14 @@ export default function AdminUserScreen() {
         busy={saving}
         onCancel={() => setPending(null)}
         onConfirm={(reason) => void confirm(reason)}
+      />
+
+      <CreditsModal
+        visible={creditsOpen}
+        email={user?.email ?? ""}
+        busy={granting}
+        onCancel={() => setCreditsOpen(false)}
+        onConfirm={(amount, reason) => void grantCredits(amount, reason)}
       />
     </View>
   );
