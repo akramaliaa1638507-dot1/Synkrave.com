@@ -1,5 +1,6 @@
 import React, { useEffect, useRef, useState } from 'react';
 import {
+  Image,
   View,
   TextInput,
   StyleSheet,
@@ -22,6 +23,10 @@ import { useSession } from '@/lib/session';
 import { useToast } from '@/components/ui/Toast';
 import { api, userFacingMessage } from '@/lib/api';
 import { CANONICAL_WEB_ORIGIN, isCanonicalWebHost } from '@/lib/webOrigin';
+
+
+// Official brand mark (cropped to content, 189x170). 44dp tall here, 49dp wide keeps the ratio.
+const LOGO_MARK = require("../assets/images/logo-mark.png");
 
 const colors = {
   background: '#0a0e17',
@@ -226,9 +231,7 @@ export function AuthScreen() {
         >
           {/* Brand */}
           <View style={styles.brandRow}>
-            <View style={styles.brandIcon}>
-              <Feather name="zap" size={24} color={colors.accent} />
-            </View>
+            <Image source={LOGO_MARK} style={styles.brandLogo} resizeMode="contain" accessible={false} />
             <Text style={styles.brandName}>Synkrave</Text>
           </View>
 
@@ -611,16 +614,7 @@ const styles = StyleSheet.create({
   },
 
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 14, marginBottom: 40 },
-  brandIcon: {
-    width: 48,
-    height: 48,
-    borderRadius: 14,
-    backgroundColor: '#131c2b',
-    borderWidth: 1,
-    borderColor: colors.border,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
+  brandLogo: { width: 49, height: 44 },
   brandName: { color: colors.foreground, fontSize: 24, fontWeight: '700', letterSpacing: 0.2 },
 
   eyebrow: {
