@@ -11,7 +11,7 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.synkrave.app",
       "infoPlist": {
-        "NSCameraUsageDescription": "PocketDev AI uses the camera to scan screenshots for the Scan & Clone tool.",
+        "NSCameraUsageDescription": "Synkrave uses the camera to scan screenshots for the Scan & Clone tool.",
         "NSMicrophoneUsageDescription": "synkrave uses the microphone for multilingual voice-to-code prompts."
       }
     },
@@ -22,10 +22,14 @@
         "CAMERA",
         "RECORD_AUDIO",
         "READ_MEDIA_IMAGES"
-      ]
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#080A0F"
+      }
     },
     "web": {
-      "favicon": "./assets/images/icon.png"
+      "favicon": "./assets/images/favicon.png"
     },
     "plugins": [
       "expo-router"
