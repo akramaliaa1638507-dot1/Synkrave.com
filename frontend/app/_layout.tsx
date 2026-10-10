@@ -6,6 +6,7 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { AuthGate } from '@/components/AuthGate';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 import { ToastProvider } from '@/components/ui/Toast';
+import { useColors } from '@/hooks/useColors';
 import { AuthProvider } from '@/lib/session';
 import { redirectToCanonicalOrigin } from '@/lib/webOrigin';
 import {
@@ -28,8 +29,17 @@ const redirectingToCanonicalOrigin = redirectToCanonicalOrigin();
 const queryClient = new QueryClient();
 
 function RootLayoutNav() {
+  const colors = useColors();
+  // contentStyle paints the container behind every screen in the stack, so the gap during a
+  // route change (and any screen that doesn't set its own background) is dark, not white.
   return (
-    <Stack screenOptions={{ headerShown: false, headerBackTitle: 'Back' }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        headerBackTitle: 'Back',
+        contentStyle: { backgroundColor: colors.background },
+      }}
+    >
       <Stack.Screen name="index" />
       <Stack.Screen name="admin" />
     </Stack>
