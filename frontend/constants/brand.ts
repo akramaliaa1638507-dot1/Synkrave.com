@@ -4,7 +4,7 @@
  */
 export const BRAND = {
   name: "Synkrave",
-  domain: "https://synkrave.com",
+  domain: "https://www.synkrave.com",
   supportEmail: "support@synkrave.com",
 } as const;
 
