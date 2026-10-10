@@ -459,13 +459,42 @@ export interface AdminUserRow {
 
 export interface AdminUserListResult {
   users: AdminUserRow[];
-  nextCursor: string | null;
+  total: number;
+  hasMore: boolean;
 }
 
 export interface AdminUpdateUserInput {
   tier?: MembershipTier;
   role?: UserRole;
   disabled?: boolean;
+  /** Required by the server (3 to 300 characters) and stored in the audit log. */
+  reason: string;
+}
+
+export interface AdminUserDetail {
+  user: AdminUserRow & {
+    emailVerifiedAt: string | null;
+    hasPassword: boolean;
+    hasGoogle: boolean;
+  };
+  usage: { projects: number; generations: number; creditBalance: number };
+  subscription: {
+    status: string;
+    tier: MembershipTier;
+    billingInterval: string;
+    cancelled: boolean;
+    renewsAt: string | null;
+    endsAt: string | null;
+  } | null;
+  recentActions: {
+    id: string;
+    actorEmail: string;
+    action: string;
+    beforeState: Record<string, unknown> | null;
+    afterState: Record<string, unknown> | null;
+    reason: string | null;
+    createdAt: string;
+  }[];
 }
 
 export type FeedbackStatus = "new" | "reviewed" | "archived";
@@ -775,18 +804,27 @@ export const api = {
 
   admin: {
     async listUsers(
-      params: { query?: string; cursor?: string; limit?: number } = {},
+      params: { query?: string; offset?: number; limit?: number } = {},
       options: CallOptions = {},
     ): Promise<AdminUserListResult> {
       const search = new URLSearchParams();
       if (params.query) search.set("query", params.query);
-      if (params.cursor) search.set("cursor", params.cursor);
+      if (params.offset) search.set("offset", String(params.offset));
       if (params.limit) search.set("limit", String(params.limit));
       const qs = search.toString();
       return request({
         ...options,
         method: "GET",
         path: `/api/admin/users${qs ? `?${qs}` : ""}`,
+        auth: true,
+      });
+    },
+
+    async getUser(id: string, options: CallOptions = {}): Promise<AdminUserDetail> {
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/admin/users/${id}`,
         auth: true,
       });
     },
