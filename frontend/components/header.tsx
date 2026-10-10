@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Pressable, StyleSheet, Text, View, Image } from "react-native";
+import { Image, Pressable, StyleSheet, Text, View } from "react-native";
 import { BRAND } from "@/constants/brand";
 import { useColors } from "@/hooks/useColors";
 import { tierToneFor } from "@/lib/planDisplay";
@@ -32,6 +32,11 @@ function initialsOf(displayName: string | null, email: string): string {
   return (email[0] ?? "?").toUpperCase();
 }
 
+// Official brand mark (square logo, cropped to its content: 185x166) and the "Synkrave" lettering
+// taken from icon.png (212x50). They are separate images so the mark can scale on its own.
+const LOGO_MARK = require("../assets/images/logo-mark.png");
+const LOGO_TEXT = require("../assets/images/logo-wordmark-text.png");
+
 export function Header({ onHelpPress }: HeaderProps) {
   const colors = useColors();
   const user = useSignedInUser();
@@ -39,14 +44,14 @@ export function Header({ onHelpPress }: HeaderProps) {
 
   return (
     <View style={styles.row}>
-      <View style={styles.brandRow}>
-        <Image 
-          source={{ uri: "https://chatgpt.com/imagereference/image.png" }} 
-          style={styles.brandLogoImage} 
-        />
-        <Text accessibilityRole="header" style={[styles.brandName, { color: colors.foreground }]}>
-          {BRAND.name}
-        </Text>
+      <View
+        accessible
+        accessibilityLabel={BRAND.name}
+        accessibilityRole="header"
+        style={styles.brandRow}
+      >
+        <Image accessible={false} source={LOGO_MARK} style={styles.logoMark} resizeMode="contain" />
+        <Image accessible={false} source={LOGO_TEXT} style={styles.logoText} resizeMode="contain" />
       </View>
 
       <View style={styles.actions}>
@@ -96,17 +101,16 @@ const styles = StyleSheet.create({
   brandRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 10,
+    flexShrink: 1,
+    gap: 8,
   },
-  brandLogoImage: {
-    height: 36,
-    width: 36,
-    resizeMode: "contain",
-    borderRadius: 10,
+  logoMark: {
+    height: 30,
+    aspectRatio: 185 / 166,
   },
-  brandName: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 19,
+  logoText: {
+    height: 22,
+    aspectRatio: 212 / 50,
   },
   actions: {
     alignItems: "center",
