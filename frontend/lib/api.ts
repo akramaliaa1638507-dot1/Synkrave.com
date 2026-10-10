@@ -530,6 +530,25 @@ export interface AdminFeedbackListResult {
 }
 
 // ---------------------------------------------------------------------------
+// Feedback sent by signed-in users (POST /api/feedback). One per user per 24 hours:
+// a second one gets ApiError code "feedback_limit" (429).
+// ---------------------------------------------------------------------------
+
+/** Longest comment the server accepts. */
+export const FEEDBACK_COMMENT_MAX = 2000;
+
+export interface SubmitFeedbackInput {
+  /** Whole number, 1 to 5. */
+  rating: number;
+  /** Optional, up to FEEDBACK_COMMENT_MAX characters. */
+  comment?: string;
+}
+
+export function isFeedbackLimit(error: unknown): boolean {
+  return isApiError(error) && error.code === "feedback_limit";
+}
+
+// ---------------------------------------------------------------------------
 // Billing (Lemon Squeezy). checkout() throws ApiError with code
 // "billing_not_configured" (503) for any tier/interval whose variant id isn't
 // set in the backend yet — see backend/src/routes/billing.ts.
@@ -677,6 +696,20 @@ export const api = {
         prompt: input.prompt,
         model: input.model,
         schemaVersion: input.schemaVersion,
+      },
+    });
+  },
+
+  /** Sends feedback. Throws ApiError "feedback_limit" (429) if this person already sent some in the last 24 hours. */
+  async submitFeedback(input: SubmitFeedbackInput, options: CallOptions = {}): Promise<void> {
+    return request({
+      ...options,
+      method: "POST",
+      path: "/api/feedback",
+      auth: true,
+      body: {
+        rating: input.rating,
+        ...(input.comment ? { comment: input.comment } : {}),
       },
     });
   },
