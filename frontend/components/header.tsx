@@ -33,6 +33,7 @@ function initialsOf(displayName: string | null, email: string): string {
 }
 
 // Official brand mark: the cyan chevron logo, cropped to its content (189x170, transparent).
+// Rendered at an explicit 33x30 (same ratio) so layout never depends on image metadata.
 const LOGO_MARK = require("../assets/images/logo-mark.png");
 
 // BETA badge switch. Shown by default. Set EXPO_PUBLIC_SHOW_BETA_BADGE to "0" or "false" in the
@@ -49,16 +50,9 @@ export function Header({ onHelpPress }: HeaderProps) {
 
   return (
     <View style={styles.row}>
-      <View accessible accessibilityLabel={BRAND.name} accessibilityRole="header" style={styles.brandRow}>
-        <Image
-          accessible={false}
-          accessibilityElementsHidden
-          importantForAccessibility="no"
-          source={LOGO_MARK}
-          style={styles.logoMark}
-          resizeMode="contain"
-        />
-        <Text numberOfLines={1} style={[styles.brandName, { color: colors.foreground }]}>
+      <View style={styles.brandRow}>
+        <Image source={LOGO_MARK} style={styles.logoMark} resizeMode="contain" accessible={false} />
+        <Text accessibilityRole="header" numberOfLines={1} style={[styles.brandName, { color: colors.foreground }]}>
           {BRAND.name}
         </Text>
       </View>
@@ -112,12 +106,12 @@ const styles = StyleSheet.create({
   brandRow: {
     alignItems: "center",
     flexDirection: "row",
-    flexShrink: 1,
     gap: 10,
+    minWidth: 0,
   },
   logoMark: {
     height: 30,
-    aspectRatio: 189 / 170,
+    width: 33,
   },
   brandName: {
     flexShrink: 1,
