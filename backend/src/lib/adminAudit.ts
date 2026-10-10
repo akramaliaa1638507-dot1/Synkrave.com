@@ -6,7 +6,7 @@ import { adminAuditLog } from "../db";
  *
  * Add a new action name to AdminAction when an admin route needs one.
  */
-export type AdminAction = "user.update";
+export type AdminAction = "user.update" | "credits.grant";
 
 export interface AdminActionRecord {
   actor: { id: string; email: string };
