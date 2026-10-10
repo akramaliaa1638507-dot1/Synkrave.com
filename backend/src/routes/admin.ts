@@ -17,14 +17,17 @@ import {
 import { getAuth } from "../middleware/auth";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { recordAdminAction } from "../lib/adminAudit";
+import { grantTokens } from "../lib/tokenWallet";
 
 /**
  * Admin-only routes. Mounted behind requireRole("admin") in src/routes/index.ts — do not
  * add auth here again, and do not export this router mounted anywhere else.
  *
  *   GET   /admin/users              list + search + cursor pagination
+ *   GET   /admin/users/:id          one user: usage, balance, subscription, recent audit rows
  *   PATCH /admin/users/:id          change tier / role / disabled state (audited, see
  *                                   src/lib/adminAudit.ts; refuses to remove the last admin)
+ *   POST  /admin/users/:id/credits  grant credits (audited, capped per call, never to yourself)
  *   GET   /admin/feedback           list + filter by status
  *   PATCH /admin/feedback/:id       change status
  */
@@ -33,6 +36,9 @@ const router = Router();
 
 const LIST_LIMIT_DEFAULT = 25;
 const LIST_LIMIT_MAX = 100;
+
+/** Most credits one admin grant can add. A typo like 50000 instead of 500 is refused. */
+const ADMIN_GRANT_MAX = 500;
 
 const listUsersQuerySchema = z.object({
   query: z.string().trim().max(320).optional(),
@@ -273,6 +279,68 @@ router.patch(
     });
 
     res.json({ user: updated });
+  }),
+);
+
+const grantCreditsSchema = z.strictObject({
+  /** Whole credits, 1 to ADMIN_GRANT_MAX. Grants only: the database does not allow negatives. */
+  amount: z.number().int().min(1).max(ADMIN_GRANT_MAX),
+  /** Why the admin gave the credits. Required, and stored in the audit log. */
+  reason: z.string().trim().min(3).max(300),
+});
+
+router.post(
+  "/users/:id/credits",
+  asyncHandler(async (req, res) => {
+    const { user: actingAdmin } = getAuth(req);
+    const targetId = z.uuid().parse(req.params.id);
+
+    if (targetId === actingAdmin.id) {
+      throw new HttpError(400, "cannot_edit_self", "Use a second admin account to grant credits to your own account.");
+    }
+
+    const input = parseBody(grantCreditsSchema, req.body);
+
+    // The grant and its audit row commit together or not at all.
+    const result = await db.transaction(async (tx) => {
+      const [target] = await tx
+        .select({ id: users.id, email: users.email })
+        .from(users)
+        .where(eq(users.id, targetId))
+        .limit(1);
+
+      if (target === undefined) {
+        throw new HttpError(404, "user_not_found", "No user with that id.");
+      }
+
+      const [balanceRow] = await tx
+        .select({ balance: sql<number>`coalesce(sum(${tokenGrants.remaining}), 0)::int` })
+        .from(tokenGrants)
+        .where(and(eq(tokenGrants.userId, targetId), gt(tokenGrants.remaining, 0), gt(tokenGrants.expiresAt, sql`now()`)));
+      const balanceBefore = balanceRow?.balance ?? 0;
+
+      await grantTokens({
+        userId: targetId,
+        amount: input.amount,
+        source: "admin_adjustment",
+        note: `Admin grant: ${input.reason}`.slice(0, 300),
+        tx,
+      });
+
+      await recordAdminAction(tx, {
+        actor: { id: actingAdmin.id, email: actingAdmin.email },
+        action: "credits.grant",
+        target: { id: target.id, email: target.email },
+        before: { creditBalance: balanceBefore },
+        after: { creditBalance: balanceBefore + input.amount, granted: input.amount },
+        reason: input.reason,
+        ipAddress: req.ip,
+      });
+
+      return { granted: input.amount, creditBalance: balanceBefore + input.amount };
+    });
+
+    res.json(result);
   }),
 );
 
