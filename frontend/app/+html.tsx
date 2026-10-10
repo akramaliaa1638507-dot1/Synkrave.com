@@ -36,11 +36,11 @@ export default function RootHtml({ children }: PropsWithChildren) {
 
         <meta property="og:title" content="Synkrave" />
         <meta property="og:description" content="Building and developing Synkrave, a SaaS platform designed for system design." />
-        <meta property="og:image" content="https://synkrave.com/og-image.png" />
+        <meta property="og:image" content="https://www.synkrave.com/og-image.png" />
         <meta property="og:image:width" content="1200" />
         <meta property="og:image:height" content="630" />
         <meta name="twitter:card" content="summary_large_image" />
-        <meta property="og:url" content="https://synkrave.com" />
+        <meta property="og:url" content="https://www.synkrave.com" />
         <meta property="og:type" content="website" />
 
         <ScrollViewStyleReset />
