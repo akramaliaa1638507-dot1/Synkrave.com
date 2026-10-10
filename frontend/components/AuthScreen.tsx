@@ -50,7 +50,7 @@ WebBrowser.maybeCompleteAuthSession();
 const SUPPORT_EMAIL = 'support@synkrave.com';
 
 // On the live site the redirect URI is the exact string registered in Google Cloud Console
-// (https://synkrave.com). Anywhere else (localhost, native) fall back to Expo's default.
+// (https://www.synkrave.com). Anywhere else (localhost, native) fall back to Expo's default.
 const GOOGLE_REDIRECT_URI = isCanonicalWebHost() ? CANONICAL_WEB_ORIGIN : makeRedirectUri({ path: "" });
 
 const GOOGLE_CLIENT_ID = process.env.EXPO_PUBLIC_GOOGLE_CLIENT_ID?.trim() || "";
