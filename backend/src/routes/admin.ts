@@ -1,7 +1,19 @@
-import { and, desc, eq, ilike, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, isNull, lt, ne, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod/v4";
-import { db, feedback, feedbackStatus, membershipTier, users, type UserRole } from "../db";
+import {
+  adminAuditLog,
+  db,
+  feedback,
+  feedbackStatus,
+  generationHistory,
+  membershipTier,
+  projects,
+  subscriptions,
+  tokenGrants,
+  users,
+  type UserRole,
+} from "../db";
 import { getAuth } from "../middleware/auth";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { recordAdminAction } from "../lib/adminAudit";
@@ -24,24 +36,28 @@ const LIST_LIMIT_MAX = 100;
 
 const listUsersQuerySchema = z.object({
   query: z.string().trim().max(320).optional(),
-  cursor: z.string().datetime().optional(),
+  offset: z.coerce.number().int().min(0).max(100_000).optional(),
   limit: z.coerce.number().int().min(1).max(LIST_LIMIT_MAX).optional(),
 });
+
+/** Escape LIKE wildcards so "100%" or "a_b" in the search box match literally. */
+function escapeLike(value: string): string {
+  return value.replace(/[\\%_]/g, (ch) => `\\${ch}`);
+}
 
 router.get(
   "/users",
   asyncHandler(async (req, res) => {
     const input = listUsersQuerySchema.parse(req.query);
     const limit = input.limit ?? LIST_LIMIT_DEFAULT;
+    const offset = input.offset ?? 0;
 
-    const conditions = [];
-    if (input.query) {
-      conditions.push(ilike(users.email, `%${input.query}%`));
-    }
-    if (input.cursor) {
-      conditions.push(lt(users.createdAt, new Date(input.cursor)));
-    }
+    const search = input.query
+      ? sql`(${users.email} ilike ${`%${escapeLike(input.query)}%`} or ${users.displayName} ilike ${`%${escapeLike(input.query)}%`})`
+      : undefined;
 
+    // Offset paging is plenty for an admin list and, unlike a timestamp cursor, cannot skip
+    // rows that share a created_at. Newest first, id as the tie-break so pages are stable.
     const rows = await db
       .select({
         id: users.id,
@@ -54,14 +70,96 @@ router.get(
         createdAt: users.createdAt,
       })
       .from(users)
-      .where(conditions.length ? and(...conditions) : undefined)
-      .orderBy(desc(users.createdAt))
-      .limit(limit);
+      .where(search)
+      .orderBy(desc(users.createdAt), desc(users.id))
+      .limit(limit)
+      .offset(offset);
+
+    const [totalRow] = await db.select({ count: sql<number>`count(*)::int` }).from(users).where(search);
+    const total = totalRow?.count ?? 0;
+
+    res.setHeader("Cache-Control", "private, no-store");
+    res.json({ users: rows, total, hasMore: offset + rows.length < total });
+  }),
+);
+
+router.get(
+  "/users/:id",
+  asyncHandler(async (req, res) => {
+    const targetId = z.uuid().parse(req.params.id);
+
+    const [user] = await db
+      .select({
+        id: users.id,
+        email: users.email,
+        displayName: users.displayName,
+        role: users.role,
+        tier: users.tier,
+        emailVerifiedAt: users.emailVerifiedAt,
+        disabledAt: users.disabledAt,
+        lastLoginAt: users.lastLoginAt,
+        createdAt: users.createdAt,
+        hasPassword: sql<boolean>`${users.passwordHash} is not null`,
+        hasGoogle: sql<boolean>`${users.googleSub} is not null`,
+      })
+      .from(users)
+      .where(eq(users.id, targetId))
+      .limit(1);
+
+    if (user === undefined) {
+      throw new HttpError(404, "user_not_found", "No user with that id.");
+    }
+
+    const [projectRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(projects)
+      .where(eq(projects.userId, targetId));
+    const [generationRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(generationHistory)
+      .where(eq(generationHistory.userId, targetId));
+    const [balanceRow] = await db
+      .select({ balance: sql<number>`coalesce(sum(${tokenGrants.remaining}), 0)::int` })
+      .from(tokenGrants)
+      .where(and(eq(tokenGrants.userId, targetId), gt(tokenGrants.remaining, 0), gt(tokenGrants.expiresAt, sql`now()`)));
+    const [subscription] = await db
+      .select({
+        status: subscriptions.status,
+        tier: subscriptions.tier,
+        billingInterval: subscriptions.billingInterval,
+        cancelled: subscriptions.cancelled,
+        renewsAt: subscriptions.renewsAt,
+        endsAt: subscriptions.endsAt,
+      })
+      .from(subscriptions)
+      .where(eq(subscriptions.userId, targetId))
+      .orderBy(desc(subscriptions.createdAt))
+      .limit(1);
+    const recentActions = await db
+      .select({
+        id: adminAuditLog.id,
+        actorEmail: adminAuditLog.actorEmail,
+        action: adminAuditLog.action,
+        beforeState: adminAuditLog.beforeState,
+        afterState: adminAuditLog.afterState,
+        reason: adminAuditLog.reason,
+        createdAt: adminAuditLog.createdAt,
+      })
+      .from(adminAuditLog)
+      .where(eq(adminAuditLog.targetUserId, targetId))
+      .orderBy(desc(adminAuditLog.createdAt))
+      .limit(10);
 
     res.setHeader("Cache-Control", "private, no-store");
     res.json({
-      users: rows,
-      nextCursor: rows.length === limit ? rows[rows.length - 1]?.createdAt.toISOString() : null,
+      user,
+      usage: {
+        projects: projectRow?.count ?? 0,
+        generations: generationRow?.count ?? 0,
+        creditBalance: balanceRow?.balance ?? 0,
+      },
+      subscription: subscription ?? null,
+      recentActions,
     });
   }),
 );
@@ -71,8 +169,8 @@ const updateUserSchema = z
     tier: z.enum(membershipTier.enumValues).optional(),
     role: z.enum(["user", "admin"] as [UserRole, ...UserRole[]]).optional(),
     disabled: z.boolean().optional(),
-    /** Why the admin made the change. Optional for now, stored in the audit log when given. */
-    reason: z.string().trim().min(3).max(300).optional(),
+    /** Why the admin made the change. Required, and stored in the audit log. */
+    reason: z.string().trim().min(3).max(300),
   })
   .refine((v) => v.tier !== undefined || v.role !== undefined || v.disabled !== undefined, {
     message: "Provide at least one field to update.",
