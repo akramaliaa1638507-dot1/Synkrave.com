@@ -16,15 +16,23 @@ export function grantExpiryFromNow(): Date {
  * (routes/webhooks/lemonsqueezy.ts), immediately on any tier upgrade — never from an admin
  * manually editing a user's tier via routes/admin.ts. That separation is deliberate: admin
  * tier edits must never mint free tokens.
+ *
+ * `tx` is optional. Pass the transaction from db.transaction(...) when the grant must
+ * commit or roll back together with other writes (the admin credit grant does this so the
+ * grant and its audit row can never be saved without each other). Without it, the grant is
+ * written on its own, exactly as before.
  */
 export async function grantTokens(params: {
   userId: string;
   amount: number;
   source: TokenGrantSource;
   note?: string;
+  // `tx` comes from db.transaction(...). The db export is loosely typed, so it is too.
+  tx?: any;
 }): Promise<void> {
   if (params.amount <= 0) return;
-  await db.insert(tokenGrants).values({
+  const executor = params.tx ?? db;
+  await executor.insert(tokenGrants).values({
     userId: params.userId,
     source: params.source,
     amount: params.amount,
@@ -150,4 +158,4 @@ export async function refundGeneration(generationId: string): Promise<void> {
         .where(eq(generationTokenDraws.id, draw.id));
     }
   });
-}
+        }
