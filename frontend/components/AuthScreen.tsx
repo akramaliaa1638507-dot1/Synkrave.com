@@ -19,6 +19,7 @@ import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import { Feather } from "@expo/vector-icons";
 import { GoogleIcon } from "@/components/icons/GoogleIcon";
+import { BRAND } from "@/constants/brand";
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/ui/Toast';
 import { api, userFacingMessage } from '@/lib/api';
@@ -214,6 +215,12 @@ export function AuthScreen() {
   const openSupport = () => {
     Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Password%20help`).catch(() => {
       toast.error("Couldn't open email", `Write to ${SUPPORT_EMAIL} for help.`);
+    });
+  };
+
+  const openLegal = (url: string) => {
+    Linking.openURL(url).catch(() => {
+      toast.error("Couldn't open the page", `Visit ${url} in your browser.`);
     });
   };
 
@@ -590,6 +597,18 @@ export function AuthScreen() {
               Passwords are hashed on our server and never stored in plain text.
             </Text>
           </View>
+
+          <Text style={styles.legalText}>
+            By continuing, you agree to our{' '}
+            <Text style={styles.supportLink} onPress={() => openLegal(BRAND.termsUrl)} accessibilityRole="link">
+              Terms of Service
+            </Text>{' '}
+            and{' '}
+            <Text style={styles.supportLink} onPress={() => openLegal(BRAND.privacyUrl)} accessibilityRole="link">
+              Privacy Policy
+            </Text>
+            .
+          </Text>
         </ScrollView>
       </KeyboardAvoidingView>
     </SafeAreaView>
@@ -767,4 +786,5 @@ const styles = StyleSheet.create({
   footerRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 24, paddingHorizontal: 4 },
   footerIcon: { marginTop: 2, marginRight: 10 },
   footerText: { flex: 1, color: colors.mutedForeground, fontSize: 14, lineHeight: 21 },
+  legalText: { color: colors.mutedForeground, fontSize: 13, lineHeight: 20, marginTop: 16, paddingHorizontal: 4 },
 });
