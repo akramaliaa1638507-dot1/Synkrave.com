@@ -19,6 +19,7 @@ import { isApiError, userFacingMessage } from "@/lib/api";
 import { limitOf, priceOf, tierToneFor } from "@/lib/planDisplay";
 import { useSession, useSignedInUser } from "@/lib/session";
 import { useToast } from "@/components/ui/Toast";
+import { FeedbackModal } from "@/components/FeedbackModal";
 
 const CONFIRM_WINDOW_MS = 4000;
 const DELETE_CONFIRM_WORD = "DELETE";
@@ -46,6 +47,8 @@ export default function AccountScreen() {
 
   const [confirmAllLogout, setConfirmAllLogout] = useState(false);
   const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const [feedbackOpen, setFeedbackOpen] = useState(false);
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [deleteConfirmText, setDeleteConfirmText] = useState("");
@@ -191,6 +194,7 @@ export default function AccountScreen() {
           sublabel={BRAND.supportEmail}
           onPress={() => Linking.openURL(supportMailto("Support request"))}
         />
+        <MenuRow icon="message-square" label="Send feedback" onPress={() => setFeedbackOpen(true)} />
         <MenuRow icon="file-text" label="Terms of Service" onPress={() => void Linking.openURL(BRAND.termsUrl)} />
         <MenuRow icon="lock" label="Privacy Policy" onPress={() => void Linking.openURL(BRAND.privacyUrl)} />
         <MenuRow icon="log-out" label="Log out" onPress={() => void logout()} />
@@ -221,6 +225,8 @@ export default function AccountScreen() {
           This permanently removes your account and all of its data. This cannot be undone.
         </Text>
       </View>
+
+      <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
       <Modal animationType="fade" transparent visible={deleteModalOpen} onRequestClose={closeDeleteModal}>
         <View style={styles.modalOverlay}>
