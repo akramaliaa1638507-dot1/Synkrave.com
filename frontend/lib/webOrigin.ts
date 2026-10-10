@@ -39,6 +39,11 @@ const VERCEL_ENV = process.env.EXPO_PUBLIC_VERCEL_ENV;
 export function redirectToCanonicalOrigin(): boolean {
   if (VERCEL_ENV !== "production") return false;
 
+  // Kill switch: set EXPO_PUBLIC_DISABLE_CANONICAL_REDIRECT=1 in Vercel and redeploy to stop
+  // sending visitors to https://synkrave.com, for example while that domain's DNS is broken.
+  // Google sign-in will not complete on other origins while this is on.
+  if (process.env.EXPO_PUBLIC_DISABLE_CANONICAL_REDIRECT === "1") return false;
+
   const hostname = currentHostname();
   if (hostname === null) return false;
 
