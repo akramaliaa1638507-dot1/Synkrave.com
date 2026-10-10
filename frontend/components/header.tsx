@@ -7,7 +7,7 @@ import { tierToneFor } from "@/lib/planDisplay";
 import { useSignedInUser } from "@/lib/session";
 
 /**
- * Top bar: brand, BETA badge, help button and the account avatar.
+ * Top bar: brand, optional BETA badge, help button and the account avatar.
  *
  * Tapping the avatar goes straight to the full account screen (app/account.tsx) — there is
  * no intermediate dropdown/menu here anymore. Identity, plan details, and all account
@@ -32,10 +32,15 @@ function initialsOf(displayName: string | null, email: string): string {
   return (email[0] ?? "?").toUpperCase();
 }
 
-// Official brand mark (square logo, cropped to its content: 185x166) and the "Synkrave" lettering
-// taken from icon.png (212x50). They are separate images so the mark can scale on its own.
+// Official brand mark: the cyan chevron logo, cropped to its content (189x170, transparent).
 const LOGO_MARK = require("../assets/images/logo-mark.png");
-const LOGO_TEXT = require("../assets/images/logo-wordmark-text.png");
+
+// BETA badge switch. Shown by default. Set EXPO_PUBLIC_SHOW_BETA_BADGE to "0" or "false" in the
+// build environment (Vercel: Settings > Environment Variables, then redeploy) to hide it.
+// Expo inlines EXPO_PUBLIC_* values at build time, so the full name must be written out here.
+const SHOW_BETA_BADGE = !["0", "false"].includes(
+  (process.env.EXPO_PUBLIC_SHOW_BETA_BADGE ?? "").trim().toLowerCase(),
+);
 
 export function Header({ onHelpPress }: HeaderProps) {
   const colors = useColors();
@@ -44,14 +49,18 @@ export function Header({ onHelpPress }: HeaderProps) {
 
   return (
     <View style={styles.row}>
-      <View
-        accessible
-        accessibilityLabel={BRAND.name}
-        accessibilityRole="header"
-        style={styles.brandRow}
-      >
-        <Image accessible={false} source={LOGO_MARK} style={styles.logoMark} resizeMode="contain" />
-        <Image accessible={false} source={LOGO_TEXT} style={styles.logoText} resizeMode="contain" />
+      <View accessible accessibilityLabel={BRAND.name} accessibilityRole="header" style={styles.brandRow}>
+        <Image
+          accessible={false}
+          accessibilityElementsHidden
+          importantForAccessibility="no"
+          source={LOGO_MARK}
+          style={styles.logoMark}
+          resizeMode="contain"
+        />
+        <Text numberOfLines={1} style={[styles.brandName, { color: colors.foreground }]}>
+          {BRAND.name}
+        </Text>
       </View>
 
       <View style={styles.actions}>
@@ -69,10 +78,12 @@ export function Header({ onHelpPress }: HeaderProps) {
           </Pressable>
         ) : null}
 
-        <View style={[styles.betaPill, { borderColor: colors.border }]}>
-          <View style={[styles.betaDot, { backgroundColor: colors.primary }]} />
-          <Text style={[styles.betaText, { color: colors.mutedForeground }]}>BETA</Text>
-        </View>
+        {SHOW_BETA_BADGE ? (
+          <View accessibilityLabel="Beta" style={[styles.betaPill, { borderColor: colors.border }]}>
+            <View style={[styles.betaDot, { backgroundColor: colors.primary }]} />
+            <Text style={[styles.betaText, { color: colors.mutedForeground }]}>BETA</Text>
+          </View>
+        ) : null}
 
         <Pressable
           accessibilityLabel={`Open your account, signed in as ${user.email}`}
@@ -102,15 +113,16 @@ const styles = StyleSheet.create({
     alignItems: "center",
     flexDirection: "row",
     flexShrink: 1,
-    gap: 8,
+    gap: 10,
   },
   logoMark: {
     height: 30,
-    aspectRatio: 185 / 166,
+    aspectRatio: 189 / 170,
   },
-  logoText: {
-    height: 22,
-    aspectRatio: 212 / 50,
+  brandName: {
+    flexShrink: 1,
+    fontFamily: "Inter_700Bold",
+    fontSize: 19,
   },
   actions: {
     alignItems: "center",
@@ -127,22 +139,22 @@ const styles = StyleSheet.create({
   },
   betaPill: {
     alignItems: "center",
-    borderRadius: 16,
+    borderRadius: 13,
     borderWidth: 1,
     flexDirection: "row",
-    gap: 6,
-    height: 32,
-    paddingHorizontal: 11,
+    gap: 5,
+    height: 26,
+    paddingHorizontal: 8,
   },
   betaDot: {
-    borderRadius: 3,
-    height: 6,
-    width: 6,
+    borderRadius: 2.5,
+    height: 5,
+    width: 5,
   },
   betaText: {
     fontFamily: "Inter_600SemiBold",
-    fontSize: 11,
-    letterSpacing: 1.6,
+    fontSize: 10,
+    letterSpacing: 1.2,
   },
   avatar: {
     alignItems: "center",
