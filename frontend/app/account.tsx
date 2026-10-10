@@ -191,6 +191,8 @@ export default function AccountScreen() {
           sublabel={BRAND.supportEmail}
           onPress={() => Linking.openURL(supportMailto("Support request"))}
         />
+        <MenuRow icon="file-text" label="Terms of Service" onPress={() => void Linking.openURL(BRAND.termsUrl)} />
+        <MenuRow icon="lock" label="Privacy Policy" onPress={() => void Linking.openURL(BRAND.privacyUrl)} />
         <MenuRow icon="log-out" label="Log out" onPress={() => void logout()} />
         <MenuRow
           icon="shield-off"
