@@ -33,7 +33,7 @@ function initialsOf(displayName: string | null, email: string): string {
 }
 
 // Official brand mark: the cyan chevron logo, cropped to its content (189x170, transparent).
-// Rendered at an explicit 33x30 (same ratio) so layout never depends on image metadata.
+// Rendered at an explicit 40x36 (same ratio) so layout never depends on image metadata.
 const LOGO_MARK = require("../assets/images/logo-mark.png");
 
 // BETA badge switch. Shown by default. Set EXPO_PUBLIC_SHOW_BETA_BADGE to "0" or "false" in the
@@ -110,8 +110,8 @@ const styles = StyleSheet.create({
     minWidth: 0,
   },
   logoMark: {
-    height: 30,
-    width: 33,
+    height: 36,
+    width: 40,
   },
   brandName: {
     flexShrink: 1,
