@@ -127,7 +127,7 @@ export default function HomeScreen() {
   const canUseFreeform = freeformTemplate ? !freeformTemplate.locked : false;
 
   return (
-    <ScrollView ref={scrollRef} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
+    <ScrollView ref={scrollRef} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
       <Header />
       <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
         <Text style={{ color: colors.primary, fontWeight: "600" }}>My projects</Text>
