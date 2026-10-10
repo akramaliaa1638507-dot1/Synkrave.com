@@ -21,7 +21,7 @@ import * as SplashScreen from 'expo-splash-screen';
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
 
-// Web only: a build opened on its own vercel.app address is sent to https://synkrave.com before
+// Web only: a build opened on its own vercel.app address is sent to https://www.synkrave.com before
 // anything renders, so sign-in and the API always run from the one registered origin.
 const redirectingToCanonicalOrigin = redirectToCanonicalOrigin();
 
