@@ -31,9 +31,15 @@ export default function RootHtml({ children }: PropsWithChildren) {
         <meta name="theme-color" content={APP_BACKGROUND} />
         <meta name="color-scheme" content="dark" />
 
+        <link rel="icon" type="image/png" href="/favicon.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+
         <meta property="og:title" content="Synkrave" />
         <meta property="og:description" content="Building and developing Synkrave, a SaaS platform designed for system design." />
-        <meta property="og:image" content="https://synkrave.com" />
+        <meta property="og:image" content="https://synkrave.com/og-image.png" />
+        <meta property="og:image:width" content="1200" />
+        <meta property="og:image:height" content="630" />
+        <meta name="twitter:card" content="summary_large_image" />
         <meta property="og:url" content="https://synkrave.com" />
         <meta property="og:type" content="website" />
 
