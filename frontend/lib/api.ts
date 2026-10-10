@@ -471,6 +471,21 @@ export interface AdminUpdateUserInput {
   reason: string;
 }
 
+/** Most credits one admin grant can add. The server enforces the same limit. */
+export const ADMIN_GRANT_MAX = 500;
+
+export interface AdminGrantCreditsInput {
+  /** Whole credits, 1 to ADMIN_GRANT_MAX. */
+  amount: number;
+  /** Required by the server (3 to 300 characters) and stored in the audit log. */
+  reason: string;
+}
+
+export interface AdminGrantCreditsResult {
+  granted: number;
+  creditBalance: number;
+}
+
 export interface AdminUserDetail {
   user: AdminUserRow & {
     emailVerifiedAt: string | null;
@@ -838,6 +853,21 @@ export const api = {
         ...options,
         method: "PATCH",
         path: `/api/admin/users/${id}`,
+        auth: true,
+        body: input,
+      });
+    },
+
+    /** Grants credits to another user. Server refuses your own account and amounts above ADMIN_GRANT_MAX. */
+    async grantCredits(
+      id: string,
+      input: AdminGrantCreditsInput,
+      options: CallOptions = {},
+    ): Promise<AdminGrantCreditsResult> {
+      return request({
+        ...options,
+        method: "POST",
+        path: `/api/admin/users/${id}/credits`,
         auth: true,
         body: input,
       });
