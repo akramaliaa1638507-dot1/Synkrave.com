@@ -8,6 +8,7 @@ import {
   type BlueprintKind,
   type KindBlueprint,
 } from "../db";
+import { attachUpstreamDetail } from "./failure-detail";
 import { HttpError } from "./http";
 import { BLUEPRINT_SYSTEM_PROMPT, BLUEPRINT_TOOL, BLUEPRINT_TOOL_NAME } from "./blueprintPrompt";
 import { getKindGeneration, withServerFields } from "./kind-tools";
@@ -71,7 +72,10 @@ export async function generateBlueprint(apiModelId: string, prompt: string): Pro
     // HttpError responses are not logged by the global error handler — only unexpected errors
     // are. Losing this line would mean nobody can ever see why generation is failing.
     console.error("[anthropic] request failed", error);
-    throw new HttpError(502, "generation_upstream_error", "The AI engine couldn't be reached. Try again in a moment.");
+    throw attachUpstreamDetail(
+      new HttpError(502, "generation_upstream_error", "The AI engine couldn't be reached. Try again in a moment."),
+      error,
+    );
   }
 
   const toolUse = response.content.find(
@@ -141,7 +145,10 @@ export async function generateKindBlueprint(
     });
   } catch (error) {
     console.error("[anthropic] request failed", error);
-    throw new HttpError(502, "generation_upstream_error", "The AI engine couldn't be reached. Try again in a moment.");
+    throw attachUpstreamDetail(
+      new HttpError(502, "generation_upstream_error", "The AI engine couldn't be reached. Try again in a moment."),
+      error,
+    );
   }
 
   // A cut-off tool call is truncated JSON. Say so, instead of reporting a confusing shape error.
@@ -171,4 +178,4 @@ export async function generateKindBlueprint(
     inputTokens: response.usage.input_tokens,
     outputTokens: response.usage.output_tokens,
   };
-    }
+      }
