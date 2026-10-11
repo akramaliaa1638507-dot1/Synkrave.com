@@ -66,7 +66,7 @@ export * from "./validation";
  *   which grants a given generation drew from and how much, so a refund (stale/failed run)
  *   can credit the precise grants that were spent — never a different or newer grant.
  * - A tier_allotment grant is issued ONLY from a verified Lemon Squeezy webhook event
- *   (routes/webhooks/lemonsqueezy.ts), immediately on any upgrade, never from an admin
+ *   (routes/webhooks.ts), immediately on any upgrade, never from an admin
  *   manually editing a user's tier (routes/admin.ts) — that must remain grant-free by design.
  */
 
