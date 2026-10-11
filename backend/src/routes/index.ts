@@ -4,6 +4,7 @@ import admin from "./admin";
 import adminStats from "./adminStats";
 import auth from "./auth";
 import billing from "./billing";
+import cron from "./cron";
 import database from "./database";
 import feedback from "./feedback";
 import generate from "./generate";
@@ -33,6 +34,8 @@ import webhooks from "./webhooks";
  *            GET  /api/billing/plans
  *            POST /api/webhooks/lemonsqueezy (signature-verified, not session-auth'd —
  *                 see routes/webhooks.ts and the raw-body exception in app.ts)
+ *            GET  /api/cron/subscription-sweep (Vercel Cron, bearer CRON_SECRET, not
+ *                 session-auth'd — see routes/cron.ts)
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
  *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
@@ -76,6 +79,7 @@ router.use("/admin", adminStats);
 
 router.use(billing);
 router.use(webhooks);
+router.use(cron);
 
 router.use(auth);
 router.use(passwordReset);
