@@ -7,6 +7,7 @@ import { CategoryTabs } from "@/components/CategoryTabs";
 import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { EditPanel } from "@/components/EditPanel";
 import { Header } from "@/components/header";
+import { HelperChat } from "@/components/HelperChat";
 import { ModelPicker } from "@/components/ModelPicker";
 import { OutputWorkspace } from "@/components/outputWorkspace";
 import { PromptWorkbench } from "@/components/promptWorkbench";
@@ -29,6 +30,7 @@ export default function HomeScreen() {
   const [selectedModelId, setSelectedModelId] = useState<string | null>(null);
   const [activeCategory, setActiveCategory] = useState<BlueprintKind>("website");
   const [prompt, setPrompt] = useState("");
+  const [helpOpen, setHelpOpen] = useState(false);
   const generation = useBlueprintGeneration(openPlans);
   const { state: session } = useSession();
   const editing = useProjectEdit({ onUpgrade: openPlans, getModel: () => selectedModelId ?? undefined });
@@ -128,7 +130,7 @@ export default function HomeScreen() {
 
   return (
     <ScrollView ref={scrollRef} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
-      <Header />
+      <Header onHelpPress={() => setHelpOpen(true)} />
       <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
         <Text style={{ color: colors.primary, fontWeight: "600" }}>My projects</Text>
       </Pressable>
@@ -189,6 +191,7 @@ export default function HomeScreen() {
       ) : null}
       {/* Every tier sees this — previously only visible on /plans, so most users never saw it. */}
       <ComingSoonBanner />
+      <HelperChat visible={helpOpen} onClose={() => setHelpOpen(false)} />
     </ScrollView>
   );
-      }
+    }
