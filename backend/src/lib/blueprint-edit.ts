@@ -10,6 +10,7 @@ import {
 } from "../db";
 import { getClient } from "./anthropic";
 import { sumUsage, type EditTokenUsage } from "./edit-pricing";
+import { attachUpstreamDetail } from "./failure-detail";
 import { HttpError } from "./http";
 import {
   PATCH_MAX_OUTPUT_TOKENS,
@@ -239,11 +240,14 @@ export async function editBlueprint(input: EditBlueprintInput): Promise<EditBlue
       });
     } catch (error) {
       console.error("[blueprint-edit] request failed", error);
-      throw new BlueprintEditError(
-        502,
-        "edit_upstream_error",
-        "The AI engine couldn't be reached. Try again in a moment.",
-        usages.length > 0 ? sumUsage(usages) : NO_USAGE,
+      throw attachUpstreamDetail(
+        new BlueprintEditError(
+          502,
+          "edit_upstream_error",
+          "The AI engine couldn't be reached. Try again in a moment.",
+          usages.length > 0 ? sumUsage(usages) : NO_USAGE,
+        ),
+        error,
       );
     }
 
