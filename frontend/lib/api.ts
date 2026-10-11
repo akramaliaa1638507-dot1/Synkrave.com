@@ -529,6 +529,35 @@ export interface AdminFeedbackListResult {
   nextCursor: string | null;
 }
 
+/**
+ * Usage numbers for the admin stats screen (GET /api/admin/stats). No revenue yet. "active7" counts
+ * people whose last sign-in was in the last 7 days, and costs only include generations that
+ * recorded one, so both can read low.
+ */
+export interface AdminStats {
+  generatedAt: string;
+  users: {
+    total: number;
+    new7: number;
+    new30: number;
+    active7: number;
+    disabled: number;
+    byTier: Record<string, number>;
+  };
+  generations: {
+    last7: number;
+    last30: number;
+    completed30: number;
+    failed30: number;
+    pending30: number;
+    costUsd7: number;
+    costUsd30: number;
+    topModels: { model: string; count: number; costUsd: number }[];
+  };
+  projects: { total: number; new7: number };
+  feedback: { total: number; unread: number; averageRating: number };
+}
+
 // ---------------------------------------------------------------------------
 // Feedback sent by signed-in users (POST /api/feedback). One per user per 24 hours:
 // a second one gets ApiError code "feedback_limit" (429).
@@ -934,6 +963,16 @@ export const api = {
         path: `/api/admin/feedback/${id}`,
         auth: true,
         body: { status },
+      });
+    },
+
+    /** Usage numbers: users, generations over the last 30 days, projects and feedback. */
+    async getStats(options: CallOptions = {}): Promise<AdminStats> {
+      return request({
+        ...options,
+        method: "GET",
+        path: "/api/admin/stats",
+        auth: true,
       });
     },
   },
