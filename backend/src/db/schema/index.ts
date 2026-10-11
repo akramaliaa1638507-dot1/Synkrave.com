@@ -345,10 +345,21 @@ export const tokenGrants = pgTable(
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
     /** Free-form audit note, e.g. which webhook event or Lemon Squeezy order produced this grant. */
     note: text("note"),
+    /**
+     * Idempotency key for grants minted from an external event, e.g. "lemonsqueezy:invoice:123".
+     * A second grant with the same (source, source_ref) is rejected by the unique index below,
+     * so a replayed or reprocessed webhook can never grant twice. Null for admin grants.
+     * Added by hand in Neon: backend/manual-sql/2026-10-11_token_grant_source_ref.sql.
+     */
+    sourceRef: text("source_ref"),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
     index("token_grants_user_active_idx").on(t.userId, t.expiresAt),
+    uniqueIndex("token_grants_source_ref_uidx")
+      .on(t.source, t.sourceRef)
+      .where(sql`${t.sourceRef} is not null`),
+    check("token_grants_source_ref_length", sql`${t.sourceRef} is null or char_length(${t.sourceRef}) between 1 and 200`),
     check("token_grants_amount_positive", sql`${t.amount} > 0`),
     check("token_grants_remaining_range", sql`${t.remaining} >= 0 and ${t.remaining} <= ${t.amount}`),
     check("token_grants_expiry_after_grant", sql`${t.expiresAt} > ${t.grantedAt}`),
