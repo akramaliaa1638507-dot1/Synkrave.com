@@ -131,7 +131,7 @@ function countOf(doc: Record<string, unknown>, key: string): number {
  * Whether a validated blueprint has enough in it to be worth showing: schema-valid is not the same
  * as useful, because every collection defaults to []. The client shows "no usable blueprint"
  * instead of an empty success when this is false. Legacy v1 blueprints keep their old rule
- * (at least one entity), the same one normalize.ts applies.
+ * (at least one entity).
  */
 export function isUsableBlueprint(blueprint: StoredBlueprint): boolean {
   const doc = blueprint as unknown as Record<string, unknown>;
@@ -149,4 +149,3 @@ export function isUsableBlueprint(blueprint: StoredBlueprint): boolean {
     }
   }
 }
-
