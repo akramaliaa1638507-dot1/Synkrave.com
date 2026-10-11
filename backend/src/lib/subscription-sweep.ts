@@ -57,9 +57,11 @@ export async function sweepLapsedSubscriptions(now: Date = new Date()): Promise<
       )
       .returning({ userId: subscriptions.userId });
 
-    const userIds: string[] = [
-      ...new Set(lapsed.map((row) => String(row.userId))),
-    ];
+    const userIdSet = new Set<string>();
+    for (const row of lapsed) {
+      userIdSet.add(String(row.userId));
+    }
+    const userIds: string[] = Array.from(userIdSet);
 
     let tiersChanged = 0;
     if (userIds.length > 0) {
