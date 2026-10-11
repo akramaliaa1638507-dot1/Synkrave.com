@@ -1,4 +1,10 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "framework": "express"
+  "framework": "express",
+  "crons": [
+    {
+      "path": "/api/cron/subscription-sweep",
+      "schedule": "0 4 * * *"
+    }
+  ]
 }
