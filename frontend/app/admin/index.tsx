@@ -9,8 +9,8 @@ import { useToast } from "@/components/ui/Toast";
 
 /**
  * Admin users list: search by email or name, newest first, 25 per page. Tap a row for the
- * detail screen, where every change is made (and audited). The role gate lives in
- * app/admin/_layout.tsx; the real enforcement is on the backend.
+ * detail screen, where every change is made (and audited). The message icon at the top opens the
+ * feedback inbox. The role gate lives in app/admin/_layout.tsx; the real enforcement is on the backend.
  */
 
 const PAGE_SIZE = 25;
@@ -79,9 +79,14 @@ export default function AdminUsersScreen() {
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>Admin: Users</Text>
-        <Pressable onPress={() => void fetchPage(query, 0, "replace")} hitSlop={12}>
-          <Feather name="refresh-cw" size={20} color={colors.mutedForeground} />
-        </Pressable>
+        <View style={styles.headerActions}>
+          <Pressable accessibilityLabel="Feedback inbox" onPress={() => router.push("/admin/feedback")} hitSlop={12}>
+            <Feather name="message-square" size={20} color={colors.foreground} />
+          </Pressable>
+          <Pressable accessibilityLabel="Refresh" onPress={() => void fetchPage(query, 0, "replace")} hitSlop={12}>
+            <Feather name="refresh-cw" size={20} color={colors.mutedForeground} />
+          </Pressable>
+        </View>
       </View>
 
       <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
@@ -174,6 +179,7 @@ function Badge({ label, color }: { label: string; color: string }) {
 const styles = StyleSheet.create({
   container: { flex: 1, paddingHorizontal: 16 },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between", marginBottom: 14 },
+  headerActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   title: { fontSize: 17, fontWeight: "600" },
   searchBox: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 44, marginBottom: 12 },
   searchInput: { flex: 1, fontSize: 15, paddingVertical: 8 },
