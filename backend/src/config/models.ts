@@ -57,8 +57,9 @@ export const MODELS: readonly ModelDefinition[] = [
     status: "active",
     recommended: true,
     apiModelId: "claude-fable-5-1",
-    // PLACEHOLDER, not Anthropic's official prices. Replace with the real input/output rates.
-    rates: { inputUsdPerMTok: 15, outputUsdPerMTok: 75 },
+    // Official API prices, confirmed by the owner on 2026-10-11: $10 per million input tokens,
+    // $50 per million output tokens.
+    rates: { inputUsdPerMTok: 10, outputUsdPerMTok: 50 },
   },
   {
     id: "gemini-3-5-pro",
