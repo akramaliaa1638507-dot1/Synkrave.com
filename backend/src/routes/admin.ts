@@ -1,4 +1,4 @@
-import { and, desc, eq, gt, ilike, isNull, lt, ne, sql } from "drizzle-orm";
+import { and, desc, eq, gt, ilike, isNull, lt, ne, or, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod/v4";
 import {
@@ -16,7 +16,7 @@ import {
 } from "../db";
 import { getAuth } from "../middleware/auth";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
-import { recordAdminAction } from "../lib/adminAudit";
+import { ADMIN_ACTIONS, recordAdminAction } from "../lib/adminAudit";
 import { getEntitledTier } from "../lib/billing-sync";
 import { grantTokens } from "../lib/tokenWallet";
 
@@ -31,8 +31,9 @@ import { grantTokens } from "../lib/tokenWallet";
  *                                   refuses a tier change while the user has an active
  *                                   subscription, since Lemon Squeezy owns that tier)
  *   POST  /admin/users/:id/credits  grant credits (audited, capped per call, never to yourself)
+ *   GET   /admin/audit              the audit log: search by admin or user email, filter by action
  *   GET   /admin/feedback           list + filter by status (each row carries the sender's email)
- *   PATCH /admin/feedback/:id       change status
+ *   PATCH /admin/feedback/:id       change status (audited when the status really changes)
  */
 
 const router = Router();
@@ -357,6 +358,59 @@ router.post(
   }),
 );
 
+const listAuditQuerySchema = z.object({
+  /** Matches the admin's email or the affected user's email (the snapshots stored on each row). */
+  query: z.string().trim().max(320).optional(),
+  action: z.enum(ADMIN_ACTIONS).optional(),
+  offset: z.coerce.number().int().min(0).max(100_000).optional(),
+  limit: z.coerce.number().int().min(1).max(LIST_LIMIT_MAX).optional(),
+});
+
+router.get(
+  "/audit",
+  asyncHandler(async (req, res) => {
+    const input = listAuditQuerySchema.parse(req.query);
+    const limit = input.limit ?? LIST_LIMIT_DEFAULT;
+    const offset = input.offset ?? 0;
+
+    const conditions = [];
+    if (input.action) {
+      conditions.push(eq(adminAuditLog.action, input.action));
+    }
+    if (input.query) {
+      const pattern = `%${escapeLike(input.query)}%`;
+      conditions.push(or(ilike(adminAuditLog.actorEmail, pattern), ilike(adminAuditLog.targetEmail, pattern)));
+    }
+    const where = conditions.length ? and(...conditions) : undefined;
+
+    // The email columns are snapshots, so rows stay searchable after an account is deleted.
+    // targetUserId is null once the target account is gone. ip_address is not returned here.
+    const rows = await db
+      .select({
+        id: adminAuditLog.id,
+        actorEmail: adminAuditLog.actorEmail,
+        action: adminAuditLog.action,
+        targetUserId: adminAuditLog.targetUserId,
+        targetEmail: adminAuditLog.targetEmail,
+        beforeState: adminAuditLog.beforeState,
+        afterState: adminAuditLog.afterState,
+        reason: adminAuditLog.reason,
+        createdAt: adminAuditLog.createdAt,
+      })
+      .from(adminAuditLog)
+      .where(where)
+      .orderBy(desc(adminAuditLog.createdAt), desc(adminAuditLog.id))
+      .limit(limit)
+      .offset(offset);
+
+    const [totalRow] = await db.select({ count: sql<number>`count(*)::int` }).from(adminAuditLog).where(where);
+    const total = totalRow?.count ?? 0;
+
+    res.setHeader("Cache-Control", "private, no-store");
+    res.json({ entries: rows, total, hasMore: offset + rows.length < total });
+  }),
+);
+
 const listFeedbackQuerySchema = z.object({
   status: z.enum(feedbackStatus.enumValues).optional(),
   cursor: z.string().datetime().optional(),
@@ -410,18 +464,39 @@ const updateFeedbackSchema = z.strictObject({
 router.patch(
   "/feedback/:id",
   asyncHandler(async (req, res) => {
+    const { user: actingAdmin } = getAuth(req);
     const feedbackId = z.uuid().parse(req.params.id);
     const input = parseBody(updateFeedbackSchema, req.body);
 
-    const [updated] = await db
-      .update(feedback)
-      .set({ status: input.status })
-      .where(eq(feedback.id, feedbackId))
-      .returning();
+    // The status change and its audit row commit together. Setting the status a message
+    // already has changes nothing, writes nothing and leaves no audit row. No reason is
+    // required: this is routine inbox triage, not an account change.
+    const updated = await db.transaction(async (tx) => {
+      const [before] = await tx.select().from(feedback).where(eq(feedback.id, feedbackId)).limit(1);
 
-    if (updated === undefined) {
-      throw new HttpError(404, "feedback_not_found", "No feedback with that id.");
-    }
+      if (before === undefined) {
+        throw new HttpError(404, "feedback_not_found", "No feedback with that id.");
+      }
+      if (before.status === input.status) {
+        return before;
+      }
+
+      const [after] = await tx
+        .update(feedback)
+        .set({ status: input.status })
+        .where(eq(feedback.id, feedbackId))
+        .returning();
+
+      await recordAdminAction(tx, {
+        actor: { id: actingAdmin.id, email: actingAdmin.email },
+        action: "feedback.status",
+        before: { status: before.status },
+        after: { status: input.status, feedbackId },
+        ipAddress: req.ip,
+      });
+
+      return after;
+    });
 
     res.json({ feedback: updated });
   }),
