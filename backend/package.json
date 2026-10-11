@@ -7,9 +7,6 @@
   "scripts": {
     "dev": "tsx watch src/dev.ts",
     "typecheck": "tsc --noEmit",
-    "db:generate": "drizzle-kit generate --config ./drizzle.config.ts",
-    "db:check": "drizzle-kit check --config ./drizzle.config.ts",
-    "db:migrate": "drizzle-kit migrate --config ./drizzle.config.ts",
     "check:kinds": "tsx src/check-kinds.ts",
     "check:edit": "tsx src/check-edit-flow.ts"
   },
@@ -26,7 +23,6 @@
     "@types/cors": "^2.8.17",
     "@types/express": "^4.17.21",
     "@types/node": "^22.0.0",
-    "drizzle-kit": "^0.31.10",
     "tsx": "^4.21.0",
     "typescript": "~5.9.3"
   }
