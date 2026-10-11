@@ -284,6 +284,12 @@ export const generationHistory = pgTable(
     blueprint: jsonb("blueprint").$type<StoredBlueprint>(),
     status: generationStatus("status").notNull().default("pending"),
     errorMessage: text("error_message"),
+    /**
+     * Admin-only note on WHY a run failed, e.g. "generation_upstream_error: upstream 400
+     * invalid_request_error: ...". Never sent to the app. Written by src/lib/failure-detail.ts.
+     * Added by hand in Neon: backend/manual-sql/2026-10-12_generation_error_detail.sql.
+     */
+    errorDetail: text("error_detail"),
     model: text("model"),
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
@@ -312,6 +318,10 @@ export const generationHistory = pgTable(
       sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`,
     ),
     check("generation_history_run_cost_range", sql`${t.runCost} between 1 and 20`),
+    check(
+      "generation_history_error_detail_length",
+      sql`${t.errorDetail} is null or char_length(${t.errorDetail}) <= 300`,
+    ),
     check(
       "generation_history_usage_non_negative",
       sql`(${t.inputTokens} is null or ${t.inputTokens} >= 0)
