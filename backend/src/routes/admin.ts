@@ -28,7 +28,7 @@ import { grantTokens } from "../lib/tokenWallet";
  *   PATCH /admin/users/:id          change tier / role / disabled state (audited, see
  *                                   src/lib/adminAudit.ts; refuses to remove the last admin)
  *   POST  /admin/users/:id/credits  grant credits (audited, capped per call, never to yourself)
- *   GET   /admin/feedback           list + filter by status
+ *   GET   /admin/feedback           list + filter by status (each row carries the sender's email)
  *   PATCH /admin/feedback/:id       change status
  */
 
@@ -364,9 +364,20 @@ router.get(
       conditions.push(lt(feedback.createdAt, new Date(input.cursor)));
     }
 
+    // userEmail is null when the sender has since deleted their account (user_id is cleared then).
     const rows = await db
-      .select()
+      .select({
+        id: feedback.id,
+        userId: feedback.userId,
+        userEmail: users.email,
+        tierAtSubmission: feedback.tierAtSubmission,
+        rating: feedback.rating,
+        comment: feedback.comment,
+        status: feedback.status,
+        createdAt: feedback.createdAt,
+      })
       .from(feedback)
+      .leftJoin(users, eq(feedback.userId, users.id))
       .where(conditions.length ? and(...conditions) : undefined)
       .orderBy(desc(feedback.createdAt))
       .limit(limit);
@@ -386,12 +397,13 @@ const updateFeedbackSchema = z.strictObject({
 router.patch(
   "/feedback/:id",
   asyncHandler(async (req, res) => {
+    const feedbackId = z.uuid().parse(req.params.id);
     const input = parseBody(updateFeedbackSchema, req.body);
 
     const [updated] = await db
       .update(feedback)
       .set({ status: input.status })
-      .where(eq(feedback.id, req.params.id))
+      .where(eq(feedback.id, feedbackId))
       .returning();
 
     if (updated === undefined) {
