@@ -32,7 +32,12 @@ import {
  * greeting below is drawn by the app, not sent to the model.
  *
  * Only finished question and answer pairs are kept, so the history sent along always alternates
- * user / assistant and ends with an assistant turn, which is what the server requires.
+ * user / assistant and ends with an assistant turn, which is what the server requires. The question
+ * being answered is held separately as `pending` and drawn as a bubble until its answer arrives; if
+ * the request fails it is put back in the text box and never enters the history.
+ *
+ * HISTORY_SENT should match the server's HELPER_MAX_HISTORY_MESSAGES
+ * (backend/src/config/helper-knowledge.ts).
  */
 
 interface Props {
@@ -49,6 +54,8 @@ export function HelperChat({ visible, onClose }: Props) {
   const insets = useSafeAreaInsets();
   const [turns, setTurns] = useState<HelperTurn[]>([]);
   const [input, setInput] = useState("");
+  // The question being answered right now. Shown as a bubble until the answer arrives.
+  const [pending, setPending] = useState<string | null>(null);
   const [remaining, setRemaining] = useState<number | null>(null);
   const [sending, setSending] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -92,8 +99,6 @@ export function HelperChat({ visible, onClose }: Props) {
       setSending(false);
     }
   };
-
-  const [pending, setPending] = useState<string | null>(null);
 
   const bubble = (role: HelperTurn["role"], content: string, key: string) => {
     const mine = role === "user";
