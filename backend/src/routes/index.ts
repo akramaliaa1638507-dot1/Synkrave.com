@@ -1,6 +1,7 @@
 import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/auth";
 import admin from "./admin";
+import adminFailures from "./adminFailures";
 import adminStats from "./adminStats";
 import auth from "./auth";
 import billing from "./billing";
@@ -49,6 +50,7 @@ import webhooks from "./webhooks";
  *            GET  /api/admin/users, PATCH /api/admin/users/:id
  *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
  *            GET  /api/admin/stats
+ *            GET  /api/admin/failures
  *
  * There is no ambient auth middleware here or in app.ts — every non-public route applies
  * requireAuth itself (see the route file). Mounting a router below does not imply it's
@@ -76,6 +78,7 @@ router.use(database);
 router.use("/admin", ...requireRole("admin"));
 router.use("/admin", admin);
 router.use("/admin", adminStats);
+router.use("/admin", adminFailures);
 
 router.use(billing);
 router.use(webhooks);
