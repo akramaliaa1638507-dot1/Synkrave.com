@@ -10,8 +10,8 @@ import { useToast } from "@/components/ui/Toast";
 /**
  * Admin users list: search by email or name, newest first, 25 per page. Tap a row for the
  * detail screen, where every change is made (and audited). The icons at the top open the usage
- * stats, the feedback inbox and the audit log. The role gate lives in app/admin/_layout.tsx; the
- * real enforcement is on the backend.
+ * stats, the failed generations, the feedback inbox and the audit log. The role gate lives in
+ * app/admin/_layout.tsx; the real enforcement is on the backend.
  */
 
 const PAGE_SIZE = 25;
@@ -83,6 +83,9 @@ export default function AdminUsersScreen() {
         <View style={styles.headerActions}>
           <Pressable accessibilityLabel="Usage stats" onPress={() => router.push("/admin/stats")} hitSlop={12}>
             <Feather name="bar-chart-2" size={20} color={colors.foreground} />
+          </Pressable>
+          <Pressable accessibilityLabel="Failed generations" onPress={() => router.push("/admin/failures")} hitSlop={12}>
+            <Feather name="alert-triangle" size={20} color={colors.foreground} />
           </Pressable>
           <Pressable accessibilityLabel="Feedback inbox" onPress={() => router.push("/admin/feedback")} hitSlop={12}>
             <Feather name="message-square" size={20} color={colors.foreground} />
