@@ -1,10 +1,9 @@
 import { createHash, createHmac, timingSafeEqual } from "node:crypto";
-import { eq } from "drizzle-orm";
+import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
-import { db, webhookEvents, users, type MembershipTier } from "../db";
+import { db, webhookEvents } from "../db";
 import { getEnv } from "../config/env";
-import { getPlan } from "../config/plans";
-import { grantTokens } from "../lib/tokenWallet";
+import { handleLemonSqueezyEvent } from "../lib/billing-sync";
 import { asyncHandler, HttpError } from "../lib/http";
 
 /**
@@ -22,6 +21,14 @@ import { asyncHandler, HttpError } from "../lib/http";
  * the path-specific exception in app.ts. If that wiring is ever removed, req.body here
  * will already be a parsed object, not a Buffer, and signature verification will fail
  * on every request.
+ *
+ * What happens to an event (all the database logic is in src/lib/billing-sync.ts):
+ *   - Every delivery is stored first, keyed by a hash of its raw body.
+ *   - A byte-identical redelivery of an event that was PROCESSED is acknowledged and skipped.
+ *   - A redelivery of an event that FAILED is processed again (attempts is incremented). A
+ *     failure answers 500 so Lemon Squeezy retries; it is never turned into a silent 200.
+ *   - Processing is one transaction: subscription row, tier and token grant commit together.
+ *   - Token grants are idempotent per invoice, so reprocessing can never grant twice.
  */
 
 const router = Router();
@@ -33,10 +40,6 @@ function verifySignature(rawBody: Buffer, signatureHeader: string | undefined, s
   const givenBuf = Buffer.from(signatureHeader, "utf8");
   if (expectedBuf.length !== givenBuf.length) return false;
   return timingSafeEqual(expectedBuf, givenBuf);
-}
-
-function isMembershipTier(value: unknown): value is MembershipTier {
-  return typeof value === "string" && ["free", "starter", "pro", "elite", "enterprise"].includes(value);
 }
 
 router.post(
@@ -55,10 +58,15 @@ router.post(
       throw new HttpError(401, "invalid_signature", "Webhook signature verification failed.");
     }
 
-    const payload = JSON.parse(rawBody.toString("utf8"));
+    let payload: any;
+    try {
+      payload = JSON.parse(rawBody.toString("utf8"));
+    } catch {
+      throw new HttpError(400, "invalid_payload", "Webhook body is not valid JSON.");
+    }
     const eventName: string | undefined = payload?.meta?.event_name;
-    // Content-derived id, not something LS sends explicitly — a byte-identical replayed
-    // delivery hashes the same and is rejected by webhook_events_provider_event_uidx.
+    // Content-derived id, not something LS sends explicitly. A byte-identical redelivery
+    // hashes the same and lands on webhook_events_provider_event_uidx.
     const eventId = createHash("sha256").update(rawBody).digest("hex");
 
     const [inserted] = await db
@@ -72,82 +80,51 @@ router.post(
       .onConflictDoNothing()
       .returning({ id: webhookEvents.id });
 
-    if (!inserted) {
-      res.status(200).json({ received: true, duplicate: true });
-      return;
+    let rowId: string;
+    if (inserted) {
+      rowId = inserted.id;
+    } else {
+      const [existing] = await db
+        .select({ id: webhookEvents.id, processedAt: webhookEvents.processedAt })
+        .from(webhookEvents)
+        .where(and(eq(webhookEvents.provider, "lemonsqueezy"), eq(webhookEvents.providerEventId, eventId)))
+        .limit(1);
+      if (!existing) {
+        throw new HttpError(500, "webhook_event_missing", "Could not load the stored webhook event.");
+      }
+      if (existing.processedAt !== null) {
+        res.status(200).json({ received: true, duplicate: true });
+        return;
+      }
+      // Stored earlier but never processed (the previous attempt failed). Try again.
+      rowId = existing.id;
     }
 
+    await db
+      .update(webhookEvents)
+      .set({ attempts: sql`${webhookEvents.attempts} + 1` })
+      .where(eq(webhookEvents.id, rowId));
+
     try {
-      await handleEvent(eventName, payload);
-      await db.update(webhookEvents).set({ processedAt: new Date() }).where(eq(webhookEvents.id, inserted.id));
-    } catch (error) {
+      await db.transaction(async (tx: any) => {
+        await handleLemonSqueezyEvent(tx, eventName, payload);
+      });
       await db
         .update(webhookEvents)
-        .set({ processingError: error instanceof Error ? error.message : String(error) })
-        .where(eq(webhookEvents.id, inserted.id));
+        .set({ processedAt: new Date(), processingError: null })
+        .where(eq(webhookEvents.id, rowId));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      console.error("[webhook] lemonsqueezy event failed", { eventName, rowId, message });
+      await db
+        .update(webhookEvents)
+        .set({ processingError: message.slice(0, 1000) })
+        .where(eq(webhookEvents.id, rowId));
       throw error;
     }
 
     res.status(200).json({ received: true });
   }),
 );
-
-/**
- * Field paths (payload.meta.custom_data.user_id / .tier) rely on custom checkout data set
- * in routes/billing.ts's checkout() — confirm LS actually round-trips checkout[custom][...]
- * fields back into meta.custom_data on the webhook payload; this is the standard LS
- * behavior but has not been confirmed against a live delivery.
- */
-async function handleEvent(eventName: string | undefined, payload: any): Promise<void> {
-  switch (eventName) {
-    case "subscription_created":
-    case "subscription_updated":
-    case "subscription_payment_success": {
-      const userId: string | undefined = payload?.meta?.custom_data?.user_id;
-      const tier: unknown = payload?.meta?.custom_data?.tier;
-
-      if (!userId || !isMembershipTier(tier)) {
-        throw new Error(
-          `Missing or unrecognized user_id/tier in webhook custom_data: ${JSON.stringify(payload?.meta?.custom_data)}`,
-        );
-      }
-
-      const plan = getPlan(tier);
-
-      // Tier change and the immediate token grant happen together, from this verified
-      // event only. routes/admin.ts's manual tier edit must never call grantTokens.
-      await db.update(users).set({ tier }).where(eq(users.id, userId));
-      await grantTokens({
-        userId,
-        amount: plan.limit.runs,
-        source: "tier_allotment",
-        note: `${eventName} — ${tier}`,
-      });
-      break;
-    }
-    case "subscription_cancelled": {
-      // Standard practice: cancellation stops the NEXT renewal, it does not revoke
-      // access already paid for. users.tier is intentionally left untouched here —
-      // the user keeps their current tier and features until the paid period actually
-      // ends (subscription_expired, below). Existing token grants are untouched either
-      // way, per policy: each grant's 365-day clock is independent of subscription status.
-      break;
-    }
-    case "subscription_expired": {
-      // The paid period has genuinely ended — either the user cancelled and rode it out,
-      // or payment failed and LS gave up retrying. This is the actual access cutoff:
-      // revert to free. Existing token grants are still left untouched — they keep
-      // expiring on their own 365-day schedules regardless of tier.
-      const userId: string | undefined = payload?.meta?.custom_data?.user_id;
-      if (!userId) {
-        throw new Error(`Missing user_id in subscription_expired custom_data: ${JSON.stringify(payload?.meta)}`);
-      }
-      await db.update(users).set({ tier: "free" }).where(eq(users.id, userId));
-      break;
-    }
-    default:
-      break;
-  }
-}
 
 export default router;
