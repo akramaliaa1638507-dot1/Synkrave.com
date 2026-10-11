@@ -10,6 +10,7 @@ import database from "./database";
 import feedback from "./feedback";
 import generate from "./generate";
 import gitConnections from "./gitConnections";
+import helperChat from "./helper-chat";
 import projectCheck from "./projectCheck";
 import projectEdit from "./projectEdit";
 import projectEditHistory from "./projectEditHistory";
@@ -45,7 +46,8 @@ import webhooks from "./webhooks";
  *              POST /api/projects/:id/deploy/vercel, GET /api/projects/:id/deploy/vercel/:deploymentId,
  *              GET/PUT/DELETE /api/git/connections,
  *              GET/PUT/DELETE /api/vercel/connection,
- *              POST /api/feedback
+ *              POST /api/feedback,
+ *              GET /api/helper-chat/status, POST /api/helper-chat (free helper chatbot, daily limit)
  *   admin    GET  /api/health/database
  *            GET  /api/admin/users, PATCH /api/admin/users/:id
  *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
@@ -101,6 +103,7 @@ router.use(projectDeployVercel);
 router.use(gitConnections);
 router.use(vercelConnections);
 router.use(feedback);
+router.use(helperChat);
 
 router.use(models);
 router.use(templates);
