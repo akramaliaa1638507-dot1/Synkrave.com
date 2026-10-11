@@ -3,7 +3,7 @@ import { authedJson } from "./authedFetch";
 import { isKindBlueprint } from "./blueprintSummary";
 
 /**
- * Vercel connection and preview deploy calls (backend routes/vercelConnections.ts and
+ * Vercel connection and preview deploy calls (backend routes/vercel-connections.ts and
  * routes/projectDeployVercel.ts).
  *
  *   getVercelConnection()                  -> the saved connection, or null
@@ -147,4 +147,4 @@ export async function getVercelDeployment(projectId: string, deploymentId: strin
   const deployment = isRecord(data) ? parseDeployment(data["result"]) : null;
   if (deployment === null) throw invalidResponse();
   return deployment;
-}
+    }
