@@ -57,9 +57,10 @@ import webhooks from "./webhooks";
  * src/lib/tokenWallet.ts) before calling the provider. failStalePendingRuns also refunds
  * any tokens a timed-out run had already drawn.
  *
- * /api/webhooks/lemonsqueezy is the only place a user's tier is upgraded and the only
- * place tier_allotment token grants are ever minted — routes/admin.ts's manual tier edit
- * deliberately never grants tokens, to prevent free tokens from an admin correction.
+ * /api/webhooks/lemonsqueezy (via lib/billing-sync.ts) is the only place a subscriber's tier is
+ * set and the only place tier_allotment token grants are minted, once per paid invoice.
+ * routes/admin.ts never grants tokens on a tier edit and refuses tier edits for users with
+ * an active subscription.
  */
 
 const router = Router();
