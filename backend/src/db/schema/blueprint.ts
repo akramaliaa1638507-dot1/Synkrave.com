@@ -4,8 +4,8 @@ import { z } from "zod/v4";
  * The ORIGINAL (v1) website blueprint: entities, APIs, pages, user flows.
  *
  * This file is frozen on purpose. It has no `kind` field, and every blueprint stored before the
- * category redesign is this shape. normalize.ts, validation.ts and the legacy generation path
- * are written against it. A stored value with no `kind` is a v1 website blueprint.
+ * category redesign is this shape. validation.ts and the legacy generation path are
+ * written against it. A stored value with no `kind` is a v1 website blueprint.
  *
  * The three category blueprints (schema_version 2, with `kind`) live in their own files and are
  * the only definition of those shapes:
