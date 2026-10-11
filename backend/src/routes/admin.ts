@@ -31,7 +31,7 @@ import { grantTokens } from "../lib/tokenWallet";
  *                                   refuses a tier change while the user has an active
  *                                   subscription, since Lemon Squeezy owns that tier)
  *   POST  /admin/users/:id/credits  grant credits (audited, capped per call, never to yourself)
- *   GET   /admin/audit              the audit log: search by admin or user email, filter by action
+ *   GET   /admin/audit              the audit log: search by admin email, user email or reason, filter by action
  *   GET   /admin/feedback           list + filter by status (each row carries the sender's email)
  *   PATCH /admin/feedback/:id       change status (audited when the status really changes)
  */
@@ -359,7 +359,7 @@ router.post(
 );
 
 const listAuditQuerySchema = z.object({
-  /** Matches the admin's email or the affected user's email (the snapshots stored on each row). */
+  /** Matches the admin's email, the affected user's email (snapshots stored on each row) or the reason text. */
   query: z.string().trim().max(320).optional(),
   action: z.enum(ADMIN_ACTIONS).optional(),
   offset: z.coerce.number().int().min(0).max(100_000).optional(),
@@ -379,7 +379,13 @@ router.get(
     }
     if (input.query) {
       const pattern = `%${escapeLike(input.query)}%`;
-      conditions.push(or(ilike(adminAuditLog.actorEmail, pattern), ilike(adminAuditLog.targetEmail, pattern)));
+      conditions.push(
+        or(
+          ilike(adminAuditLog.actorEmail, pattern),
+          ilike(adminAuditLog.targetEmail, pattern),
+          ilike(adminAuditLog.reason, pattern),
+        ),
+      );
     }
     const where = conditions.length ? and(...conditions) : undefined;
 
