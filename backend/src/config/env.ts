@@ -43,10 +43,18 @@ export interface AppEnv {
   LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID: string | undefined;
   /** Signing secret for the Lemon Squeezy webhook (Settings > Webhooks in their dashboard). */
   LEMONSQUEEZY_WEBHOOK_SECRET: string | undefined;
+  /**
+   * Shared secret for scheduled jobs (src/routes/cron.ts). When a project environment variable
+   * with this exact name exists, Vercel Cron sends it as "Authorization: Bearer <secret>" to the
+   * paths in vercel.json "crons". At least 32 random characters. Without it, /api/cron/* answers
+   * 503 and nothing runs.
+   */
+  CRON_SECRET: string | undefined;
 }
 
 const MIN_OTP_SECRET_LENGTH = 32;
 const MIN_GIT_TOKEN_SECRET_LENGTH = 32;
+const MIN_CRON_SECRET_LENGTH = 32;
 
 let cached: AppEnv | undefined;
 
@@ -69,6 +77,13 @@ export function getEnv(): AppEnv {
   if (gitSecretRaw !== undefined && gitSecretRaw.length < MIN_GIT_TOKEN_SECRET_LENGTH) {
     console.warn(`GIT_TOKEN_SECRET is shorter than ${MIN_GIT_TOKEN_SECRET_LENGTH} characters and was ignored.`);
     gitTokenSecret = undefined;
+  }
+
+  const cronSecretRaw = process.env.CRON_SECRET?.trim() || undefined;
+  let cronSecret = cronSecretRaw;
+  if (cronSecretRaw !== undefined && cronSecretRaw.length < MIN_CRON_SECRET_LENGTH) {
+    console.warn(`CRON_SECRET is shorter than ${MIN_CRON_SECRET_LENGTH} characters and was ignored.`);
+    cronSecret = undefined;
   }
 
   cached = {
@@ -99,6 +114,7 @@ export function getEnv(): AppEnv {
     LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID:
       process.env.LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID?.trim() || undefined,
     LEMONSQUEEZY_WEBHOOK_SECRET: process.env.LEMONSQUEEZY_WEBHOOK_SECRET?.trim() || undefined,
+    CRON_SECRET: cronSecret,
   };
 
   return cached;
