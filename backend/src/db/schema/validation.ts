@@ -8,8 +8,7 @@ import { blueprintSchema, type Blueprint } from "./blueprint";
  * - `validateBlueprint` checks a value against the contract and reports readable issues.
  * - `assertValidBlueprint` is the last guard before any database write. It throws.
  *
- * Nothing here repairs data. Repairing is the job of ./normalize, which always
- * finishes by passing its output through the same schema.
+ * Nothing here repairs data. Anything that fails validation is rejected, never fixed up.
  *
  * Error output never echoes the rejected values, only paths and schema messages,
  * so model output or user input cannot leak into logs or API responses through it.
@@ -178,4 +177,4 @@ export function parseJsonObject(
   }
 
   return { success: false, reason: "No complete JSON object found in the text" };
-}
+                       }
