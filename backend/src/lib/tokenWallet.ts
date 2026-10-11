@@ -13,7 +13,7 @@ export function grantExpiryFromNow(): Date {
  * moment it's issued — grants are never merged or reset into each other.
  *
  * source: "tier_allotment" must ONLY be called from a verified Lemon Squeezy webhook event
- * (routes/webhooks/lemonsqueezy.ts), immediately on any tier upgrade — never from an admin
+ * (routes/webhooks.ts -> lib/billing-sync.ts), once per paid invoice — never from an admin
  * manually editing a user's tier via routes/admin.ts. That separation is deliberate: admin
  * tier edits must never mint free tokens.
  *
@@ -27,19 +27,29 @@ export async function grantTokens(params: {
   amount: number;
   source: TokenGrantSource;
   note?: string;
+  /**
+   * Idempotency key. When set, a second grant with the same source + sourceRef is silently
+   * skipped (unique index token_grants_source_ref_uidx) and this returns false.
+   */
+  sourceRef?: string;
   // `tx` comes from db.transaction(...). The db export is loosely typed, so it is too.
   tx?: any;
-}): Promise<void> {
-  if (params.amount <= 0) return;
+}): Promise<boolean> {
+  if (params.amount <= 0) return false;
   const executor = params.tx ?? db;
-  await executor.insert(tokenGrants).values({
+  const insert = executor.insert(tokenGrants).values({
     userId: params.userId,
     source: params.source,
     amount: params.amount,
     remaining: params.amount,
     expiresAt: grantExpiryFromNow(),
     note: params.note ?? null,
+    sourceRef: params.sourceRef ?? null,
   });
+  const rows: Array<{ id: string }> = params.sourceRef
+    ? await insert.onConflictDoNothing().returning({ id: tokenGrants.id })
+    : await insert.returning({ id: tokenGrants.id });
+  return rows.length > 0;
 }
 
 /** Current spendable balance: sum of remaining tokens across all non-expired, non-empty grants. */
