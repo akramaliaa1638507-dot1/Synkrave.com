@@ -25,7 +25,7 @@ import type { BlueprintKind, Template } from "@/lib/api";
  * - A fixed template (for example Simple Grocery Store) shows a summary card. There is no text box,
  *   because the server uses its own prompt for these templates and would ignore anything typed here.
  *   If the account can't use freeform/custom prompts, a small upsell note appears here too.
- * - The custom (freeform) template, when the account IS entitled to it, shows a 500-character text
+ * - The custom (freeform) template, when the account IS entitled to it, shows a 1,000-character text
  *   box with example chips and, in browsers that support it, voice input with a language picker.
  * - The custom (freeform) template, when the account is NOT entitled (canUseFreeform is false),
  *   shows a locked upsell card instead of a live text box — never an editable box that can only
@@ -37,7 +37,8 @@ import type { BlueprintKind, Template } from "@/lib/api";
  * freeform template happens to be the one currently selected.
  */
 
-export const MAX_PROMPT_CHARS = 500;
+/** Must equal MAX_CUSTOM_PROMPT_CHARS in backend/src/config/template-types.ts. The server enforces it. */
+export const MAX_PROMPT_CHARS = 1000;
 
 interface SpeechRecognitionLike {
   lang: string;
