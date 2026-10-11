@@ -988,7 +988,7 @@ export const api = {
       });
     },
 
-    /** The audit log, newest first. `query` matches the admin's or the affected user's email. */
+    /** The audit log, newest first. `query` matches the admin's email, the affected user's email or the reason text. */
     async listAudit(
       params: { query?: string; action?: AdminAuditAction; offset?: number; limit?: number } = {},
       options: CallOptions = {},
