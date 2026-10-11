@@ -6,6 +6,7 @@ import { DEFAULT_MODEL_ID, getRunnableModel } from "../config/models";
 import { getPlan } from "../config/plans";
 import { db, generationHistory, isUsableBlueprint } from "../db";
 import { generateBlueprint, generateKindBlueprint } from "../lib/anthropic";
+import { failureDetail } from "../lib/failure-detail";
 import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQuota";
 import { consumeTokens, InsufficientTokensError, refundGeneration } from "../lib/tokenWallet";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
@@ -160,7 +161,12 @@ router.post(
       const message = error instanceof HttpError ? error.message : "The AI engine failed to generate a blueprint.";
       await db
         .update(generationHistory)
-        .set({ status: "failed", errorMessage: message.slice(0, 500), completedAt: new Date() })
+        .set({
+          status: "failed",
+          errorMessage: message.slice(0, 500),
+          errorDetail: failureDetail(error),
+          completedAt: new Date(),
+        })
         .where(eq(generationHistory.id, generationId));
 
       // Refund whatever consumeTokens() drew for this run. Safe to call unconditionally —
