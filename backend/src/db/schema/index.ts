@@ -26,15 +26,15 @@ export * from "./agent-blueprint";
 export * from "./blueprint-kinds";
 export * from "./blueprint-patch";
 export * from "./blueprint-patch-apply";
-export * from "./normalize";
 export * from "./validation";
 
 /**
  * Database schema for Synkrave. This file is the only place the schema is defined.
  *
  * Locking rules:
- * - The schema changes only through `drizzle-kit generate` plus a reviewed migration file.
- *   `drizzle-kit push` is not exposed anywhere.
+ * - The schema changes by hand: write a reviewed SQL file in backend/manual-sql/, run it in
+ *   Neon, then update this file to match (and backend/manual-sql/baseline.sql, which rebuilds the
+ *   whole database from scratch). drizzle-kit is not used, so there is no generate/push step.
  * - Roles, tiers and subscription state are written by trusted backend code only.
  *   Nothing in this file is meant to be filled from a raw request body.
  * - Rules Postgres can enforce are enforced by Postgres (CHECK, UNIQUE, FK). Zod runs
@@ -87,9 +87,8 @@ export const userRole = pgEnum("user_role", ["user", "admin"]);
 // "pro" was originally "growth" — renamed with `ALTER TYPE membership_tier RENAME VALUE
 // 'growth' TO 'pro'`, run by hand directly in Neon's SQL editor on 2026-09-26.
 // "elite" and "enterprise" were added the same way, additively, via
-// `ALTER TYPE membership_tier ADD VALUE IF NOT EXISTS ...`
-// (see migrations/manual_add_elite_enterprise_tiers.sql and
-// migrations/manual_rename_growth_to_pro.sql).
+// `ALTER TYPE membership_tier ADD VALUE IF NOT EXISTS ...`.
+// A fresh database gets the final values directly from manual-sql/baseline.sql.
 export const membershipTier = pgEnum("membership_tier", ["free", "starter", "pro", "elite", "enterprise"]);
 export const projectStatus = pgEnum("project_status", ["active", "archived"]);
 export const generationStatus = pgEnum("generation_status", ["pending", "completed", "failed"]);
@@ -109,8 +108,8 @@ export const exportStatus = pgEnum("export_status", ["pending", "completed", "fa
 export const feedbackStatus = pgEnum("feedback_status", ["new", "reviewed", "archived"]);
 /**
  * Token wallet grant source. Created by hand in Neon's SQL editor (along with the
- * token_grants and generation_token_draws tables) on 2026-10-05, not through
- * `drizzle-kit generate` — this file matches what is live in the database.
+ * token_grants and generation_token_draws tables) on 2026-10-05. This file matches what is live
+ * in the database.
  */
 export const tokenGrantSource = pgEnum("token_grant_source", ["tier_allotment", "purchase", "admin_adjustment"]);
 
@@ -294,7 +293,7 @@ export const generationHistory = pgTable(
     inputTokens: integer("input_tokens"),
     outputTokens: integer("output_tokens"),
     costMicroUsd: bigint("cost_micro_usd", { mode: "number" }),
-        /** One-line AI summary of a chat edit. Null for normal generations. */
+    /** One-line AI summary of a chat edit (max 1000 characters). Null for normal generations. */
     editSummary: text("edit_summary"),
     /** How many plan runs this generation consumes. 1 for the default model, more for expensive models. */
     runCost: integer("run_cost").notNull().default(1),
@@ -304,6 +303,7 @@ export const generationHistory = pgTable(
   (t) => [
     index("generation_history_user_created_idx").on(t.userId, t.createdAt),
     index("generation_history_project_id_idx").on(t.projectId),
+    index("generation_history_project_created_idx").on(t.projectId, t.createdAt.desc()),
     uniqueIndex("generation_history_one_free_per_user_uidx")
       .on(t.userId)
       .where(sql`${t.tierAtGeneration} = 'free' and ${t.status} in ('pending', 'completed')`),
@@ -318,6 +318,10 @@ export const generationHistory = pgTable(
       sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`,
     ),
     check("generation_history_run_cost_range", sql`${t.runCost} between 1 and 20`),
+    check(
+      "generation_history_edit_summary_length",
+      sql`${t.editSummary} is null or char_length(${t.editSummary}) <= 1000`,
+    ),
     check(
       "generation_history_error_detail_length",
       sql`${t.errorDetail} is null or char_length(${t.errorDetail}) <= 300`,
