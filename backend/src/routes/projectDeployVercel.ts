@@ -21,7 +21,7 @@ import { getAuth, requireAuth } from "../middleware/auth";
  * and creates one deployment (lib/vercel-api.ts). It waits a few seconds for a fast build and
  * otherwise returns early, so the app should poll the GET every 2 seconds until `ready` is true
  * (state "error" or "canceled" comes back as a 422 instead). Needs a saved Vercel connection
- * (routes/vercelConnections.ts).
+ * (routes/vercel-connections.ts).
  *
  * Only website blueprints get a preview. Automation, agent and legacy projects are refused
  * with 422 preview_not_supported, and that check runs before anything else about Vercel.
