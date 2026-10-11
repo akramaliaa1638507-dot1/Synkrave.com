@@ -9,9 +9,9 @@ import { useToast } from "@/components/ui/Toast";
 
 /**
  * Admin audit log: every change an admin made, newest first, 25 per page. Search by the admin's
- * email or the affected user's email, and filter by kind of action. Tap a row that has an
- * affected account to open that user. The role gate lives in app/admin/_layout.tsx; the real
- * enforcement is on the backend.
+ * email, the affected user's email or the reason text, and filter by kind of action. Tap a row
+ * that has an affected account to open that user. The role gate lives in app/admin/_layout.tsx;
+ * the real enforcement is on the backend.
  *
  * Emails are snapshots saved with each entry, so entries stay searchable after an account is
  * deleted. Those entries show the email but cannot be opened.
@@ -144,7 +144,7 @@ export default function AdminAuditScreen() {
         <TextInput
           value={input}
           onChangeText={setInput}
-          placeholder="Search by admin or user email"
+          placeholder="Search email or reason"
           placeholderTextColor={colors.mutedForeground}
           autoCapitalize="none"
           autoCorrect={false}
