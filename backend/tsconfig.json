@@ -8,10 +8,10 @@
     "esModuleInterop": true,
     "allowSyntheticDefaultImports": true,
     "resolveJsonModule": true,
-    "forceConsistentCasingInFileNames": true,
+    "forceConsistentCasingInForceConsistentCasingInFileNames": true,
     "skipLibCheck": true,
     "strict": false,
     "noEmit": true
   },
-  "include": ["src", "drizzle.config.ts"]
+  "include": ["src"]
 }
