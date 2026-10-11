@@ -12,6 +12,7 @@ import {
   type EditBlueprintOutcome,
 } from "./blueprint-edit";
 import { computeEditCharge, estimateMaxEditCredits, type EditTokenUsage } from "./edit-pricing";
+import { failureDetail } from "./failure-detail";
 import { failStalePendingRuns } from "./generationQuota";
 import { HttpError } from "./http";
 import { InsufficientTokensError, consumeTokens, getTokenBalance, refundGeneration } from "./tokenWallet";
@@ -133,6 +134,7 @@ async function markFailed(
   generationId: string,
   apiModelId: string,
   message: string,
+  detail: string | null,
   usage: EditTokenUsage | undefined,
 ): Promise<void> {
   try {
@@ -141,6 +143,7 @@ async function markFailed(
       .set({
         status: "failed",
         errorMessage: message.slice(0, 500),
+        errorDetail: detail,
         completedAt: new Date(),
         ...(usage !== undefined
           ? {
@@ -246,7 +249,7 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
   } catch (error) {
     const usage = error instanceof BlueprintEditError ? error.usage : undefined;
     const message = error instanceof HttpError ? error.message : "The AI engine failed to edit the blueprint.";
-    await markFailed(generationId, apiModelId, message, usage);
+    await markFailed(generationId, apiModelId, message, failureDetail(error), usage);
     throw error;
   }
 
@@ -334,7 +337,13 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
       // Another tab saved while the model was working. Give the credits back.
       await safeRefund(generationId);
       charged = false;
-      await markFailed(generationId, apiModelId, "Blueprint changed while the edit was running.", outcome.usage);
+      await markFailed(
+        generationId,
+        apiModelId,
+        "Blueprint changed while the edit was running.",
+        "revision_conflict_during_edit",
+        outcome.usage,
+      );
       return { conflict: true, currentRevision: await readCurrentRevision(projectId, user.id), body: null };
     }
 
@@ -368,7 +377,7 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
           )
         : error;
     const message = failure instanceof HttpError ? failure.message : "The edit couldn't be saved.";
-    await markFailed(generationId, apiModelId, message, outcome.usage);
+    await markFailed(generationId, apiModelId, message, failureDetail(failure), outcome.usage);
     throw failure;
   }
-}
+      }
