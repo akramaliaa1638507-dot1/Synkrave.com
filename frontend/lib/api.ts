@@ -529,6 +529,28 @@ export interface AdminFeedbackListResult {
   nextCursor: string | null;
 }
 
+/** Actions the audit log filter offers. The server may record others, so entries use a plain string. */
+export type AdminAuditAction = "user.update" | "credits.grant" | "feedback.status";
+
+export interface AdminAuditEntry {
+  id: string;
+  actorEmail: string;
+  action: string;
+  /** Null once the affected account has been deleted, and for actions that target no account. */
+  targetUserId: string | null;
+  targetEmail: string | null;
+  beforeState: Record<string, unknown> | null;
+  afterState: Record<string, unknown> | null;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface AdminAuditListResult {
+  entries: AdminAuditEntry[];
+  total: number;
+  hasMore: boolean;
+}
+
 /**
  * Usage numbers for the admin stats screen (GET /api/admin/stats). No revenue yet. "active7" counts
  * people whose last sign-in was in the last 7 days, and costs only include generations that
@@ -963,6 +985,25 @@ export const api = {
         path: `/api/admin/feedback/${id}`,
         auth: true,
         body: { status },
+      });
+    },
+
+    /** The audit log, newest first. `query` matches the admin's or the affected user's email. */
+    async listAudit(
+      params: { query?: string; action?: AdminAuditAction; offset?: number; limit?: number } = {},
+      options: CallOptions = {},
+    ): Promise<AdminAuditListResult> {
+      const search = new URLSearchParams();
+      if (params.query) search.set("query", params.query);
+      if (params.action) search.set("action", params.action);
+      if (params.offset) search.set("offset", String(params.offset));
+      if (params.limit) search.set("limit", String(params.limit));
+      const qs = search.toString();
+      return request({
+        ...options,
+        method: "GET",
+        path: `/api/admin/audit${qs ? `?${qs}` : ""}`,
+        auth: true,
       });
     },
 
