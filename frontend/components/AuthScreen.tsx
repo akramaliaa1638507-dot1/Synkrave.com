@@ -283,25 +283,34 @@ export function AuthScreen() {
           {/* Sign in / Create account */}
           {mode === 'auth' && (
             <View style={styles.card}>
-              {showGoogleButton ? (
-                <GoogleSignInButton
-                  clientId={GOOGLE_CLIENT_ID}
-                  onCredential={signInWithGoogleToken}
-                  onUnavailable={() => setGisUnavailable(true)}
-                />
-              ) : (
-                <Pressable
-                  accessibilityRole="button"
-                  accessibilityLabel="Continue with Google"
-                  onPress={handleGooglePress}
-                  style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
-                >
-                  <View style={styles.googleIconBadge}>
-                    <GoogleIcon size={14} />
-                  </View>
-                  <Text style={styles.googleButtonText}>Continue with Google</Text>
-                </Pressable>
-              )}
+              <View style={styles.googleSlot}>
+                {(() => {
+                  const googleFace = (
+                    <Pressable
+                      accessibilityRole="button"
+                      accessibilityLabel="Continue with Google"
+                      onPress={handleGooglePress}
+                      style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
+                    >
+                      <View style={styles.googleIconBadge}>
+                        <GoogleIcon size={14} />
+                      </View>
+                      <Text style={styles.googleButtonText}>Continue with Google</Text>
+                    </Pressable>
+                  );
+                  return showGoogleButton ? (
+                    <GoogleSignInButton
+                      clientId={GOOGLE_CLIENT_ID}
+                      onCredential={signInWithGoogleToken}
+                      onUnavailable={() => setGisUnavailable(true)}
+                    >
+                      {googleFace}
+                    </GoogleSignInButton>
+                  ) : (
+                    googleFace
+                  );
+                })()}
+              </View>
 
               <View style={styles.dividerRow}>
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -715,10 +724,10 @@ const styles = StyleSheet.create({
     gap: 10,
     justifyContent: "center",
     minHeight: 52,
-    marginBottom: 16,
     borderColor: colors.border,
     backgroundColor: '#1e293b',
   },
+  googleSlot: { marginBottom: 16 },
   googleIconBadge: {
     width: 22,
     height: 22,
