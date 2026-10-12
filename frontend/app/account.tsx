@@ -17,6 +17,7 @@ import { useColors } from "@/hooks/useColors";
 import { BRAND, supportMailto } from "@/constants/brand";
 import { isApiError, userFacingMessage } from "@/lib/api";
 import { avatarUrlOf } from "@/lib/avatar";
+import { goBack } from "@/lib/goBack";
 import { limitOf, priceOf, tierToneFor } from "@/lib/planDisplay";
 import { useSession, useSignedInUser } from "@/lib/session";
 import { useToast } from "@/components/ui/Toast";
@@ -134,7 +135,7 @@ export default function AccountScreen() {
       contentContainerStyle={[styles.container, { paddingTop: insets.top + 12 }]}
     >
       <View style={styles.headerRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>Account</Text>
