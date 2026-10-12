@@ -128,6 +128,12 @@ export interface SessionControllerDeps {
   vault: SessionVault;
   notifier: SessionNotifier;
   now?: () => number;
+  /**
+   * True on the web: the session lives in an HttpOnly cookie the browser sends by itself, so the
+   * app never holds or stores a token (lib/cookieSession.ts). False on native: Bearer token kept
+   * in the vault.
+   */
+  cookieMode?: boolean;
 }
 
 export interface SessionController {
@@ -152,6 +158,7 @@ function welcomeBack(user: AuthUser): string {
 
 export function createSessionController(deps: SessionControllerDeps): SessionController {
   const now = deps.now ?? Date.now;
+  const cookieMode = deps.cookieMode ?? false;
   const listeners = new Set<() => void>();
 
   let state: SessionState = INITIAL_SESSION_STATE;
@@ -174,8 +181,14 @@ export function createSessionController(deps: SessionControllerDeps): SessionCon
 
   async function startSession(session: AuthSession): Promise<void> {
     epoch += 1;
-    token = session.token;
+    token = session.token ?? null;
     setState({ status: "signedIn", user: session.user, error: null });
+
+    if (cookieMode || session.token === undefined) {
+      // The session is in the HttpOnly cookie. Make sure no old token is left in storage.
+      await deps.vault.clear();
+      return;
+    }
 
     try {
       await deps.vault.save({ token: session.token, expiresAt: session.expiresAt });
@@ -209,20 +222,32 @@ export function createSessionController(deps: SessionControllerDeps): SessionCon
         return;
       }
 
-      if (stored === null) {
-        setState({ status: "signedOut", user: null, error: null });
-        return;
-      }
-
-      if (Date.parse(stored.expiresAt) <= now()) {
-        await deps.vault.clear();
-        if (run === epoch) {
-          setState({ status: "signedOut", user: null, error: null });
+      if (cookieMode) {
+        // Web: whether anyone is signed in is the server's answer, because the cookie is not
+        // readable here. A token left in storage by an older version is removed (people sign in
+        // once more after the switch to cookies).
+        if (stored !== null) {
+          await deps.vault.clear();
+          if (run !== epoch) {
+            return;
+          }
         }
-        return;
-      }
+      } else {
+        if (stored === null) {
+          setState({ status: "signedOut", user: null, error: null });
+          return;
+        }
 
-      token = stored.token;
+        if (Date.parse(stored.expiresAt) <= now()) {
+          await deps.vault.clear();
+          if (run === epoch) {
+            setState({ status: "signedOut", user: null, error: null });
+          }
+          return;
+        }
+
+        token = stored.token;
+      }
 
       let lastError: unknown = null;
       for (let attempt = 0; attempt < BOOTSTRAP_ATTEMPTS; attempt += 1) {
@@ -276,7 +301,8 @@ export function createSessionController(deps: SessionControllerDeps): SessionCon
         return;
       }
 
-      if (token !== null) {
+      if (token !== null || cookieMode) {
+        // On the web the server must clear the cookie, so the call is made even without a token.
         try {
           await deps.api.logout();
         } catch {
