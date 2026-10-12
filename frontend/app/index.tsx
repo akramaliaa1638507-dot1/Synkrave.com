@@ -128,6 +128,16 @@ export default function HomeScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [catalog, category]);
 
+  // Tapping a template card selects it. Tapping the card that is already selected un-selects it
+  // and returns to the default view: the free-text prompt box of the current category.
+  const handleSelectTemplate = (template: Template) => {
+    if (selectedTemplate?.id === template.id) {
+      setSelectedTemplate(freeformTemplate ?? null);
+      return;
+    }
+    setSelectedTemplate(template);
+  };
+
   const submit = () => {
     if (!selectedTemplate) return;
     generation.run({
@@ -182,7 +192,7 @@ export default function HomeScreen() {
           domains={catalog.domains}
           templates={templatesInView}
           selectedTemplateId={selectedTemplate?.id ?? null}
-          onSelectTemplate={setSelectedTemplate}
+          onSelectTemplate={handleSelectTemplate}
           onLockedTemplatePress={openPlans}
         />
       ) : null}
