@@ -1,6 +1,6 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Text, useWindowDimensions, View } from "react-native";
 import { UserAvatar } from "@/components/UserAvatar";
 import { BRAND } from "@/constants/brand";
 import { useColors } from "@/hooks/useColors";
@@ -10,9 +10,12 @@ import { useSignedInUser } from "@/lib/session";
 
 /**
  * Top bar. Left: brand mark, brand name and the optional BETA badge (the badge describes the
- * product, so it sits with the brand). Right: the helper chat button and the account avatar,
- * both the same size. The avatar shows the Google profile photo when the account has one,
- * otherwise the initials.
+ * product, so it sits with the brand). Right: an Upgrade button (Free plan only), the helper chat
+ * button and the account avatar. The avatar shows the Google profile photo when the account has
+ * one, otherwise the initials.
+ *
+ * The Upgrade button is shown only while the account is on the Free plan and disappears as soon
+ * as any paid plan is active. It opens the Plans screen, where the person picks the plan.
  *
  * Tapping the avatar goes straight to the full account screen (app/account.tsx) — there is
  * no intermediate dropdown/menu here anymore. Identity, plan details, and all account
@@ -48,10 +51,20 @@ const SHOW_BETA_BADGE = !["0", "false"].includes(
   (process.env.EXPO_PUBLIC_SHOW_BETA_BADGE ?? "").trim().toLowerCase(),
 );
 
+/** Below this width the Upgrade button is a round icon; at or above it, it also shows its label. */
+const UPGRADE_LABEL_MIN_WIDTH = 480;
+/** Below this width the BETA badge steps aside while the Upgrade button is shown, so the brand name is never cut off. */
+const COMPACT_WIDTH = 380;
+
 export function Header({ onHelpPress }: HeaderProps) {
   const colors = useColors();
   const user = useSignedInUser();
+  const { width } = useWindowDimensions();
   const tone = tierToneFor(user.tier, colors);
+
+  const showUpgrade = user.tier === "free";
+  const upgradeHasLabel = width >= UPGRADE_LABEL_MIN_WIDTH;
+  const showBeta = SHOW_BETA_BADGE && !(showUpgrade && width < COMPACT_WIDTH);
 
   return (
     <View style={styles.row}>
@@ -60,7 +73,7 @@ export function Header({ onHelpPress }: HeaderProps) {
         <Text accessibilityRole="header" numberOfLines={1} style={[styles.brandName, { color: colors.foreground }]}>
           {BRAND.name}
         </Text>
-        {SHOW_BETA_BADGE ? (
+        {showBeta ? (
           <View accessibilityLabel="Beta" style={[styles.betaPill, { borderColor: colors.border }]}>
             <Text style={[styles.betaText, { color: colors.primary }]}>BETA</Text>
           </View>
@@ -68,6 +81,24 @@ export function Header({ onHelpPress }: HeaderProps) {
       </View>
 
       <View style={styles.actions}>
+        {showUpgrade ? (
+          <Pressable
+            accessibilityLabel="Upgrade your plan"
+            accessibilityRole="button"
+            onPress={() => router.push("/plans")}
+            style={({ pressed }) => [
+              styles.upgradeButton,
+              upgradeHasLabel ? styles.upgradeButtonWithLabel : styles.upgradeButtonIconOnly,
+              { backgroundColor: colors.primary, opacity: pressed ? 0.85 : 1 },
+            ]}
+          >
+            <Feather name="trending-up" size={16} color={colors.primaryForeground} />
+            {upgradeHasLabel ? (
+              <Text style={[styles.upgradeText, { color: colors.primaryForeground }]}>Upgrade</Text>
+            ) : null}
+          </Pressable>
+        ) : null}
+
         {onHelpPress ? (
           <Pressable
             accessibilityLabel="Open Synkrave helper"
@@ -138,8 +169,27 @@ const styles = StyleSheet.create({
   actions: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 10,
+    gap: 8,
     marginLeft: 12,
+  },
+  upgradeButton: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 6,
+    height: 36,
+    justifyContent: "center",
+  },
+  upgradeButtonIconOnly: {
+    borderRadius: 18,
+    width: 36,
+  },
+  upgradeButtonWithLabel: {
+    borderRadius: 18,
+    paddingHorizontal: 14,
+  },
+  upgradeText: {
+    fontFamily: "Inter_700Bold",
+    fontSize: 13,
   },
   roundButton: {
     alignItems: "center",
