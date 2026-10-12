@@ -49,7 +49,7 @@ function describeChange(
   if (action === "credits.grant") {
     const granted = Number(after.granted);
     if (Number.isFinite(granted)) {
-      return `Granted ${granted} credits (balance ${String(before?.creditBalance ?? 0)} → ${String(after.creditBalance ?? "?")})`;
+      return `Granted ${granted} ${granted === 1 ? "credit" : "credits"} (balance ${String(before?.creditBalance ?? 0)} → ${String(after.creditBalance ?? "?")})`;
     }
   }
   return Object.keys(after)
