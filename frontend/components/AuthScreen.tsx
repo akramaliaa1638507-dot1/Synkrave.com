@@ -350,6 +350,7 @@ export function AuthScreen() {
                   accessibilityLabel={showPassword ? "Hide password" : "Show password"}
                   onPress={() => setShowPassword((v) => !v)}
                   hitSlop={12}
+                  style={styles.eyeButton}
                 >
                   <Feather name={showPassword ? "eye-off" : "eye"} size={20} color={colors.subtle} />
                 </Pressable>
@@ -489,6 +490,7 @@ export function AuthScreen() {
                   accessibilityLabel={showNewPassword ? "Hide password" : "Show password"}
                   onPress={() => setShowNewPassword((v) => !v)}
                   hitSlop={12}
+                  style={styles.eyeButton}
                 >
                   <Feather name={showNewPassword ? "eye-off" : "eye"} size={20} color={colors.subtle} />
                 </Pressable>
@@ -524,6 +526,7 @@ export function AuthScreen() {
                   accessibilityLabel={showNewPassword ? "Hide password" : "Show password"}
                   onPress={() => setShowNewPassword((v) => !v)}
                   hitSlop={12}
+                  style={styles.eyeButton}
                 >
                   <Feather name={showNewPassword ? "eye-off" : "eye"} size={20} color={colors.subtle} />
                 </Pressable>
@@ -735,8 +738,16 @@ const styles = StyleSheet.create({
     marginBottom: 22,
   },
   inputWrapFocused: { borderColor: colors.accent },
+  // Show/hide password button. Never shrinks, so it always sits inside the box at the right edge.
+  eyeButton: {
+    flexShrink: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   input: {
     flex: 1,
+    // Lets the text box shrink below its natural width so the eye button stays inside the row.
+    minWidth: 0,
     color: colors.foreground,
     fontSize: 17,
     paddingVertical: 14,
