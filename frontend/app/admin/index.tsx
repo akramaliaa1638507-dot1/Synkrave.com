@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, FlatList, Platform, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
@@ -28,6 +28,7 @@ export default function AdminUsersScreen() {
   toastRef.current = toast;
 
   const [input, setInput] = useState("");
+  const [searchFocused, setSearchFocused] = useState(false);
   const [query, setQuery] = useState("");
   const [users, setUsers] = useState<AdminUserRow[]>([]);
   const [total, setTotal] = useState(0);
@@ -99,7 +100,7 @@ export default function AdminUsersScreen() {
         </View>
       </View>
 
-      <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: colors.border }]}>
+      <View style={[styles.searchBox, { backgroundColor: colors.card, borderColor: searchFocused ? colors.primary : colors.border }]}>
         <Feather name="search" size={16} color={colors.mutedForeground} />
         <TextInput
           value={input}
@@ -108,6 +109,8 @@ export default function AdminUsersScreen() {
           placeholderTextColor={colors.mutedForeground}
           autoCapitalize="none"
           autoCorrect={false}
+          onFocus={() => setSearchFocused(true)}
+          onBlur={() => setSearchFocused(false)}
           style={[styles.searchInput, { color: colors.foreground }]}
         />
         {input.length > 0 ? (
@@ -192,7 +195,15 @@ const styles = StyleSheet.create({
   headerActions: { flexDirection: "row", alignItems: "center", gap: 18 },
   title: { fontSize: 17, fontWeight: "600" },
   searchBox: { flexDirection: "row", alignItems: "center", gap: 8, borderWidth: 1, borderRadius: 12, paddingHorizontal: 12, minHeight: 44, marginBottom: 12 },
-  searchInput: { flex: 1, fontSize: 15, paddingVertical: 8 },
+  // On the web the browser draws its own white focus rectangle inside the input. It is turned off here
+  // and the outer search box shows the focus state instead (see searchFocused above).
+  searchInput: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: 15,
+    paddingVertical: 8,
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
+  },
   count: { fontSize: 12, marginBottom: 10 },
   error: { marginTop: 40, textAlign: "center" },
   empty: { textAlign: "center", marginTop: 40 },
