@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
-import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { useColors } from "@/hooks/useColors";
+import { goBack } from "@/lib/goBack";
 import { useSignedInUser } from "@/lib/session";
 import { useToast } from "@/components/ui/Toast";
 import {
@@ -84,7 +84,7 @@ export default function PlansScreen() {
       contentContainerStyle={[styles.container, { paddingTop: insets.top + 12 }]}
     >
       <View style={styles.headerRow}>
-        <Pressable onPress={() => router.back()} hitSlop={12}>
+        <Pressable onPress={() => goBack()} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>Plans</Text>
