@@ -47,6 +47,7 @@ interface GoogleTokenInfo {
   aud: string;
   iss: string;
   name?: string;
+  picture?: string;
 }
 
 function invalidCredentials(): HttpError {
@@ -58,6 +59,22 @@ function accountLocked(res: Response, until: Date | null): HttpError {
     until === null ? LOCK_MINUTES * 60 : Math.max(1, Math.ceil((until.getTime() - Date.now()) / 1000));
   res.setHeader("Retry-After", String(seconds));
   return new HttpError(429, "account_locked", "Too many failed attempts. Try again later.");
+}
+
+/**
+ * The Google profile photo from the verified ID token, or null when Google sent none or sent
+ * something unusable. Only https links up to 2048 characters are accepted (the same rule the
+ * users table enforces), so a malformed value can never make the sign-in fail.
+ */
+function googleAvatarUrl(info: GoogleTokenInfo): string | null {
+  const picture = info.picture?.trim();
+  if (picture === undefined || picture === "") {
+    return null;
+  }
+  if (!picture.startsWith("https://") || picture.length > 2048) {
+    return null;
+  }
+  return picture;
 }
 
 function requestMeta(req: Request): { userAgent: string | null; ipAddress: string | null } {
@@ -295,9 +312,17 @@ router.post(
       throw invalidCredentials();
     }
 
-    const { disabledAt, ...user } = account;
+    const { disabledAt, ...storedUser } = account;
 
-    await db.update(users).set({ lastLoginAt: new Date() }).where(eq(users.id, user.id));
+    // Keep the profile photo in step with the Google account on every Google sign-in. If Google
+    // sent no usable photo, whatever is already stored stays as it is.
+    const avatarUrl = googleAvatarUrl(info) ?? storedUser.avatarUrl;
+    const user: PublicUser = { ...storedUser, avatarUrl };
+
+    await db
+      .update(users)
+      .set({ lastLoginAt: new Date(), avatarUrl })
+      .where(eq(users.id, user.id));
 
     const session = await createSession(user.id, requestMeta(req));
     sendAuthResponse(res, 200, user, session);
