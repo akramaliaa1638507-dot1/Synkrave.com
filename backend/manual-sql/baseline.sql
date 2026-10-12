@@ -40,6 +40,7 @@ CREATE TABLE users (
   id                    uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   email                 text NOT NULL,
   display_name          text,
+  avatar_url            text,
   password_hash         text,
   google_sub            text,
   email_verified_at     timestamptz,
@@ -57,6 +58,7 @@ CREATE TABLE users (
   CONSTRAINT users_email_trimmed CHECK (email = btrim(email)),
   CONSTRAINT users_email_length CHECK (char_length(email) BETWEEN 3 AND 320),
   CONSTRAINT users_display_name_length CHECK (display_name IS NULL OR char_length(display_name) BETWEEN 1 AND 100),
+  CONSTRAINT users_avatar_url_length CHECK (avatar_url IS NULL OR char_length(avatar_url) BETWEEN 1 AND 2048),
   CONSTRAINT users_has_credential CHECK (password_hash IS NOT NULL OR google_sub IS NOT NULL),
   CONSTRAINT users_failed_login_attempts_non_negative CHECK (failed_login_attempts >= 0)
 );
