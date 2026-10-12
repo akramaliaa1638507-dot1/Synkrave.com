@@ -45,7 +45,7 @@ interface SpeechRecognitionLike {
   continuous: boolean;
   interimResults: boolean;
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
-  onerror: (() => void) | null;
+  onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
   start: () => void;
   stop: () => void;
@@ -108,6 +108,9 @@ export function PromptWorkbench({
   const [languageQuery, setLanguageQuery] = useState("");
 
   const recognitionRef = useRef<SpeechRecognitionLike | null>(null);
+  // True while a stop was asked for by the person (or by the app). The browser often reports that as
+  // an "error", which must not show a message, because nothing went wrong.
+  const stoppedByUserRef = useRef(false);
   const promptRef = useRef(prompt);
   promptRef.current = prompt;
 
@@ -131,6 +134,7 @@ export function PromptWorkbench({
   }, [languageQuery]);
 
   const stopListening = () => {
+    stoppedByUserRef.current = true;
     recognitionRef.current?.stop();
     recognitionRef.current = null;
     setListening(false);
@@ -140,6 +144,7 @@ export function PromptWorkbench({
 
   useEffect(() => {
     if (isGenerating && recognitionRef.current !== null) {
+      stoppedByUserRef.current = true;
       recognitionRef.current.stop();
       recognitionRef.current = null;
       setListening(false);
@@ -169,10 +174,34 @@ export function PromptWorkbench({
       const combined = [promptRef.current.trim(), transcript].filter((part) => part !== "").join(" ");
       onChangePrompt(combined.slice(0, MAX_PROMPT_CHARS));
     };
-    recognition.onerror = () => {
-      toast.info("Voice input stopped", "You can type your request instead.");
+    recognition.onerror = (event) => {
       recognitionRef.current = null;
       setListening(false);
+      // Stopping on purpose is not an error, so say nothing.
+      if (stoppedByUserRef.current) {
+        return;
+      }
+      const reason = event?.error;
+      if (reason === "aborted") {
+        return;
+      }
+      if (reason === "no-speech") {
+        toast.info("Didn't catch that", "Tap the microphone and try speaking again.");
+        return;
+      }
+      if (reason === "not-allowed" || reason === "service-not-allowed") {
+        toast.error("Microphone is blocked", "Allow microphone access in your browser settings, or type your request instead.");
+        return;
+      }
+      if (reason === "audio-capture") {
+        toast.error("No microphone found", "Connect a microphone, or type your request instead.");
+        return;
+      }
+      if (reason === "network") {
+        toast.error("Voice input needs internet", "Check your connection, or type your request instead.");
+        return;
+      }
+      toast.info("Voice input stopped", "You can type your request instead.");
     };
     recognition.onend = () => {
       recognitionRef.current = null;
@@ -180,6 +209,7 @@ export function PromptWorkbench({
     };
 
     recognitionRef.current = recognition;
+    stoppedByUserRef.current = false;
     setListening(true);
     try {
       recognition.start();
@@ -314,14 +344,21 @@ export function PromptWorkbench({
               value={prompt}
             />
             <View style={styles.promptFooter}>
-              <Text
-                style={[
-                  styles.counter,
-                  { color: prompt.length >= MAX_PROMPT_CHARS ? colors.destructive : colors.mutedForeground },
-                ]}
-              >
-                {prompt.length}/{MAX_PROMPT_CHARS}
-              </Text>
+              <View style={styles.footerLeft}>
+                <Text
+                  style={[
+                    styles.counter,
+                    { color: prompt.length >= MAX_PROMPT_CHARS ? colors.destructive : colors.mutedForeground },
+                  ]}
+                >
+                  {prompt.length}/{MAX_PROMPT_CHARS}
+                </Text>
+                {listening ? (
+                  <Text accessibilityLiveRegion="polite" style={[styles.listeningText, { color: colors.primary }]}>
+                    Listening... tap to stop
+                  </Text>
+                ) : null}
+              </View>
               {voiceSupported ? (
                 <Pressable
                   accessibilityLabel={listening ? "Stop voice input" : "Start voice input"}
@@ -613,8 +650,18 @@ const styles = StyleSheet.create({
     justifyContent: "space-between",
     marginTop: 10,
   },
+  footerLeft: {
+    alignItems: "center",
+    flexDirection: "row",
+    flexShrink: 1,
+    gap: 12,
+  },
   counter: {
     fontFamily: "Inter_500Medium",
+    fontSize: 13,
+  },
+  listeningText: {
+    fontFamily: "Inter_600SemiBold",
     fontSize: 13,
   },
   micButton: {
