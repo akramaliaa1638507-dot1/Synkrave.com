@@ -1,5 +1,6 @@
 import { Platform } from "react-native";
 import { z } from "zod";
+import { COOKIE_SESSION, WEB_CLIENT_HEADER } from "./cookieSession";
 
 export interface CallOptions {
   signal?: AbortSignal;
@@ -131,7 +132,11 @@ export interface AuthUser {
 }
 
 export interface AuthSession {
-  token: string;
+  /**
+   * Native apps get the session token here. The web app does not: the server keeps the session
+   * in an HttpOnly cookie and leaves the token out (see lib/cookieSession.ts).
+   */
+  token?: string;
   expiresAt: string;
   user: AuthUser;
 }
@@ -390,11 +395,17 @@ async function request<T = any>(config: RequestConfig): Promise<T> {
   if (config.auth && authToken !== null) {
     headers["Authorization"] = `Bearer ${authToken}`;
   }
+  if (COOKIE_SESSION) {
+    headers[WEB_CLIENT_HEADER] = "web";
+  }
 
   const options: RequestInit = {
     method: config.method,
     headers,
     signal: config.signal,
+    // Web: send the HttpOnly session cookie (same address as the page, so this is the default;
+    // written out so it never depends on a browser default).
+    ...(COOKIE_SESSION ? { credentials: "same-origin" as const } : {}),
   };
 
   if (config.body !== undefined) {
@@ -677,11 +688,11 @@ export const api = {
       path: "/api/auth/google",
       body: { token: idToken },
       parse: (data: any) => {
-        if (!data || !data.token) {
+        if (!data || !data.user || (!COOKIE_SESSION && !data.token)) {
           throw new Error("Invalid response: Missing token");
         }
         return {
-          token: data.token,
+          token: typeof data.token === "string" ? data.token : undefined,
           expiresAt: data.expiresAt || new Date(Date.now() + 86400000).toISOString(),
           user: data.user,
         } as AuthSession;
