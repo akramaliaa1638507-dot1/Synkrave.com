@@ -2,6 +2,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { db, publicUserColumns, sessions, users, type PublicUser } from "../db";
 import { and, desc, eq, gt, isNull, notInArray, or, sql } from "drizzle-orm";
 import { getEnv } from "../config/env";
+import { HttpError } from "./http";
 
 const TOKEN_PATTERN = /^[A-Za-z0-9_-]{43}$/;
 const MAX_ACTIVE_SESSIONS_PER_USER = 10;
@@ -122,12 +123,10 @@ export async function createSession(userId: string, meta: SessionMeta): Promise<
  * come straight from the `users` table via this query's join, on every call — never
  * cached, never trusted from a client-held value.
  *
- * A DB error here is logged and then treated the same as "no session found" (returns
- * undefined), which is deliberate: from the caller's side, a broken database and an
- * invalid/expired token both mean "cannot authenticate this request," and failing closed
- * is correct either way. The logging is what's new — previously this distinction was
- * invisible in the logs, so a real outage looked identical to routine expired-token
- * traffic with nothing to tell them apart.
+ * A DB error here is logged and thrown as a 503 (service_unavailable). It is still a refusal
+ * (failing closed), but NOT a 401: the app deletes its saved sign-in on a 401, so reporting a
+ * database hiccup as "invalid token" signed people out for no reason. Only a token that is
+ * really missing, unknown, revoked or expired returns undefined (a genuine 401).
  */
 export async function findActiveSession(token: string): Promise<AuthContext | undefined> {
   if (!isWellFormedToken(token)) {
@@ -165,8 +164,12 @@ export async function findActiveSession(token: string): Promise<AuthContext | un
 
     return { sessionId, user };
   } catch (error) {
+    // A broken or waking-up database must NOT look like "your token is invalid". The old code
+    // returned undefined here, which became a 401, and the app answers a 401 on start-up by
+    // deleting the saved sign-in. So one slow database wake-up logged people out. A 503 says
+    // "try again" and the app keeps the saved sign-in.
     console.error("[sessions] findActiveSession query failed", { error });
-    return undefined;
+    throw new HttpError(503, "service_unavailable", "We couldn't check your sign-in just now. Please try again.");
   }
 }
 
