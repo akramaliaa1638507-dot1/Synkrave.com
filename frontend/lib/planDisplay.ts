@@ -25,11 +25,23 @@ export function tierToneFor(
 }
 
 export function priceOf(plan: Plan): string {
-  return plan.priceUsdMonthly === 0 ? "Free" : `$${plan.priceUsdMonthly} per month`;
+  return plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly} per month`;
 }
 
+/** 1200 -> "1,200". Done by hand so it never depends on the JS engine's Intl support. */
+function withThousands(value: number): string {
+  return String(value).replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/**
+ * The allowance line shown under the plan price. Paid plans are described in credits
+ * (a generation or an edit uses credits based on its size, so this is not a count of
+ * blueprints). The Free plan is a one-time free blueprint.
+ */
 export function limitOf(plan: Plan): string {
   const { kind, runs } = plan.limit;
-  const noun = runs === 1 ? "blueprint" : "blueprints";
-  return kind === "lifetime" ? `${runs} ${noun} for the life of your account` : `${runs} ${noun} per month`;
+  if (kind === "lifetime") {
+    return runs === 1 ? "1 free blueprint included" : `${runs} free blueprints included`;
+  }
+  return `${withThousands(runs)} credits per month`;
 }
