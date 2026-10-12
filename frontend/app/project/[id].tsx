@@ -13,6 +13,7 @@ import { useProjectEdit } from "@/hooks/useProjectEdit";
 import { useProjectZipDownload } from "@/hooks/useProjectZipDownload";
 import { useVercelDeploy } from "@/hooks/useVercelDeploy";
 import { api, isUnauthenticated, userFacingMessage, type GenerateResult } from "@/lib/api";
+import { goBack } from "@/lib/goBack";
 import { useSignedInUser } from "@/lib/session";
 import { canDeployToVercel } from "@/lib/vercelApi";
 
@@ -86,7 +87,7 @@ export default function ProjectScreen() {
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}
     >
       <View style={styles.topRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack("/projects")} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </Pressable>
         <Text numberOfLines={1} style={[styles.title, { color: colors.foreground }]}>
