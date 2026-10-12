@@ -170,7 +170,11 @@ export function GoogleSignInButton({ clientId, onCredential, onUnavailable }: Go
         ref: (node: HTMLElement | null) => {
           hostRef.current = node;
         },
-        style: { display: "flex", justifyContent: "center", minHeight: 44 },
+        // The page declares color-scheme: dark (app/+html.tsx). Google's button lives in an iframe
+        // that is "light", and a browser paints an iframe with a white canvas when its colour
+        // scheme differs from the page around it. That was the white band behind the button.
+        // Saying "light" on the box that holds the iframe makes the two match, so it is see-through.
+        style: { display: "flex", justifyContent: "center", minHeight: 44, colorScheme: "light", background: "transparent" },
       })}
     </View>
   );
