@@ -10,6 +10,12 @@ import {
 
 export const SESSION_STORAGE_KEY = "synkrave.session.v1";
 
+// Start-up check of the saved sign-in: when the server can't answer (a waking-up database, a
+// brief network drop), try again a couple of times before giving up. Only a real 401 signs the
+// person out; anything else keeps the saved sign-in.
+const BOOTSTRAP_ATTEMPTS = 3;
+const BOOTSTRAP_RETRY_MS = 1500;
+
 // Fixed: this was `\$` (a literal dollar-sign character to match) instead of the intended
 // end-of-string anchor `$`. No real base64url session token ever contains a literal "$",
 // so this check could never match a real token — every stored session was treated as
@@ -218,22 +224,33 @@ export function createSessionController(deps: SessionControllerDeps): SessionCon
 
       token = stored.token;
 
-      try {
-        const user = await deps.api.me();
-        if (run !== epoch) {
+      let lastError: unknown = null;
+      for (let attempt = 0; attempt < BOOTSTRAP_ATTEMPTS; attempt += 1) {
+        try {
+          const user = await deps.api.me();
+          if (run !== epoch) {
+            return;
+          }
+          setState({ status: "signedIn", user, error: null });
           return;
+        } catch (error) {
+          if (run !== epoch) {
+            return;
+          }
+          if (isUnauthenticated(error)) {
+            await clearLocal();
+            return;
+          }
+          lastError = error;
+          if (attempt < BOOTSTRAP_ATTEMPTS - 1) {
+            await new Promise<void>((resolve) => setTimeout(resolve, BOOTSTRAP_RETRY_MS * (attempt + 1)));
+            if (run !== epoch) {
+              return;
+            }
+          }
         }
-        setState({ status: "signedIn", user, error: null });
-      } catch (error) {
-        if (run !== epoch) {
-          return;
-        }
-        if (isUnauthenticated(error)) {
-          await clearLocal();
-          return;
-        }
-        setState({ status: "error", user: null, error: userFacingMessage(error, "Couldn't verify your session.") });
       }
+      setState({ status: "error", user: null, error: userFacingMessage(lastError, "Couldn't verify your session.") });
     },
 
     async login(input) {
