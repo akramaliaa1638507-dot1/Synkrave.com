@@ -8,6 +8,7 @@ import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { EditPanel } from "@/components/EditPanel";
 import { Header } from "@/components/header";
 import { HelperChat } from "@/components/HelperChat";
+import { LowCreditsBanner } from "@/components/LowCreditsBanner";
 import { ModelPicker } from "@/components/ModelPicker";
 import { OutputWorkspace } from "@/components/outputWorkspace";
 import { PromptWorkbench } from "@/components/promptWorkbench";
@@ -36,6 +37,20 @@ export default function HomeScreen() {
   const editing = useProjectEdit({ onUpgrade: openPlans, getModel: () => selectedModelId ?? undefined });
 
   const isRunning = generation.state.status === "running";
+
+  // Credits change when a run or an edit finishes. Refresh the user then, so the low-credits
+  // notice and the Upgrade button update at once instead of waiting for the next background check.
+  const { refreshUser } = useSession();
+  useEffect(() => {
+    const busy =
+      generation.state.status === "running" ||
+      editing.state.status === "opening" ||
+      editing.state.status === "editing";
+    if (!busy) {
+      refreshUser().catch(() => {});
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [generation.state.status, editing.state.status]);
 
   // The output sits below the prompt and the whole template list. Without this, tapping Generate
   // leaves the person looking at the form while the progress and the result appear off screen.
@@ -131,6 +146,7 @@ export default function HomeScreen() {
   return (
     <ScrollView ref={scrollRef} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
       <Header onHelpPress={() => setHelpOpen(true)} />
+      <LowCreditsBanner />
       <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
         <Text style={{ color: colors.primary, fontWeight: "600" }}>My projects</Text>
       </Pressable>
