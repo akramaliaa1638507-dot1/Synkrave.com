@@ -109,7 +109,7 @@ export default function PlansScreen() {
                   ) : null}
                 </View>
                 <Text style={[styles.price, { color: colors.foreground }]}>
-                  {plan.priceUsdMonthly === 0 ? "Free" : `$${plan.priceUsdMonthly}/mo`}
+                  {plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}
                 </Text>
                 <Text style={[styles.description, { color: colors.mutedForeground }]}>{plan.description}</Text>
 
@@ -132,6 +132,9 @@ export default function PlansScreen() {
               </View>
             );
           })}
+          <Text style={[styles.footnote, { color: colors.mutedForeground }]}>
+            Each generation or edit uses credits based on its size.
+          </Text>
         </View>
       )}
 
@@ -168,6 +171,7 @@ const styles = StyleSheet.create({
   },
   price: { fontSize: 24, fontWeight: "700", marginTop: 4 },
   description: { fontSize: 13, lineHeight: 18 },
+  footnote: { fontSize: 12, lineHeight: 17, textAlign: "center", paddingHorizontal: 8 },
   upgradeButton: {
     marginTop: 10,
     borderRadius: 12,
