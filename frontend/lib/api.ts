@@ -104,6 +104,19 @@ export interface Plan {
   limit: PlanLimit;
 }
 
+/**
+ * Credit wallet summary for paid plans, decided by the server (routes/auth.ts).
+ * level: "ok" = plenty left, "low" = 10% or less of the monthly allowance left (show a warning),
+ * "exhausted" = nothing left (show the Upgrade button).
+ */
+export type CreditLevel = "ok" | "low" | "exhausted";
+
+export interface UserCredits {
+  remaining: number;
+  allotment: number;
+  level: CreditLevel;
+}
+
 export interface AuthUser {
   id: string;
   email: string;
@@ -113,6 +126,8 @@ export interface AuthUser {
   emailVerifiedAt: string | null;
   createdAt: string;
   plan: Plan;
+  /** Paid plans only. null on Free; missing when talking to an older server. */
+  credits?: UserCredits | null;
 }
 
 export interface AuthSession {
