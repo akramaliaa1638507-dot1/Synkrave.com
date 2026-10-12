@@ -1,15 +1,18 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { Image, Pressable, StyleSheet, Text, View } from "react-native";
+import { UserAvatar } from "@/components/UserAvatar";
 import { BRAND } from "@/constants/brand";
 import { useColors } from "@/hooks/useColors";
+import { avatarUrlOf } from "@/lib/avatar";
 import { tierToneFor } from "@/lib/planDisplay";
 import { useSignedInUser } from "@/lib/session";
 
 /**
  * Top bar. Left: brand mark, brand name and the optional BETA badge (the badge describes the
  * product, so it sits with the brand). Right: the helper chat button and the account avatar,
- * both the same size.
+ * both the same size. The avatar shows the Google profile photo when the account has one,
+ * otherwise the initials.
  *
  * Tapping the avatar goes straight to the full account screen (app/account.tsx) — there is
  * no intermediate dropdown/menu here anymore. Identity, plan details, and all account
@@ -83,14 +86,14 @@ export function Header({ onHelpPress }: HeaderProps) {
           accessibilityLabel={`Open your account, signed in as ${user.email}`}
           accessibilityRole="button"
           onPress={() => router.push("/account")}
-          style={({ pressed }) => [
-            styles.avatar,
-            { backgroundColor: colors.accent, borderColor: tone, opacity: pressed ? 0.8 : 1 },
-          ]}
+          style={({ pressed }) => ({ opacity: pressed ? 0.8 : 1 })}
         >
-          <Text style={[styles.avatarText, { color: colors.foreground }]}>
-            {initialsOf(user.displayName, user.email)}
-          </Text>
+          <UserAvatar
+            borderColor={tone}
+            initials={initialsOf(user.displayName, user.email)}
+            size={40}
+            uri={avatarUrlOf(user)}
+          />
         </Pressable>
       </View>
     </View>
@@ -145,17 +148,5 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: "center",
     width: 40,
-  },
-  avatar: {
-    alignItems: "center",
-    borderRadius: 20,
-    borderWidth: 2,
-    height: 40,
-    justifyContent: "center",
-    width: 40,
-  },
-  avatarText: {
-    fontFamily: "Inter_700Bold",
-    fontSize: 13,
   },
 });
