@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState } from "react-native";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useToast } from "@/components/ui/Toast";
+import { COOKIE_SESSION } from "./cookieSession";
 import { api, setAuthToken, type AuthUser, type LoginInput, type RegisterInput } from "./api";
 import {
   createSessionController,
@@ -40,6 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     controllerRef.current = createSessionController({
       api,
       vault: createSessionVault(AsyncStorage),
+      cookieMode: COOKIE_SESSION,
       notifier: {
         success: (title, message) => toastRef.current.success(title, message),
         info: (title, message) => toastRef.current.info(title, message),
