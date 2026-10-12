@@ -150,6 +150,12 @@ export const users = pgTable(
     id: uuid("id").defaultRandom().primaryKey(),
     email: text("email").notNull().unique(),
     displayName: text("display_name"),
+    /**
+     * Profile photo URL taken from the Google account at Google sign-in (https only, max 2048
+     * characters). Null for email-and-password accounts, which show initials instead.
+     * Added by hand in Neon: ALTER TABLE users ADD COLUMN avatar_url text.
+     */
+    avatarUrl: text("avatar_url"),
     passwordHash: text("password_hash"),
     googleSub: text("google_sub").unique(),
     emailVerifiedAt: timestamp("email_verified_at", { withTimezone: true }),
@@ -172,6 +178,10 @@ export const users = pgTable(
     check(
       "users_display_name_length",
       sql`${t.displayName} is null or char_length(${t.displayName}) between 1 and 100`,
+    ),
+    check(
+      "users_avatar_url_length",
+      sql`${t.avatarUrl} is null or char_length(${t.avatarUrl}) between 1 and 2048`,
     ),
     check(
       "users_has_credential",
@@ -641,6 +651,7 @@ export const publicUserColumns = {
   id: users.id,
   email: users.email,
   displayName: users.displayName,
+  avatarUrl: users.avatarUrl,
   role: users.role,
   tier: users.tier,
   emailVerifiedAt: users.emailVerifiedAt,
@@ -657,6 +668,7 @@ export const emailInputSchema = z.string().trim().toLowerCase().pipe(z.email().m
 export const insertUserSchema = createInsertSchema(users, {
   email: emailInputSchema,
   displayName: z.string().trim().min(1).max(100).nullable().optional(),
+  avatarUrl: z.string().trim().min(1).max(2048).startsWith("https://").nullable().optional(),
 })
   .omit({
     id: true,
