@@ -54,3 +54,4 @@ export function corsAllowsOrigin(origin: string | undefined): boolean {
   if (origin === undefined || config().reflectAny) return true;
   return isKnownOrigin(origin);
 }
+
