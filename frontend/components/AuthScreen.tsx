@@ -19,6 +19,7 @@ import * as WebBrowser from "expo-web-browser";
 import { makeRedirectUri } from "expo-auth-session";
 import { Feather } from "@expo/vector-icons";
 import { GoogleIcon } from "@/components/icons/GoogleIcon";
+import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { BRAND } from "@/constants/brand";
 import { useSession } from '@/lib/session';
 import { useToast } from '@/components/ui/Toast';
@@ -75,6 +76,11 @@ export function AuthScreen() {
   const [submitting, setSubmitting] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<FieldName>(null);
+  // True from the moment Google hands back its result until the server has answered. Without it the
+  // sign-in form sat there untouched for that second, which looked like the sign-in had failed.
+  const [googleBusy, setGoogleBusy] = useState(false);
+  // Set when Google's own button can't load (ad blocker, blocked domain). The old button then takes over.
+  const [gisUnavailable, setGisUnavailable] = useState(false);
 
   // Password reset
   const [mode, setMode] = useState<Mode>('auth');
@@ -105,11 +111,22 @@ export function AuthScreen() {
     redirectUri: GOOGLE_REDIRECT_URI,
   });
 
+  // One place that turns a Google ID token into a signed-in session, used by Google's own web
+  // button and by the older popup/native flow below.
+  const signInWithGoogleToken = (idToken: string) => {
+    setGoogleBusy(true);
+    loginWithGoogle(idToken).catch((err) => {
+      if (mountedRef.current) setGoogleBusy(false);
+      toast.error("Google sign-in failed", userFacingMessage(err));
+    });
+  };
+
+  // Web with a Google client ID: use Google's own button (no second window, no redirect).
+  const showGoogleButton = Platform.OS === 'web' && GOOGLE_CLIENT_ID !== "" && !gisUnavailable;
+
   useEffect(() => {
     if (googleResponse?.type === "success" && googleResponse.params?.id_token) {
-      loginWithGoogle(googleResponse.params.id_token).catch((err) => {
-        toast.error("Google sign-in failed", userFacingMessage(err));
-      });
+      signInWithGoogleToken(googleResponse.params.id_token);
     } else if (googleResponse?.type === "error") {
       toast.error("Google sign-in failed", googleResponse.error?.message ?? "Google returned an error.");
     }
@@ -266,17 +283,25 @@ export function AuthScreen() {
           {/* Sign in / Create account */}
           {mode === 'auth' && (
             <View style={styles.card}>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel="Continue with Google"
-                onPress={handleGooglePress}
-                style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
-              >
-                <View style={styles.googleIconBadge}>
-                  <GoogleIcon size={14} />
-                </View>
-                <Text style={styles.googleButtonText}>Continue with Google</Text>
-              </Pressable>
+              {showGoogleButton ? (
+                <GoogleSignInButton
+                  clientId={GOOGLE_CLIENT_ID}
+                  onCredential={signInWithGoogleToken}
+                  onUnavailable={() => setGisUnavailable(true)}
+                />
+              ) : (
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel="Continue with Google"
+                  onPress={handleGooglePress}
+                  style={({ pressed }) => [styles.googleButton, { opacity: pressed ? 0.85 : 1 }]}
+                >
+                  <View style={styles.googleIconBadge}>
+                    <GoogleIcon size={14} />
+                  </View>
+                  <Text style={styles.googleButtonText}>Continue with Google</Text>
+                </Pressable>
+              )}
 
               <View style={styles.dividerRow}>
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />
@@ -614,12 +639,26 @@ export function AuthScreen() {
           </Text>
         </ScrollView>
       </KeyboardAvoidingView>
+      {googleBusy ? (
+        <View style={styles.signingInOverlay} accessibilityLiveRegion="polite">
+          <ActivityIndicator size="large" color="#6ce6f7" />
+          <Text style={styles.signingInText}>Signing you in...</Text>
+        </View>
+      ) : null}
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   flex: { flex: 1 },
+  signingInOverlay: {
+    ...StyleSheet.absoluteFillObject,
+    alignItems: 'center',
+    backgroundColor: 'rgba(10, 14, 23, 0.94)',
+    gap: 16,
+    justifyContent: 'center',
+  },
+  signingInText: { color: '#94a3b8', fontSize: 15 },
   safeArea: {
     flex: 1,
     backgroundColor: colors.background,
