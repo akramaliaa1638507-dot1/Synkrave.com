@@ -643,6 +643,9 @@ const styles = StyleSheet.create({
     lineHeight: 26,
     minHeight: 130,
     padding: 0,
+    // Browsers draw their own white focus outline on text fields; the card around it already
+    // gives the box its shape, so the outline is switched off on web.
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
   },
   promptFooter: {
     alignItems: "center",
@@ -771,6 +774,7 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_400Regular",
     fontSize: 16,
     minHeight: 46,
+    ...(Platform.OS === "web" ? ({ outlineStyle: "none" } as object) : null),
   },
   languageRow: {
     alignItems: "center",
