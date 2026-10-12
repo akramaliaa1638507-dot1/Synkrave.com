@@ -6,6 +6,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useToast } from "@/components/ui/Toast";
 import { useColors } from "@/hooks/useColors";
 import { api, isUnauthenticated, userFacingMessage, type ProjectSummary } from "@/lib/api";
+import { goBack } from "@/lib/goBack";
 
 /**
  * The person's saved projects (blueprints saved for chat edits), newest first.
@@ -101,7 +102,7 @@ export default function ProjectsScreen() {
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}
     >
       <View style={styles.topRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => router.back()} hitSlop={12}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} hitSlop={12}>
           <Feather name="arrow-left" size={22} color={colors.foreground} />
         </Pressable>
         <Text style={[styles.title, { color: colors.foreground }]}>My projects</Text>
