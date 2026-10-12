@@ -86,6 +86,15 @@ export default function AccountScreen() {
   };
 
   const openDeleteModal = () => {
+    // The server refuses to delete an account with a paid plan. Say so right away instead of
+    // letting the person fill in the whole confirmation first.
+    if (!isFreeTier) {
+      toast.info(
+        "Cancel your plan first",
+        "Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends.",
+      );
+      return;
+    }
     setDeleteConfirmText("");
     setDeletePassword("");
     setDeleteError(null);
