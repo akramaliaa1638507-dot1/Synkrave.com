@@ -13,6 +13,7 @@ import {
   verifyPassword,
 } from "../lib/password";
 import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
+import { clearSessionCookie, setSessionCookie, wantsCookieSession } from "../lib/sessionCookie";
 import { getTokenBalance } from "../lib/tokenWallet";
 import { getAuth, requireAuth } from "../middleware/auth";
 
@@ -105,9 +106,25 @@ async function serializeUser(user: PublicUser) {
   return { ...user, plan, credits: { remaining, allotment, level } };
 }
 
-async function sendAuthResponse(res: Response, status: number, user: PublicUser, session: CreatedSession): Promise<void> {
+/**
+ * Sends the result of a sign-in. The web app (X-Synkrave-Client: web) gets the session as an
+ * HttpOnly cookie and the token is left out of the body, so no script on the page can ever see
+ * it. Native apps get the token in the body as before.
+ */
+async function sendAuthResponse(
+  req: Request,
+  res: Response,
+  status: number,
+  user: PublicUser,
+  session: CreatedSession,
+): Promise<void> {
+  const cookieMode = wantsCookieSession(req);
+  if (cookieMode) {
+    setSessionCookie(req, res, session.token, session.expiresAt);
+  }
+  res.setHeader("Cache-Control", "no-store");
   res.status(status).json({
-    token: session.token,
+    ...(cookieMode ? {} : { token: session.token }),
     expiresAt: session.expiresAt.toISOString(),
     user: await serializeUser(user),
   });
@@ -194,7 +211,7 @@ router.post(
     }
 
     const session = await createSession(created.id, requestMeta(req));
-    await sendAuthResponse(res, 201, created, session);
+    await sendAuthResponse(req, res, 201, created, session);
   }),
 );
 
@@ -263,7 +280,7 @@ router.post(
       .where(eq(users.id, user.id));
 
     const session = await createSession(user.id, requestMeta(req));
-    await sendAuthResponse(res, 200, user, session);
+    await sendAuthResponse(req, res, 200, user, session);
   }),
 );
 
@@ -345,7 +362,7 @@ router.post(
       .where(eq(users.id, user.id));
 
     const session = await createSession(user.id, requestMeta(req));
-    await sendAuthResponse(res, 200, user, session);
+    await sendAuthResponse(req, res, 200, user, session);
   }),
 );
 
@@ -355,6 +372,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { sessionId } = getAuth(req);
     await revokeSession(sessionId);
+    clearSessionCookie(req, res);
     res.status(204).end();
   }),
 );
@@ -365,6 +383,7 @@ router.post(
   asyncHandler(async (req, res) => {
     const { user } = getAuth(req);
     await revokeAllSessions(user.id);
+    clearSessionCookie(req, res);
     res.status(204).end();
   }),
 );
@@ -374,6 +393,7 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const { user } = getAuth(req);
+    res.setHeader("Cache-Control", "no-store");
     res.json({ user: await serializeUser(user) });
   }),
 );
@@ -431,6 +451,7 @@ router.delete(
     }
 
     await db.delete(users).where(eq(users.id, user.id));
+    clearSessionCookie(req, res);
     res.status(204).end();
   }),
 );
