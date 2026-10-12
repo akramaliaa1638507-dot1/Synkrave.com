@@ -1,4 +1,5 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
+import { AppState } from "react-native";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useToast } from "@/components/ui/Toast";
 import { api, setAuthToken, type AuthUser, type LoginInput, type RegisterInput } from "./api";
@@ -57,6 +58,35 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     void controller.bootstrap();
     return unsubscribe;
   }, [controller]);
+
+  // Keep the plan and credits fresh without a sign-out. Until now the user was loaded once at
+  // start-up, so a plan change (admin panel or payment) or a used-up balance only showed after
+  // signing in again. This refreshes right away, whenever the app or tab comes back to the front,
+  // and once a minute while it stays open. The Upgrade button and the low-credits notice read
+  // from this same user, so they follow automatically.
+  useEffect(() => {
+    if (state.status !== "signedIn") {
+      return;
+    }
+    const refresh = () => {
+      controller.refreshUser().catch(() => {});
+    };
+    refresh();
+    const subscription = AppState.addEventListener("change", (next) => {
+      if (next === "active") {
+        refresh();
+      }
+    });
+    const timer = setInterval(() => {
+      if (AppState.currentState === "active") {
+        refresh();
+      }
+    }, 60000);
+    return () => {
+      subscription.remove();
+      clearInterval(timer);
+    };
+  }, [state.status, controller]);
 
   const value = useMemo<SessionContextValue>(
     () => ({
