@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { ActivityIndicator, Platform, Text, View } from 'react-native';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { KeyboardProvider } from 'react-native-keyboard-controller';
@@ -27,6 +28,30 @@ SplashScreen.preventAutoHideAsync();
 const redirectingToCanonicalOrigin = redirectToCanonicalOrigin();
 
 const queryClient = new QueryClient();
+
+// Web only: Google sign-in opens a small window (a new tab on phones) that lands back on this app
+// with the result in the address (#id_token=...). That window used to boot the whole app, so the
+// person saw the login page flash by before the window closed and the real tab moved on to the
+// dashboard. When this load is that landing, draw a plain "signing you in" screen instead. The
+// hand-off itself (WebBrowser.maybeCompleteAuthSession in components/AuthScreen.tsx) runs when
+// that module loads, so the window still closes by itself.
+function isGoogleReturnWindow(): boolean {
+  if (Platform.OS !== 'web' || typeof window === 'undefined') return false;
+  return /[#&?]id_token=/.test(window.location.hash + window.location.search);
+}
+
+const googleReturnWindow = isGoogleReturnWindow();
+
+function GoogleReturnScreen() {
+  return (
+    <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: '#0a0e17', gap: 16, padding: 24 }}>
+      <ActivityIndicator size="large" color="#6ce6f7" />
+      <Text style={{ color: '#94a3b8', fontSize: 15, textAlign: 'center' }}>
+        Signing you in. This window will close by itself.
+      </Text>
+    </View>
+  );
+}
 
 function RootLayoutNav() {
   const colors = useColors();
@@ -60,7 +85,9 @@ export default function RootLayout() {
     }
   }, [fontsLoaded, fontError]);
 
-  if (redirectingToCanonicalOrigin || (!fontsLoaded && !fontError)) return null;
+  if (redirectingToCanonicalOrigin) return null;
+  if (googleReturnWindow) return <GoogleReturnScreen />;
+  if (!fontsLoaded && !fontError) return null;
 
   // Order matters:
   // - SafeAreaProvider is outermost because toasts position themselves below the status bar.
