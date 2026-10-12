@@ -14,8 +14,10 @@ import { useSignedInUser } from "@/lib/session";
  * button and the account avatar. The avatar shows the Google profile photo when the account has
  * one, otherwise the initials.
  *
- * The Upgrade button is shown only while the account is on the Free plan and disappears as soon
- * as any paid plan is active. It opens the Plans screen, where the person picks the plan.
+ * The Upgrade button is shown while the account is on the Free plan, and also on a paid plan once
+ * its credits have run out (the server says so through user.credits.level). It disappears as soon
+ * as a paid plan with credits is active. The user is refreshed in the background (lib/session.tsx),
+ * so the button follows plan and credit changes without signing out. It opens the Plans screen.
  *
  * Tapping the avatar goes straight to the full account screen (app/account.tsx) — there is
  * no intermediate dropdown/menu here anymore. Identity, plan details, and all account
@@ -62,7 +64,7 @@ export function Header({ onHelpPress }: HeaderProps) {
   const { width } = useWindowDimensions();
   const tone = tierToneFor(user.tier, colors);
 
-  const showUpgrade = user.tier === "free";
+  const showUpgrade = user.tier === "free" || user.credits?.level === "exhausted";
   const upgradeHasLabel = width >= UPGRADE_LABEL_MIN_WIDTH;
   const showBeta = SHOW_BETA_BADGE && !(showUpgrade && width < COMPACT_WIDTH);
 
