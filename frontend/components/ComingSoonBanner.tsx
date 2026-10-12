@@ -9,19 +9,30 @@ import { useColors } from "@/hooks/useColors";
  * saw it if they navigated to /plans. Pulled out into its own component so it can also render
  * on the home screen (frontend/app/index.tsx) for every tier, right after the main tools —
  * one source of markup/copy for both places, no duplicated styles to drift out of sync.
+ *
+ * The copy deliberately makes no promise about dates or which plans will include the feature.
  */
 export function ComingSoonBanner() {
   const colors = useColors();
 
   return (
-    <View style={[styles.card, { borderColor: colors.border }]}>
+    <View
+      style={[
+        styles.card,
+        {
+          backgroundColor: colors.card,
+          borderColor: colors.border,
+          borderLeftColor: colors.primary,
+        },
+      ]}
+    >
       <View style={[styles.pill, { borderColor: colors.primary }]}>
         <Feather name="clock" size={11} color={colors.primary} />
         <Text style={[styles.pillText, { color: colors.primary }]}>COMING SOON</Text>
       </View>
       <Text style={[styles.title, { color: colors.foreground }]}>Full-stack app generation</Text>
       <Text style={[styles.body, { color: colors.mutedForeground }]}>
-        Blueprints today, a complete generated codebase next — every tier here will carry forward once it ships.
+        Go from a blueprint to a complete, working codebase. We're building it now.
       </Text>
     </View>
   );
@@ -30,11 +41,12 @@ export function ComingSoonBanner() {
 const styles = StyleSheet.create({
   card: {
     borderWidth: 1,
-    borderStyle: "dashed",
+    borderLeftWidth: 3,
     borderRadius: 16,
-    padding: 16,
-    gap: 6,
-    marginTop: 4,
+    paddingVertical: 16,
+    paddingHorizontal: 16,
+    gap: 8,
+    marginTop: 8,
   },
   pill: {
     flexDirection: "row",
@@ -52,12 +64,12 @@ const styles = StyleSheet.create({
     letterSpacing: 1.2,
   },
   title: {
-    fontSize: 15,
+    fontSize: 16,
     fontWeight: "700",
-    marginTop: 4,
+    marginTop: 2,
   },
   body: {
     fontSize: 13,
-    lineHeight: 18,
+    lineHeight: 19,
   },
 });
