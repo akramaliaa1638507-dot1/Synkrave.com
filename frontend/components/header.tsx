@@ -7,7 +7,9 @@ import { tierToneFor } from "@/lib/planDisplay";
 import { useSignedInUser } from "@/lib/session";
 
 /**
- * Top bar: brand, optional BETA badge, help button and the account avatar.
+ * Top bar. Left: brand mark, brand name and the optional BETA badge (the badge describes the
+ * product, so it sits with the brand). Right: the helper chat button and the account avatar,
+ * both the same size.
  *
  * Tapping the avatar goes straight to the full account screen (app/account.tsx) — there is
  * no intermediate dropdown/menu here anymore. Identity, plan details, and all account
@@ -55,28 +57,26 @@ export function Header({ onHelpPress }: HeaderProps) {
         <Text accessibilityRole="header" numberOfLines={1} style={[styles.brandName, { color: colors.foreground }]}>
           {BRAND.name}
         </Text>
+        {SHOW_BETA_BADGE ? (
+          <View accessibilityLabel="Beta" style={[styles.betaPill, { borderColor: colors.border }]}>
+            <Text style={[styles.betaText, { color: colors.primary }]}>BETA</Text>
+          </View>
+        ) : null}
       </View>
 
       <View style={styles.actions}>
         {onHelpPress ? (
           <Pressable
-            accessibilityLabel="Help and support"
+            accessibilityLabel="Open Synkrave helper"
             accessibilityRole="button"
             onPress={onHelpPress}
             style={({ pressed }) => [
               styles.roundButton,
-              { borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
+              { backgroundColor: colors.card, borderColor: colors.border, opacity: pressed ? 0.7 : 1 },
             ]}
           >
-            <Feather name="help-circle" size={18} color={colors.mutedForeground} />
+            <Feather name="message-circle" size={18} color={colors.foreground} />
           </Pressable>
-        ) : null}
-
-        {SHOW_BETA_BADGE ? (
-          <View accessibilityLabel="Beta" style={[styles.betaPill, { borderColor: colors.border }]}>
-            <View style={[styles.betaDot, { backgroundColor: colors.primary }]} />
-            <Text style={[styles.betaText, { color: colors.mutedForeground }]}>BETA</Text>
-          </View>
         ) : null}
 
         <Pressable
@@ -106,7 +106,8 @@ const styles = StyleSheet.create({
   brandRow: {
     alignItems: "center",
     flexDirection: "row",
-    gap: 10,
+    flexShrink: 1,
+    gap: 8,
     minWidth: 0,
   },
   logoMark: {
@@ -118,10 +119,24 @@ const styles = StyleSheet.create({
     fontFamily: "Inter_700Bold",
     fontSize: 19,
   },
+  betaPill: {
+    alignItems: "center",
+    borderRadius: 6,
+    borderWidth: 1,
+    justifyContent: "center",
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+  },
+  betaText: {
+    fontFamily: "Inter_600SemiBold",
+    fontSize: 9,
+    letterSpacing: 1.2,
+  },
   actions: {
     alignItems: "center",
     flexDirection: "row",
     gap: 10,
+    marginLeft: 12,
   },
   roundButton: {
     alignItems: "center",
@@ -130,25 +145,6 @@ const styles = StyleSheet.create({
     height: 40,
     justifyContent: "center",
     width: 40,
-  },
-  betaPill: {
-    alignItems: "center",
-    borderRadius: 13,
-    borderWidth: 1,
-    flexDirection: "row",
-    gap: 5,
-    height: 26,
-    paddingHorizontal: 8,
-  },
-  betaDot: {
-    borderRadius: 2.5,
-    height: 5,
-    width: 5,
-  },
-  betaText: {
-    fontFamily: "Inter_600SemiBold",
-    fontSize: 10,
-    letterSpacing: 1.2,
   },
   avatar: {
     alignItems: "center",
