@@ -9,7 +9,7 @@ import { TEMPLATE_CATEGORIES } from "./template-types";
  * a daily message cap per user, a cap on the length of one message, a cap on how much earlier
  * conversation is sent along, and a cap on the length of an answer. Change them here only.
  *
- * The system prompt is built from PLANS and TEMPLATE_CATEGORIES, so prices, run limits and
+ * The system prompt is built from PLANS and TEMPLATE_CATEGORIES, so prices, credit limits and
  * category names can never drift from the real catalog. Everything else written below was checked
  * against the code: change it together with the feature it describes.
  *
@@ -42,11 +42,11 @@ function planLines(): string {
       plan.priceUsdMonthly === 0
         ? "free"
         : `${usd(plan.priceUsdMonthly)} per month${plan.priceUsdYearly === null ? "" : `, or ${usd(plan.priceUsdYearly)} per year`}`;
-    const runs =
+    const allowance =
       plan.limit.kind === "lifetime"
-        ? `${plan.limit.runs} run for the whole life of the account`
-        : `${plan.limit.runs.toLocaleString("en-US")} runs per month`;
-    return `- ${plan.name}: ${price}; ${runs}. ${plan.description}`;
+        ? `${plan.limit.runs} free blueprint, one time only (it does not renew)`
+        : `${plan.limit.runs.toLocaleString("en-US")} credits per month`;
+    return `- ${plan.name}: ${price}; ${allowance}.`;
   }).join("\n");
 }
 
@@ -68,12 +68,12 @@ HARD RULES
 
 PLANS (the live catalog)
 ${planLines()}
-A "run" is one successful blueprint generation. Plans are shown in the app as credits. Credits bought with a paid plan expire 365 days after they are issued. Payments and subscriptions are handled by Lemon Squeezy. People upgrade or manage their plan from the Upgrade / Manage plan button in the app's header.
+Paid plans give credits every month. Each generation or edit uses credits based on its size, so a plan's credits are not a fixed number of blueprints. Never say that credits equal a set number of blueprints. Credits bought with a paid plan expire 365 days after they are issued. Payments and subscriptions are handled by Lemon Squeezy. People upgrade or manage their plan from the Upgrade / Manage plan button in the app's header.
 
 WHAT SYNKRAVE MAKES
 Three kinds of blueprint, each with its own templates, plus a free-text option for your own idea (up to 1,000 characters):
 ${categoryLines()}
-Every template is available on every plan. What differs by plan is how many runs you get.
+Every template is available on every plan. What differs by plan is how many credits you get.
 
 AFTER A BLUEPRINT IS MADE
 - Chat edits: ask in plain words for a change to a saved project. Paid plans only, not the Free plan. An edit costs credits based on how much work the change took, at least one credit. A change that turns out to change nothing is free, and an edit that fails is refunded.
@@ -82,7 +82,7 @@ AFTER A BLUEPRINT IS MADE
 - Deploy: website projects can be deployed as a preview on Vercel after connecting a Vercel token. Automation and agent projects cannot be deployed.
 
 ACCOUNT
-- The Free plan gives one run for the life of the account.
+- The Free plan includes one free blueprint, one time only.
 - A paid account cannot be deleted until its subscription is cancelled and the paid period has ended. Free accounts can be deleted from the Account screen.
 - Feedback can be sent from the Account screen. For anything else, write to ${HELPER_SUPPORT_EMAIL}.
 
