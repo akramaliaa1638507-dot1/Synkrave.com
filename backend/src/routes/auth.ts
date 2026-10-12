@@ -13,6 +13,7 @@ import {
   verifyPassword,
 } from "../lib/password";
 import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
+import { getTokenBalance } from "../lib/tokenWallet";
 import { getAuth, requireAuth } from "../middleware/auth";
 
 const MAX_FAILED_ATTEMPTS = 5;
@@ -81,15 +82,34 @@ function requestMeta(req: Request): { userAgent: string | null; ipAddress: strin
   return { userAgent: req.get("user-agent") ?? null, ipAddress: req.ip ?? null };
 }
 
-function serializeUser(user: PublicUser) {
-  return { ...user, plan: toPublicPlan(user.tier) };
+/** The warning starts when this share of the monthly allowance (or less) is left: 10% left = 90% used. */
+const LOW_CREDITS_FRACTION = 0.1;
+
+/**
+ * The user as the client sees it. Paid plans also carry `credits`: what is left in the wallet,
+ * the plan's monthly allowance, and a `level` the app uses to decide what to show:
+ *   "ok"         plenty left, nothing to show
+ *   "low"        10% or less of the monthly allowance left, the app shows a warning
+ *   "exhausted"  nothing left, the app shows the Upgrade button again
+ * The server decides the level so the client never has to guess. Free accounts have no
+ * wallet (one lifetime blueprint), so `credits` is null for them.
+ */
+async function serializeUser(user: PublicUser) {
+  const plan = toPublicPlan(user.tier);
+  if (plan.limit.kind !== "monthly") {
+    return { ...user, plan, credits: null };
+  }
+  const remaining = await getTokenBalance(user.id);
+  const allotment = plan.limit.runs;
+  const level = remaining <= 0 ? "exhausted" : remaining <= allotment * LOW_CREDITS_FRACTION ? "low" : "ok";
+  return { ...user, plan, credits: { remaining, allotment, level } };
 }
 
-function sendAuthResponse(res: Response, status: number, user: PublicUser, session: CreatedSession): void {
+async function sendAuthResponse(res: Response, status: number, user: PublicUser, session: CreatedSession): Promise<void> {
   res.status(status).json({
     token: session.token,
     expiresAt: session.expiresAt.toISOString(),
-    user: serializeUser(user),
+    user: await serializeUser(user),
   });
 }
 
@@ -174,7 +194,7 @@ router.post(
     }
 
     const session = await createSession(created.id, requestMeta(req));
-    sendAuthResponse(res, 201, created, session);
+    await sendAuthResponse(res, 201, created, session);
   }),
 );
 
@@ -243,7 +263,7 @@ router.post(
       .where(eq(users.id, user.id));
 
     const session = await createSession(user.id, requestMeta(req));
-    sendAuthResponse(res, 200, user, session);
+    await sendAuthResponse(res, 200, user, session);
   }),
 );
 
@@ -325,7 +345,7 @@ router.post(
       .where(eq(users.id, user.id));
 
     const session = await createSession(user.id, requestMeta(req));
-    sendAuthResponse(res, 200, user, session);
+    await sendAuthResponse(res, 200, user, session);
   }),
 );
 
@@ -354,7 +374,7 @@ router.get(
   requireAuth,
   asyncHandler(async (req, res) => {
     const { user } = getAuth(req);
-    res.json({ user: serializeUser(user) });
+    res.json({ user: await serializeUser(user) });
   }),
 );
 
