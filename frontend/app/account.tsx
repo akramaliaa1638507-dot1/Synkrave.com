@@ -16,10 +16,12 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
 import { BRAND, supportMailto } from "@/constants/brand";
 import { isApiError, userFacingMessage } from "@/lib/api";
+import { avatarUrlOf } from "@/lib/avatar";
 import { limitOf, priceOf, tierToneFor } from "@/lib/planDisplay";
 import { useSession, useSignedInUser } from "@/lib/session";
 import { useToast } from "@/components/ui/Toast";
 import { FeedbackModal } from "@/components/FeedbackModal";
+import { UserAvatar } from "@/components/UserAvatar";
 
 const CONFIRM_WINDOW_MS = 4000;
 const DELETE_CONFIRM_WORD = "DELETE";
@@ -141,9 +143,7 @@ export default function AccountScreen() {
 
       {/* Identity — directly visible, no extra tap required. */}
       <View style={styles.identityRow}>
-        <View style={[styles.avatarLarge, { backgroundColor: colors.accent, borderColor: tone }]}>
-          <Text style={[styles.avatarLargeText, { color: colors.foreground }]}>{initials}</Text>
-        </View>
+        <UserAvatar borderColor={tone} initials={initials} size={60} uri={avatarUrlOf(user)} />
         <View style={styles.identityText}>
           <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>
             {displayName}
@@ -355,15 +355,6 @@ const styles = StyleSheet.create({
   title: { fontSize: 17, fontWeight: "600" },
 
   identityRow: { flexDirection: "row", alignItems: "center", gap: 14 },
-  avatarLarge: {
-    alignItems: "center",
-    justifyContent: "center",
-    borderRadius: 30,
-    borderWidth: 2,
-    height: 60,
-    width: 60,
-  },
-  avatarLargeText: { fontFamily: "Inter_700Bold", fontSize: 20 },
   identityText: { flex: 1, gap: 2 },
   name: { fontFamily: "Inter_700Bold", fontSize: 19 },
   email: { fontFamily: "Inter_400Regular", fontSize: 14 },
