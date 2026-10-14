@@ -2,7 +2,7 @@ import express, { json } from "express";
 import cors from "cors";
 import router from "./routes";
 import { errorHandler, notFoundHandler } from "./lib/http";
-import { corsAllowsOrigin } from "./lib/allowedOrigins";
+import { corsAllowsOrigin, isKnownOrigin } from "./lib/allowedOrigins";
 import { assertKindGenerationReady } from "./lib/kind-tools";
 
 /**
@@ -25,22 +25,30 @@ const app = express();
  *
  * Browsers send an `Origin` header like `https://synkrave.com` (never with a trailing slash).
  * If it isn't echoed back in Access-Control-Allow-Origin, the browser hides the response and
- * fetch() throws, which the app reports as "Couldn't reach the server".
+ * fetch() throws, which the app reports as "Couldn't reach the server". That failure also
+ * happens on the preflight (OPTIONS) request before the real one, so a wrong origin here shows
+ * up in the app as endless retrying or loading.
  *
  * The rules (which origins count, what happens with no env set) live in lib/allowedOrigins.ts,
  * because the browser cookie sign-in check in middleware/auth.ts uses the same list.
  *
- * `credentials` stays false on purpose: the web app calls /api on its own address (Vercel
- * rewrites it to this backend), so cookies never travel cross-origin and no other site can
- * read a signed-in response.
+ * Credentials (cookies) are allowed ONLY for origins on the strict known list, never for the
+ * reflect-any-origin fallback. A web app on another origin, such as the Next.js site, must call
+ * with `credentials: "include"` for the browser to send the session cookie. When the web app
+ * calls /api on its own address (a rewrite to this backend), the request is same-origin and none
+ * of this applies.
+ *
+ * Allowed request headers are reflected from the preflight, so X-Synkrave-Client and
+ * Authorization pass without being listed here.
  */
 app.use(
-  cors({
-    origin(origin, callback) {
-      callback(null, corsAllowsOrigin(origin));
-    },
-    credentials: false,
-    maxAge: 86400,
+  cors((req, callback) => {
+    const origin = req.header("Origin");
+    callback(null, {
+      origin: corsAllowsOrigin(origin),
+      credentials: origin !== undefined && isKnownOrigin(origin),
+      maxAge: 86400,
+    });
   }),
 );
 
