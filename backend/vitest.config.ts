@@ -1,5 +1,4 @@
 import { defineConfig } from "vitest/config";
-import { resolve } from "path";
 
 /**
  * Backend tests.
@@ -19,9 +18,5 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     restoreMocks: true,
-    alias: {
-      "/home/runner/work/://synkrave.com": resolve(__dirname, "./tests/helpers/testDb.ts"),
-      "/home/runner/work/://synkrave.com": resolve(__dirname, "./tests/helpers/server.ts"),
-    },
   },
 });
