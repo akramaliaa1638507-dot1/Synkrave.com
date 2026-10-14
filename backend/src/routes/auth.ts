@@ -13,6 +13,7 @@ import {
   verifyPassword,
 } from "../lib/password";
 import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
+import { computeCreditLevel } from "../lib/creditLevel";
 import { clearSessionCookie, setSessionCookie, wantsCookieSession } from "../lib/sessionCookie";
 import { getTokenBalance } from "../lib/tokenWallet";
 import { getAuth, requireAuth } from "../middleware/auth";
@@ -83,9 +84,6 @@ function requestMeta(req: Request): { userAgent: string | null; ipAddress: strin
   return { userAgent: req.get("user-agent") ?? null, ipAddress: req.ip ?? null };
 }
 
-/** The warning starts when this share of the monthly allowance (or less) is left: 10% left = 90% used. */
-const LOW_CREDITS_FRACTION = 0.1;
-
 /**
  * The user as the client sees it. Paid plans also carry `credits`: what is left in the wallet,
  * the plan's monthly allowance, and a `level` the app uses to decide what to show:
@@ -102,7 +100,7 @@ async function serializeUser(user: PublicUser) {
   }
   const remaining = await getTokenBalance(user.id);
   const allotment = plan.limit.runs;
-  const level = remaining <= 0 ? "exhausted" : remaining <= allotment * LOW_CREDITS_FRACTION ? "low" : "ok";
+  const level = computeCreditLevel(remaining, allotment);
   return { ...user, plan, credits: { remaining, allotment, level } };
 }
 
