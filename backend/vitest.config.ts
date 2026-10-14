@@ -1,4 +1,5 @@
 import { defineConfig } from "vitest/config";
+import { resolve } from "path";
 
 /**
  * Backend tests.
@@ -18,5 +19,9 @@ export default defineConfig({
     testTimeout: 30_000,
     hookTimeout: 60_000,
     restoreMocks: true,
+    alias: {
+      "../helpers/testDb": resolve(__dirname, "./tests/helpers/testDb.ts"),
+      "../helpers/server": resolve(__dirname, "./tests/helpers/server.ts"),
+    },
   },
 });
