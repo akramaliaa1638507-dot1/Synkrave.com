@@ -20,8 +20,8 @@ export default defineConfig({
     hookTimeout: 60_000,
     restoreMocks: true,
     alias: {
-      "../helpers/testDb": resolve(__dirname, "./tests/helpers/testDb.ts"),
-      "../helpers/server": resolve(__dirname, "./tests/helpers/server.ts"),
+      "/home/runner/work/://synkrave.com": resolve(__dirname, "./tests/helpers/testDb.ts"),
+      "/home/runner/work/://synkrave.com": resolve(__dirname, "./tests/helpers/server.ts"),
     },
   },
 });
