@@ -13,12 +13,30 @@ import { getEnv } from "../config/env";
  * - Either set (CORS_ORIGIN may be a comma list) -> those origins, normalised (trailing slash /
  *   case ignored), plus the production site, this team's preview deployments and localhost.
  *   "*" in CORS_ORIGIN means any origin for CORS only.
+ *
+ * Adding the Next.js site:
+ * - Production: put its exact origin in CORS_ORIGIN (comma list), for example
+ *   "https://app.synkrave.com". A bare "<project>.vercel.app" address is NOT trusted on its own:
+ *   anyone can register a project with a name like "synkrave-x" on their own account, so only
+ *   addresses that contain this team's slug (below) count as ours.
+ * - Previews: any project in this team whose name starts with "synkrave-" (or is "synkrave")
+ *   matches PREVIEW_ORIGIN automatically, so name the Next.js project "synkrave-web".
+ * - ALLOW_LOCALHOST_ORIGINS=false switches localhost off. It defaults to on. Turn it off in
+ *   production once local development uses a local API.
+ *
+ * Origins that pass isKnownOrigin() are the only ones allowed to send cookies cross-origin
+ * (see app.ts) and the only ones accepted for state-changing cookie requests
+ * (see middleware/auth.ts).
  */
 const PRODUCTION_ORIGINS = ["https://synkrave.com", "https://www.synkrave.com"];
 const PREVIEW_ORIGIN = /^https:\/\/synkrave-[a-z0-9-]+-akinvestglobaltradex786818-creators-projects\.vercel\.app$/;
 const LOCAL_ORIGIN = /^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/;
 
 const normalizeOrigin = (origin: string): string => origin.trim().replace(/\/+$/, "").toLowerCase();
+
+function localhostAllowed(): boolean {
+  return process.env.ALLOW_LOCALHOST_ORIGINS?.trim().toLowerCase() !== "false";
+}
 
 interface OriginConfig {
   reflectAny: boolean;
@@ -46,7 +64,8 @@ function config(): OriginConfig {
 /** Strict: true only for an origin that is really one of ours. Never true for "any origin". */
 export function isKnownOrigin(origin: string): boolean {
   const normalized = normalizeOrigin(origin);
-  return config().allowed.has(normalized) || PREVIEW_ORIGIN.test(normalized) || LOCAL_ORIGIN.test(normalized);
+  if (config().allowed.has(normalized) || PREVIEW_ORIGIN.test(normalized)) return true;
+  return localhostAllowed() && LOCAL_ORIGIN.test(normalized);
 }
 
 /** CORS rule. No Origin header (native app, curl, server-to-server) is always allowed. */
