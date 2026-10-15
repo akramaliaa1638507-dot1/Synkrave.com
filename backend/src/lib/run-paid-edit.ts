@@ -299,7 +299,7 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
     await consumeTokens(user.id, generationId, charge.credits);
     charged = true;
 
-    const saved = await db.transaction(async (tx) => {
+    const saved = await db.transaction(async (tx: any) => {
       // Compare-and-swap. Matches only if the stored revision is still the one we edited.
       const updated = await tx
         .update(projects)
@@ -380,4 +380,4 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
     await markFailed(generationId, apiModelId, message, failureDetail(failure), outcome.usage);
     throw failure;
   }
-      }
+  }
