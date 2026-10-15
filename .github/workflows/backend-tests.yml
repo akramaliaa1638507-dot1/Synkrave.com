@@ -2,7 +2,7 @@ name: backend-tests
 
 on:
   push:
-    branches: [main]
+    branches: [main, next-migration]
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
@@ -10,6 +10,14 @@ on:
     paths:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
+
+# contents: write is only used by the lockfile refresh step, and only on next-migration.
+permissions:
+  contents: write
+
+concurrency:
+  group: backend-tests-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
 
 jobs:
   test:
@@ -19,15 +27,56 @@ jobs:
         working-directory: backend
     steps:
       - uses: actions/checkout@v4
+        with:
+          # A pull request would otherwise check out a temporary merge commit that cannot be pushed to.
+          ref: ${{ github.head_ref || github.ref_name }}
+
       - uses: actions/setup-node@v4
         with:
           node-version: 22
           cache: npm
           cache-dependency-path: backend/package-lock.json
-      # `npm install` rather than `npm ci` until package-lock.json has been regenerated with the
-      # new test dependencies. Switch to `npm ci` after that.
-      - run: npm install --no-audit --no-fund
+
+      # package-lock.json must match package.json for `npm ci`. While the migration branch adds
+      # dependencies, this step rewrites the lockfile from package.json and commits it back, so
+      # nobody has to run npm install by hand. It never runs on main or on other branches.
+      - name: Refresh package-lock.json (next-migration only)
+        if: github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          if git diff --quiet -- package-lock.json; then
+            echo "package-lock.json is already in sync."
+          else
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore(backend): refresh package-lock.json [skip ci]"
+            git push
+          fi
+
+      # Exact, lockfile-based install. Fails if package.json and package-lock.json disagree.
+      - run: npm ci --no-audit --no-fund
+
       - run: npm test
+
       # Informational for now: the type check may have older findings unrelated to the tests.
       - run: npm run typecheck
         continue-on-error: true
+
+      # Informational: how many errors each strict-mode flag would add, so the order in which to
+      # switch them on (roadmap item d) is decided from numbers. Shown on the run summary page.
+      - name: TypeScript strict-flag report
+        continue-on-error: true
+        run: |
+          {
+            echo "## TypeScript: errors each strict flag would add"
+            echo ""
+            echo "| flag | errors |"
+            echo "|---|---|"
+            for flag in noImplicitAny strictNullChecks strictFunctionTypes strictBindCallApply strictPropertyInitialization noImplicitThis useUnknownInCatchVariables alwaysStrict; do
+              count=$(npx tsc --noEmit --$flag 2>&1 | grep -c "error TS" || true)
+              echo "| $flag | $count |"
+            done
+            all=$(npx tsc --noEmit --strict 2>&1 | grep -c "error TS" || true)
+            echo "| **strict (all)** | $all |"
+          } >> "$GITHUB_STEP_SUMMARY"
