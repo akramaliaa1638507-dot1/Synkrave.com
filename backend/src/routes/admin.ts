@@ -199,7 +199,7 @@ router.patch(
     const input = parseBody(updateUserSchema, req.body);
 
     // The read, the last-admin check, the update and the audit row all run in one transaction.
-    const updated = await db.transaction(async (tx) => {
+    const updated = await db.transaction(async (tx: any) => {
       const [before] = await tx
         .select({
           id: users.id,
@@ -316,7 +316,7 @@ router.post(
     const input = parseBody(grantCreditsSchema, req.body);
 
     // The grant and its audit row commit together or not at all.
-    const result = await db.transaction(async (tx) => {
+    const result = await db.transaction(async (tx: any) => {
       const [target] = await tx
         .select({ id: users.id, email: users.email })
         .from(users)
@@ -477,7 +477,7 @@ router.patch(
     // The status change and its audit row commit together. Setting the status a message
     // already has changes nothing, writes nothing and leaves no audit row. No reason is
     // required: this is routine inbox triage, not an account change.
-    const updated = await db.transaction(async (tx) => {
+    const updated = await db.transaction(async (tx: any) => {
       const [before] = await tx.select().from(feedback).where(eq(feedback.id, feedbackId)).limit(1);
 
       if (before === undefined) {
