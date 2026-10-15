@@ -59,9 +59,8 @@ jobs:
 
       - run: npm test
 
-      # Informational for now: the type check may have older findings unrelated to the tests.
+      # Enforced: the type check is clean (0 errors), so any new type error now fails the build.
       - run: npm run typecheck
-        continue-on-error: true
 
       # Informational: how many errors each strict-mode flag would add, so the order in which to
       # switch them on (roadmap item d) is decided from numbers. Shown on the run summary page.
@@ -79,4 +78,10 @@ jobs:
             done
             all=$(npx tsc --noEmit --strict 2>&1 | grep -c "error TS" || true)
             echo "| **strict (all)** | $all |"
+            echo ""
+            echo "### Where the remaining strict errors are (first 60 lines)"
+            echo ""
+            echo '```'
+            npx tsc --noEmit --strict 2>&1 | grep "error TS" | cut -c1-220 | head -60 || true
+            echo '```'
           } >> "$GITHUB_STEP_SUMMARY"
