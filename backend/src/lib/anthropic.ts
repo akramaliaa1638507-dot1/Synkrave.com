@@ -20,6 +20,19 @@ const MAX_OUTPUT_TOKENS = 8000;
  */
 const KIND_MAX_OUTPUT_TOKENS = 12000;
 
+/**
+ * BLUEPRINT_TOOL is declared `as const`, so its `required` list is a readonly tuple. Newer SDK
+ * versions type `required` as a mutable string[] and reject the readonly one. This copies just
+ * that list, so every other field of the tool is still checked against the SDK's Tool type.
+ */
+const BLUEPRINT_TOOL_PARAM: Anthropic.Tool = {
+  ...BLUEPRINT_TOOL,
+  input_schema: {
+    ...BLUEPRINT_TOOL.input_schema,
+    required: [...BLUEPRINT_TOOL.input_schema.required],
+  },
+};
+
 let client: Anthropic | undefined;
 
 /**
@@ -68,7 +81,7 @@ export async function generateBlueprint(apiModelId: string, prompt: string): Pro
       max_tokens: MAX_OUTPUT_TOKENS,
       system: BLUEPRINT_SYSTEM_PROMPT,
       messages: [{ role: "user", content: prompt }],
-      tools: [BLUEPRINT_TOOL],
+      tools: [BLUEPRINT_TOOL_PARAM],
       tool_choice: { type: "tool", name: BLUEPRINT_TOOL_NAME },
     });
   } catch (error) {
@@ -182,4 +195,4 @@ export async function generateKindBlueprint(
     inputTokens: response.usage.input_tokens,
     outputTokens: response.usage.output_tokens,
   };
-                                                                }
+}
