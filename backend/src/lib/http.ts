@@ -1,12 +1,16 @@
 import { randomUUID } from "node:crypto";
 import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from "express";
 import { z } from "zod/v4";
+import { captureServerError } from "./instrument";
 
 /**
  * Shared HTTP plumbing.
  *
  * Every error response has one shape:
  *   { "error": { "code": string, "message": string, "details"?: [{ "path", "message" }], "id"?: string } }
+ *
+ * `id` is the request id (also sent in the X-Request-Id header). On 500 and other server errors
+ * it is what a person quotes to support and what the log line and Sentry event carry.
  *
  * Unexpected errors are logged without their message. Database driver errors include the
  * failed SQL and its parameters (emails, password hashes), so only the error name and
@@ -108,18 +112,48 @@ export const notFoundHandler: RequestHandler = (_req, res) => {
   res.status(404).json({ error: { code: "not_found", message: "Route not found." } });
 };
 
-export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next) => {
+function requestIdOf(req: Request): string {
+  return req.requestId ?? randomUUID();
+}
+
+export const errorHandler: ErrorRequestHandler = async (error: unknown, req, res, next) => {
   if (res.headersSent) {
     next(error);
     return;
   }
 
   if (error instanceof HttpError) {
+    const serverError = error.status >= 500;
+    if (serverError) {
+      await captureServerError(error, {
+        requestId: req.requestId,
+        method: req.method,
+        path: req.path,
+        status: error.status,
+      });
+    }
     res.status(error.status).json({
       error: {
         code: error.code,
         message: error.message,
         ...(error.details ? { details: error.details } : {}),
+        ...(serverError && req.requestId !== undefined ? { id: req.requestId } : {}),
+      },
+    });
+    return;
+  }
+
+  // A route that validated with schema.parse() instead of parseBody() throws a ZodError. That
+  // is the caller's mistake, so it is a 400 with the same details shape, never a 500.
+  if (error instanceof z.ZodError) {
+    res.status(400).json({
+      error: {
+        code: "invalid_request",
+        message: "The request is invalid.",
+        details: error.issues.slice(0, 20).map((issue) => ({
+          path: issue.path.map(String).join("."),
+          message: issue.message,
+        })),
       },
     });
     return;
@@ -140,8 +174,9 @@ export const errorHandler: ErrorRequestHandler = (error: unknown, req, res, next
     return;
   }
 
-  const errorId = randomUUID();
+  const errorId = requestIdOf(req);
   logUnexpected(errorId, error, req);
+  await captureServerError(error, { requestId: errorId, method: req.method, path: req.path, status: 500 });
   res.status(500).json({
     error: { code: "internal_error", message: "Something went wrong.", id: errorId },
   });
