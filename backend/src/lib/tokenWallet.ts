@@ -90,7 +90,7 @@ export class InsufficientTokensError extends Error {
 export async function consumeTokens(userId: string, generationId: string, cost: number): Promise<void> {
   if (cost <= 0) return;
 
-  await db.transaction(async (tx) => {
+  await db.transaction(async (tx: any) => {
     const grants = await tx
       .select({ id: tokenGrants.id, remaining: tokenGrants.remaining })
       .from(tokenGrants)
@@ -100,7 +100,7 @@ export async function consumeTokens(userId: string, generationId: string, cost: 
       .orderBy(asc(tokenGrants.grantedAt))
       .for("update");
 
-    const available = grants.reduce((sum, g) => sum + g.remaining, 0);
+    const available = grants.reduce((sum: number, g: { remaining: number }) => sum + g.remaining, 0);
     if (available < cost) {
       throw new InsufficientTokensError(available, cost);
     }
@@ -153,7 +153,7 @@ export async function refundGeneration(
     await refundWithin(tx, generationId);
     return;
   }
-  await db.transaction(async (own) => {
+  await db.transaction(async (own: any) => {
     await refundWithin(own, generationId);
   });
 }
@@ -182,4 +182,4 @@ async function refundWithin(tx: any, generationId: string): Promise<void> {
       .set({ refundedAmount: draw.amount })
       .where(eq(generationTokenDraws.id, draw.id));
   }
-  }
+}
