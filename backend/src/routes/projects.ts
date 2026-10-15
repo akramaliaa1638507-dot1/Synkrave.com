@@ -134,7 +134,7 @@ router.post(
         : DEFAULT_PROJECT_NAME);
 
     try {
-      const created = await db.transaction(async (tx) => {
+      const created = await db.transaction(async (tx: any) => {
         const [project] = await tx
           .insert(projects)
           .values({ userId: user.id, name, latestBlueprint: generation.blueprint })
@@ -203,7 +203,7 @@ router.get(
 
     res.status(200).json({
       success: true,
-      projects: rows.map((row) => ({ ...row, revision: row.revision === null ? null : Number(row.revision) })),
+      projects: rows.map((row: any) => ({ ...row, revision: row.revision === null ? null : Number(row.revision) })),
     });
   }),
 );
