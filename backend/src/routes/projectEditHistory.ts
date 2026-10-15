@@ -87,7 +87,7 @@ router.get(
 
     res.status(200).json({
       success: true,
-      edits: page.map((row) => ({
+      edits: page.map((row: any) => ({
         id: row.id,
         instruction: row.instruction,
         summary: row.summary,
