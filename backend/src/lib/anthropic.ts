@@ -38,7 +38,11 @@ export function getClient(): Anthropic {
       "This build has no ANTHROPIC_API_KEY. Add it in Vercel (backend project) and redeploy.",
     );
   }
-  client = new Anthropic({ apiKey });
+  // The default timeout is 10 minutes and the default is 2 retries. This function may run for at
+  // most 300 seconds (vercel.json maxDuration), so a hung request would outlive it and never
+  // reach the code that fails the run and refunds the credits. 100 seconds per attempt and one
+  // retry keeps the worst case under the limit. Phase 4 (Inngest steps) replaces this budget.
+  client = new Anthropic({ apiKey, timeout: 100_000, maxRetries: 1 });
   return client;
 }
 
@@ -178,4 +182,4 @@ export async function generateKindBlueprint(
     inputTokens: response.usage.input_tokens,
     outputTokens: response.usage.output_tokens,
   };
-      }
+                                                                }
