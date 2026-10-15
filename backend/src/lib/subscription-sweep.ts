@@ -44,7 +44,7 @@ export async function sweepLapsedSubscriptions(now: Date = new Date()): Promise<
   const lapsedBefore = new Date(now.getTime() - GRACE_MS);
   const staleBefore = new Date(now.getTime() - STALE_ACTIVE_DAYS * 24 * 60 * 60 * 1000);
 
-  return db.transaction(async (tx) => {
+  return db.transaction(async (tx: any) => {
     const lapsed = await tx
       .update(subscriptions)
       .set({ status: "expired" })
@@ -79,8 +79,8 @@ export async function sweepLapsedSubscriptions(now: Date = new Date()): Promise<
         .from(users)
         .where(inArray(users.id, userIds));
 
-      const beforeById = new Map(before.map((row) => [row.id, row.tier]));
-      tiersChanged = after.filter((row) => beforeById.get(row.id) !== row.tier).length;
+      const beforeById = new Map(before.map((row: any) => [row.id, row.tier]));
+      tiersChanged = after.filter((row: any) => beforeById.get(row.id) !== row.tier).length;
     }
 
     const [staleRow] = await tx
