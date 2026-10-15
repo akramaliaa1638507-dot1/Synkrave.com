@@ -525,7 +525,7 @@ async function main(): Promise<number> {
         expect((await getTokenBalance(paid.id)) === before, "wallet changed on a no-op");
         expect((await outstandingDraws(liveId)) === drawsBefore, "ledger changed on a no-op");
         expect((await storedBlueprint(liveId)).revision === revision, "revision changed on a no-op");
-        const completed = (await historyFor(liveId)).filter((r) => r.status === "completed");
+        const completed = (await historyFor(liveId)).filter((r: any) => r.status === "completed");
         expect(completed.length >= 2, "the no-op run was not logged");
       });
 
