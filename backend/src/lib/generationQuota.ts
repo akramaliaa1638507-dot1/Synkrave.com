@@ -22,7 +22,7 @@ const STALE_PENDING_MINUTES = 10;
  * idempotent per draw, so calling it for every failed row is always correct.
  */
 export async function failStalePendingRuns(userId: string): Promise<void> {
-  await db.transaction(async (tx) => {
+  await db.transaction(async (tx: any) => {
     const failed: Array<{ id: string }> = await tx
       .update(generationHistory)
       .set({
