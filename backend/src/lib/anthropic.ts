@@ -184,7 +184,9 @@ export async function generateKindBlueprint(
   }
 
   const parsed = validateKindBlueprint(withServerFields(kind, toolUse.input));
-  if (!parsed.success) {
+  // `data` is typed KindBlueprint | null. It is only null on failure, but the type does not say
+  // so, so the null check is spelled out here instead of relying on `success` alone.
+  if (!parsed.success || parsed.data === null) {
     console.error("[anthropic] kind output failed validation", { kind, issues: parsed.issues.slice(0, 10) });
     throw new HttpError(502, "generation_invalid_output", "The AI engine returned an unexpected blueprint shape. Try again.");
   }
