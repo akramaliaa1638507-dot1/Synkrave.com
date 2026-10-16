@@ -1,11 +1,6 @@
-/**
- * Placeholder so the app has a route to build. Not a screen: no design work happens until a
- * mockup is approved. Replace in the first UI phase.
- */
+import { AuthGate } from "@/components/auth/auth-gate";
+
+/** The home page is the sign-in screen for a signed-out visitor, as in the Expo app. */
 export default function Home() {
-  return (
-    <main className="p-6">
-      <p>Synkrave web scaffold (Phase 2). No screens yet.</p>
-    </main>
-  );
+  return <AuthGate />;
 }
