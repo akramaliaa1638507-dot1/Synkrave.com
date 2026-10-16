@@ -1,6 +1,6 @@
 import { ApiError } from "@/lib/api/client";
 
-/** What a form shows after a failed sign-in or sign-up. */
+/** What a form shows after a failed sign-in, sign-up or password reset. */
 export interface FormProblem {
   /** A message above the fields. */
   banner: string | null;
@@ -8,7 +8,10 @@ export interface FormProblem {
   email: string | null;
   /** A message under the password field. */
   password: string | null;
-  /** Mark both fields as invalid without text under them (wrong email or password). */
+  /**
+   * Mark fields as invalid without text under them. On sign-in it marks email and password
+   * (wrong credentials). On the reset form it marks the code field.
+   */
   flagFields: boolean;
 }
 
@@ -21,8 +24,9 @@ function waitText(seconds: number | undefined): string {
 }
 
 /**
- * Turns an API failure into words for the person. Codes come from backend/src/routes/auth.ts:
- * invalid_credentials (401), account_locked (429), email_taken (409), weak_password (400).
+ * Turns an API failure into words for the person. Codes come from backend/src/routes/auth.ts and
+ * passwordReset.ts: invalid_credentials (401), account_locked (429), email_taken (409),
+ * weak_password (400), invalid_or_expired_code (400), email_not_configured (503).
  * "rate_limited" (429) comes from the rate limiter added in Phase 1.
  *
  * A 503 or a network failure is a connection problem, never "wrong password" and never "signed out".
@@ -32,6 +36,11 @@ function waitText(seconds: number | undefined): string {
 export function describeAuthError(error: unknown): FormProblem {
   if (!(error instanceof ApiError)) {
     return { ...NO_PROBLEM, banner: "Something went wrong. Try again." };
+  }
+
+  // The server says in plain words that email is not set up. That is not a connection problem.
+  if (error.code === "email_not_configured") {
+    return { ...NO_PROBLEM, banner: error.message };
   }
 
   if (error.status === 0 || error.status >= 500) {
@@ -53,10 +62,16 @@ export function describeAuthError(error: unknown): FormProblem {
       // The server's own message says what is missing from the password.
       return { ...NO_PROBLEM, password: error.message };
 
+    case "invalid_or_expired_code":
+      return { ...NO_PROBLEM, banner: error.message, flagFields: true };
+
     case "invalid_request": {
       const paths = (error.details ?? []).map((detail) => detail.path);
       if (paths.includes("email")) return { ...NO_PROBLEM, email: "Enter a valid email address." };
-      if (paths.includes("password")) return { ...NO_PROBLEM, password: "Check your password." };
+      if (paths.includes("code")) return { ...NO_PROBLEM, banner: "Enter the 6-digit code.", flagFields: true };
+      if (paths.includes("password") || paths.includes("newPassword")) {
+        return { ...NO_PROBLEM, password: "Check your password." };
+      }
       return { ...NO_PROBLEM, banner: "Check your details and try again." };
     }
 
