@@ -59,29 +59,6 @@ jobs:
 
       - run: npm test
 
-      # Enforced: the type check is clean (0 errors), so any new type error now fails the build.
+      # Enforced. tsconfig.json has "strict": true, so this is the full strict check. Any new type
+      # error, including a strict one, fails the build.
       - run: npm run typecheck
-
-      # Informational: how many errors each strict-mode flag would add, so the order in which to
-      # switch them on (roadmap item d) is decided from numbers. Shown on the run summary page.
-      - name: TypeScript strict-flag report
-        continue-on-error: true
-        run: |
-          {
-            echo "## TypeScript: errors each strict flag would add"
-            echo ""
-            echo "| flag | errors |"
-            echo "|---|---|"
-            for flag in noImplicitAny strictNullChecks strictFunctionTypes strictBindCallApply strictPropertyInitialization noImplicitThis useUnknownInCatchVariables alwaysStrict; do
-              count=$(npx tsc --noEmit --$flag 2>&1 | grep -c "error TS" || true)
-              echo "| $flag | $count |"
-            done
-            all=$(npx tsc --noEmit --strict 2>&1 | grep -c "error TS" || true)
-            echo "| **strict (all)** | $all |"
-            echo ""
-            echo "### Where the remaining strict errors are (first 60 lines)"
-            echo ""
-            echo '```'
-            npx tsc --noEmit --strict 2>&1 | grep "error TS" | cut -c1-220 | head -60 || true
-            echo '```'
-          } >> "$GITHUB_STEP_SUMMARY"
