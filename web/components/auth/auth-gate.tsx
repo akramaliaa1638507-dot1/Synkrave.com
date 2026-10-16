@@ -34,7 +34,7 @@ export function AuthGate() {
 
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col justify-center px-5 py-8">
-      <h1 className="text-[28px] leading-tight font-semibold tracking-tight">You're signed in</h1>
+      <h1 className="text-[28px] leading-tight font-semibold tracking-tight">You&apos;re signed in</h1>
       <p className="mt-2 text-sm break-all text-muted-foreground">{user.email}</p>
     </main>
   );
@@ -43,8 +43,8 @@ export function AuthGate() {
 function SessionProblem({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
   return (
     <main className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col justify-center px-5 py-8">
-      <h1 className="text-[22px] leading-tight font-semibold tracking-tight">Can't reach Synkrave</h1>
-      <p className="mt-2 text-sm text-muted-foreground">We couldn't check your sign-in. Try again in a moment.</p>
+      <h1 className="text-[22px] leading-tight font-semibold tracking-tight">Can&apos;t reach Synkrave</h1>
+      <p className="mt-2 text-sm text-muted-foreground">We couldn&apos;t check your sign-in. Try again in a moment.</p>
       <Button variant="outline" size="lg" onClick={onRetry} disabled={retrying} className="mt-6 h-12 w-full rounded-lg">
         {retrying && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
         Try again
