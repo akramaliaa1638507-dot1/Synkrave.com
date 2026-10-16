@@ -34,12 +34,12 @@ jobs:
           # A pull request would otherwise check out a temporary merge commit that cannot be pushed to.
           ref: ${{ github.head_ref || github.ref_name }}
 
-      # No npm cache here on purpose: setup-node's cache step fails when web/package-lock.json does
-      # not exist yet, and on the first run it does not. Add `cache: npm` and
-      # `cache-dependency-path: web/package-lock.json` once the lockfile is committed.
+      # The lockfile exists now, so the npm cache can be used.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
 
       # Same idea as the backend workflow: rewrite the lockfile from package.json and commit it back,
       # so nobody has to run npm install by hand. Only on next-migration, never on main.
@@ -61,10 +61,8 @@ jobs:
       # Exact, lockfile-based install. Fails if package.json and package-lock.json disagree.
       - run: npm ci --no-audit --no-fund
 
-      # Informational for now: the ESLint 9 flat config was written without being run. Make this
-      # blocking (delete continue-on-error) once it has passed once.
+      # Blocking since it passed clean on next-migration (run 46).
       - name: Lint
-        continue-on-error: true
         run: npm run lint
 
       - run: npm run typecheck
