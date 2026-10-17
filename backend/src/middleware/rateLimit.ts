@@ -19,6 +19,7 @@ import { HttpError } from "../lib/http";
  *   AUTH_IP_LIMIT        sign-in requests per IP per 15 minutes, default 100
  *   AUTH_EMAIL_LIMIT     sign-in requests per email per 15 minutes, default 10
  *   GENERATE_LIMIT       generations per signed-in user per 5 minutes, default 12
+ *   GENERATE_STATUS_LIMIT  generation status polls per signed-in user per 5 minutes, default 300
  *   RATE_LIMIT_DISABLED  "true" switches all of it off (emergency use)
  * Under test (NODE_ENV=test) limiting is off unless RATE_LIMIT_IN_TESTS=true.
  */
@@ -112,6 +113,17 @@ export const generateLimiter = buildLimiter({
   name: "generate",
   windowMs: WINDOW_GENERATE_MS,
   limit: () => intFromEnv("GENERATE_LIMIT", 12),
+  key: (req) => req.auth?.user.id ?? ipKey(req),
+});
+
+/**
+ * Status polling for async generation. The web client asks about every 2 seconds while a run is
+ * pending, so this is much looser than generateLimiter. 300 per 5 minutes is one poll per second.
+ */
+export const generateStatusLimiter = buildLimiter({
+  name: "generate-status",
+  windowMs: WINDOW_GENERATE_MS,
+  limit: () => intFromEnv("GENERATE_STATUS_LIMIT", 300),
   key: (req) => req.auth?.user.id ?? ipKey(req),
 });
 
