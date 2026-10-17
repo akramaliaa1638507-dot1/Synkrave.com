@@ -17,3 +17,6 @@ delete process.env.FRONTEND_URL;
 delete process.env.CORS_ORIGIN;
 delete process.env.SESSION_COOKIE_DOMAIN;
 delete process.env.ALLOW_LOCALHOST_ORIGINS;
+
+// Inngest: dev mode, so the SDK never asks for signing or event keys. Tests never send real events.
+process.env.INNGEST_DEV = "1";
