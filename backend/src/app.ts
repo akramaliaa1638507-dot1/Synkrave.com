@@ -7,6 +7,7 @@ import { corsAllowsOrigin, isKnownOrigin, warnIfLocalhostTrusted } from "./lib/a
 import { AUTH_LIMITED_PATHS, authEmailLimiter, authIpLimiter } from "./middleware/rateLimit";
 import { requestId } from "./middleware/requestId";
 import { assertKindGenerationReady } from "./lib/kind-tools";
+import { inngestHandler } from "./lib/inngest/serve";
 
 /**
  * Build all three category tools once at startup. A schema, prompt or registry mismatch is
@@ -93,12 +94,22 @@ app.use((req, res, next) => {
     express.raw({ type: "application/json" })(req, res, next);
     return;
   }
+  // Inngest sends function state with each call, up to 4 MB. The default 100 kb limit would make
+  // those calls fail with 413.
+  if (req.path === "/api/inngest" || req.path.startsWith("/api/inngest/")) {
+    json({ limit: "4mb" })(req, res, next);
+    return;
+  }
   json()(req, res, next);
 });
 
 // Rate limits for sign-in and password reset. Mounted after the body is parsed, because the
 // per-email limit reads the email from the body. See middleware/rateLimit.ts for the limits.
 app.use([...AUTH_LIMITED_PATHS], authIpLimiter, authEmailLimiter);
+
+// Inngest calls this to run async jobs (lib/inngest). It is signed by Inngest, not session-authenticated,
+// so it sits before the main router and needs no origin or cookie checks.
+app.use("/api/inngest", inngestHandler);
 
 app.use("/api", router);
 
