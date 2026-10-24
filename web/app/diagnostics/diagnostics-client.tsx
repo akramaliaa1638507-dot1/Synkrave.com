@@ -1,7 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
-import { useState, useSyncExternalStore } from "react";
+import { useRef, useState, useSyncExternalStore } from "react";
 import { Button } from "@/components/ui/button";
 import { useLogin, useLogout, useRegister } from "@/hooks/use-auth-actions";
 import { sessionQueryKey, useSession } from "@/hooks/use-session";
@@ -37,6 +37,32 @@ interface GenerateResponse {
   blueprint: unknown;
 }
 
+interface StartResponse {
+  success: boolean;
+  generationId: string;
+  status: "pending";
+  model: string;
+  pollAfterMs: number;
+}
+
+interface StatusResponse {
+  success: boolean;
+  status: "pending" | "completed" | "failed";
+  generationId: string;
+  message?: string;
+  usable?: boolean;
+  model?: string;
+  blueprint?: unknown;
+}
+
+const POLL_EVERY_MS = 2000;
+const POLL_GIVE_UP_MS = 6 * 60 * 1000;
+const MAX_POLL_ERRORS_IN_A_ROW = 5;
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
+}
+
 const INPUT = "w-full rounded-md border bg-background px-3 py-2 text-base";
 const SECTION = "space-y-3 rounded-lg border p-4";
 
@@ -68,7 +94,7 @@ export function DiagnosticsClient() {
   const logout = useLogout();
 
   const [log, setLog] = useState<LogEntry[]>([]);
-  const [nextId, setNextId] = useState(1);
+  const nextId = useRef(1);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [displayName, setDisplayName] = useState("");
@@ -78,6 +104,8 @@ export function DiagnosticsClient() {
   const [schemaV2, setSchemaV2] = useState(true);
   const [generating, setGenerating] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [asyncRunning, setAsyncRunning] = useState(false);
+  const [asyncElapsed, setAsyncElapsed] = useState(0);
 
   const host = origin.replace(/^https?:\/\//, "");
   // The backend only trusts "synkrave-*-<team slug>.vercel.app". The bare project alias has no slug.
@@ -85,14 +113,13 @@ export function DiagnosticsClient() {
 
   function add(label: string, ok: boolean, summary: string, detail: string) {
     const entry: LogEntry = {
-      id: nextId,
+      id: nextId.current++,
       at: new Date().toLocaleTimeString(),
       label,
       ok,
       summary,
       detail,
     };
-    setNextId((value) => value + 1);
     setLog((current) => [entry, ...current].slice(0, 30));
   }
 
@@ -174,16 +201,120 @@ export function DiagnosticsClient() {
     }
   }
 
+  /**
+   * Test 6: async generation. Start (fast 202), then poll the status route every 2 s until the run
+   * is completed or failed. Reads the credit balance before and after to check the refund.
+   */
+  async function generateAsync() {
+    setAsyncRunning(true);
+    setAsyncElapsed(0);
+    const startedAt = Date.now();
+    const timer = setInterval(() => setAsyncElapsed(Math.round((Date.now() - startedAt) / 1000)), 1000);
+    const before = session.data?.credits?.remaining ?? null;
+
+    try {
+      let generationId: string;
+      const startClock = performance.now();
+      try {
+        const queued = await apiFetch<StartResponse>("/api/generate/start", {
+          method: "POST",
+          body: {
+            templateId,
+            ...(prompt.trim() !== "" ? { prompt: prompt.trim() } : {}),
+            ...(schemaV2 ? { schemaVersion: 2 } : {}),
+          },
+        });
+        generationId = queued.generationId;
+        add(
+          "POST /api/generate/start",
+          true,
+          `queued in ${Math.round(performance.now() - startClock)} ms (should be well under 1 s)`,
+          `generation id: ${generationId}\nmodel: ${queued.model}\ncredits before: ${before === null ? "none (free plan)" : before}`,
+        );
+      } catch (error) {
+        const { summary, detail } = describeError(error);
+        add("POST /api/generate/start", false, summary, detail);
+        return;
+      }
+
+      let polls = 0;
+      let errorsInARow = 0;
+      let final: StatusResponse | null = null;
+      let lastProblem = "";
+
+      while (Date.now() - startedAt < POLL_GIVE_UP_MS) {
+        await sleep(POLL_EVERY_MS);
+        polls += 1;
+        try {
+          const status = await apiFetch<StatusResponse>(`/api/generate/${generationId}/status`);
+          errorsInARow = 0;
+          if (status.status !== "pending") {
+            final = status;
+            break;
+          }
+        } catch (error) {
+          errorsInARow += 1;
+          lastProblem = describeError(error).summary;
+          if (errorsInARow >= MAX_POLL_ERRORS_IN_A_ROW) break;
+        }
+      }
+
+      const seconds = Math.round((Date.now() - startedAt) / 1000);
+      const refreshed = await session.refetch();
+      const after = refreshed.data?.credits?.remaining ?? null;
+      const credits = `credits before: ${before === null ? "none (free plan)" : before}\ncredits after: ${after === null ? "none (free plan)" : after}`;
+
+      if (final === null) {
+        add(
+          "GET /api/generate/:id/status",
+          false,
+          errorsInARow >= MAX_POLL_ERRORS_IN_A_ROW
+            ? `gave up after ${errorsInARow} failed polls (${lastProblem})`
+            : `still pending after ${seconds} s`,
+          `generation id: ${generationId}\npolls: ${polls}\n${credits}`,
+        );
+        return;
+      }
+
+      if (final.status === "completed") {
+        add(
+          "GET /api/generate/:id/status",
+          true,
+          `completed after ${seconds} s, ${polls} polls`,
+          `usable: ${String(final.usable)}\nmodel: ${final.model ?? "?"}\nblueprint size: ${JSON.stringify(final.blueprint).length} characters\n${credits}\nexpected: one credit spent`,
+        );
+        return;
+      }
+
+      // Failed. This is the expected result while the AI account has no funds. The run passes only
+      // if the credit came back.
+      const refunded = before === null || after === before;
+      add(
+        "GET /api/generate/:id/status",
+        refunded,
+        refunded
+          ? `failed after ${seconds} s and the credit was ${before === null ? "not needed (free plan)" : "refunded"}`
+          : `failed after ${seconds} s but the credit was NOT refunded`,
+        `message: ${final.message ?? "none"}\npolls: ${polls}\n${credits}`,
+      );
+    } finally {
+      clearInterval(timer);
+      setAsyncRunning(false);
+    }
+  }
+
   const user = session.data ?? null;
   const selected = templates.find((template) => template.id === templateId);
-  const canGenerate = user !== null && templateId !== "" && selected?.locked !== true && !generating;
+  const canGenerate = user !== null && templateId !== "" && selected?.locked !== true && !generating && !asyncRunning;
+  const canGenerateAsync =
+    user !== null && templateId !== "" && selected?.locked !== true && !generating && !asyncRunning;
 
   return (
     <main className="mx-auto max-w-xl space-y-4 p-4 pb-16">
       <header className="space-y-1">
         <h1 className="text-xl font-semibold">Diagnostics (temporary)</h1>
         <p className="text-sm text-muted-foreground">
-          Test harness for Phase 2. Not a product screen. Delete web/app/diagnostics before cutover.
+          Test harness for Phases 2 and 4. Not a product screen. Delete web/app/diagnostics before cutover.
         </p>
         <p className="text-sm break-all">
           Origin: <code>{origin === "" ? "..." : origin}</code>
@@ -354,6 +485,22 @@ export function DiagnosticsClient() {
         <p className="text-xs text-muted-foreground">
           Pass: it finishes with OK and a blueprint size. A 502/504 or a cut connection near 30 s, 60 s or 300 s
           means the rewrite or the platform is cutting long requests.
+        </p>
+      </section>
+
+      <section className={SECTION}>
+        <h2 className="font-medium">Test 6: async generation (Inngest)</h2>
+        <p className="text-xs text-muted-foreground">
+          Uses the template, prompt and schema choice from Test 5 (load templates there first). Sign in first. It
+          queues the job, then checks its status every 2 seconds. Credits are read before and after.
+        </p>
+        <Button disabled={!canGenerateAsync} onClick={() => void generateAsync()}>
+          {asyncRunning ? `Running... ${asyncElapsed} s` : "Start test run"}
+        </Button>
+        <p className="text-xs text-muted-foreground">
+          Pass with no AI funds: start is fast, the run ends as failed with a message, and the credits after equal
+          the credits before. Pass with funds: it ends as completed and the credits drop by one. A run still
+          pending after 6 minutes is a FAIL.
         </p>
       </section>
 
