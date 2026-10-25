@@ -1,6 +1,7 @@
 "use client";
 
 import { ChevronDown, Globe, LoaderCircle, Lock, Mic, Square } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { TemplateIcon } from "@/components/home/template-icon";
 import { VoiceLanguageDialog } from "@/components/home/voice-language-dialog";
@@ -9,7 +10,8 @@ import { useVoiceInput } from "@/hooks/use-voice-input";
 import type { Template } from "@/lib/api/templates";
 import { APP_LINKS } from "@/lib/app-links";
 import type { CategoryCopy } from "@/lib/category-copy";
-import { DEFAULT_VOICE_LANGUAGE, voiceLanguageLabel } from "@/lib/voice-languages";
+import { useVoiceStore } from "@/lib/stores/voice-store";
+import { voiceLanguageLabel } from "@/lib/voice-languages";
 import { cn } from "@/lib/utils";
 
 /** Must equal MAX_CUSTOM_PROMPT_CHARS in backend/src/config/template-types.ts. The server enforces it. */
@@ -96,7 +98,8 @@ function FreeformBox({
   onChangePrompt: (value: string) => void;
   disabled: boolean;
 }) {
-  const [language, setLanguage] = useState(DEFAULT_VOICE_LANGUAGE);
+  const language = useVoiceStore((state) => state.language);
+  const setLanguage = useVoiceStore((state) => state.setLanguage);
   const [languageOpen, setLanguageOpen] = useState(false);
 
   const voice = useVoiceInput({
@@ -265,12 +268,12 @@ function UpsellRow({ children }: { children: string }) {
     <div className="mt-3 flex items-start gap-2 rounded-lg border bg-background p-3">
       <Lock aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-muted-foreground" />
       <p className="flex-1 text-sm text-muted-foreground">{children}</p>
-      <a
+      <Link
         href={APP_LINKS.plans}
         className="shrink-0 text-sm font-medium text-brand underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
       >
         See plans
-      </a>
+      </Link>
     </div>
   );
 }
