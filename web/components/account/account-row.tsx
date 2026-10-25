@@ -1,3 +1,4 @@
+import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
@@ -9,7 +10,7 @@ interface AccountRowProps {
   icon: ReactNode;
   label: string;
   sublabel?: string;
-  /** A link row. Opens in the same tab. Without href the row is a button. */
+  /** A link row. Opens in the same tab (a path inside this app moves without a page reload). Without href the row is a button. */
   href?: string;
   onClick?: () => void;
   tone?: "default" | "warning";
@@ -29,6 +30,14 @@ export function AccountRow({ icon, label, sublabel, href, onClick, tone = "defau
   );
 
   if (href !== undefined) {
+    // A path inside this app uses Link, so the chat and other in-memory state survive the move.
+    if (href.startsWith("/")) {
+      return (
+        <Link href={href} className={ROW_CLASS}>
+          {body}
+        </Link>
+      );
+    }
     return (
       <a href={href} className={ROW_CLASS}>
         {body}
