@@ -1,15 +1,16 @@
 "use client";
 
-import { Copy, Download } from "lucide-react";
+import { ChevronDown, ChevronUp, CircleAlert, CircleCheck, Copy, Download, TriangleAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { saveBlob, type ProjectDetail } from "@/lib/api/project-detail";
+import { checkBlueprint } from "@/lib/blueprint-check";
 import { blueprintStats, KIND_LABEL, slugify } from "@/lib/blueprint-view";
 
 /**
  * The read-only blueprint view, ported in part from frontend/components/outputWorkspace.tsx:
- * name, counts, the blueprint as JSON, Download JSON and Copy. NOT ported yet: the on-device
- * schema check, and the GitHub and Bitbucket buttons.
+ * name, counts, the schema check, the blueprint as JSON, Download JSON and Copy. NOT ported yet:
+ * the GitHub and Bitbucket buttons.
  */
 const MAX_DISPLAY_CHARS = 20_000;
 
@@ -24,8 +25,18 @@ function appNameOf(project: ProjectDetail): string {
 
 export function BlueprintCard({ project }: { project: ProjectDetail }) {
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
+  const [detailsOpen, setDetailsOpen] = useState(false);
 
   const stats = useMemo(() => blueprintStats(project.blueprint, project.kind), [project.blueprint, project.kind]);
+  const issues = useMemo(() => checkBlueprint(project.blueprint, project.kind), [project.blueprint, project.kind]);
+  const errors = issues.filter((issue) => issue.level === "error").length;
+  const warnings = issues.length - errors;
+  const checkLabel =
+    errors > 0
+      ? `${errors} ${errors === 1 ? "problem" : "problems"} found`
+      : warnings > 0
+        ? `${warnings} ${warnings === 1 ? "suggestion" : "suggestions"}`
+        : "Schema check passed";
   const json = useMemo(() => JSON.stringify(project.blueprint, null, 2) ?? "", [project.blueprint]);
   const truncated = json.length > MAX_DISPLAY_CHARS;
   const shown = truncated ? json.slice(0, MAX_DISPLAY_CHARS) : json;
@@ -60,6 +71,42 @@ export function BlueprintCard({ project }: { project: ProjectDetail }) {
               <li key={stat.label} className="flex min-w-[72px] flex-col items-center rounded-lg border bg-background px-3 py-2">
                 <span className="text-base font-bold">{stat.value}</span>
                 <span className="text-xs text-muted-foreground">{stat.label}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+        <button
+          type="button"
+          aria-expanded={detailsOpen}
+          disabled={issues.length === 0}
+          onClick={() => setDetailsOpen((current) => !current)}
+          className="flex items-center gap-2 rounded-lg border bg-background px-3 py-2.5 text-left text-sm font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        >
+          {errors > 0 ? (
+            <CircleAlert aria-hidden="true" className="size-[18px] shrink-0 text-destructive" />
+          ) : warnings > 0 ? (
+            <TriangleAlert aria-hidden="true" className="size-[18px] shrink-0 text-amber-400" />
+          ) : (
+            <CircleCheck aria-hidden="true" className="size-[18px] shrink-0 text-green-400" />
+          )}
+          <span className="flex-1">{checkLabel}</span>
+          {issues.length > 0 &&
+            (detailsOpen ? (
+              <ChevronUp aria-hidden="true" className="size-[18px] text-muted-foreground" />
+            ) : (
+              <ChevronDown aria-hidden="true" className="size-[18px] text-muted-foreground" />
+            ))}
+        </button>
+        {detailsOpen && (
+          <ul className="flex flex-col gap-2">
+            {issues.map((issue, index) => (
+              <li key={`${index}-${issue.message}`} className="flex items-start gap-2 text-[13px] text-muted-foreground">
+                {issue.level === "error" ? (
+                  <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-destructive" />
+                ) : (
+                  <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
+                )}
+                <span>{issue.message}</span>
               </li>
             ))}
           </ul>
