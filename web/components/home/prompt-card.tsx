@@ -1,11 +1,16 @@
 "use client";
 
-import { Lock, LoaderCircle } from "lucide-react";
+import { ChevronDown, Globe, LoaderCircle, Lock, Mic, Square } from "lucide-react";
+import { useState } from "react";
 import { TemplateIcon } from "@/components/home/template-icon";
+import { VoiceLanguageDialog } from "@/components/home/voice-language-dialog";
 import { Button } from "@/components/ui/button";
+import { useVoiceInput } from "@/hooks/use-voice-input";
 import type { Template } from "@/lib/api/templates";
 import { APP_LINKS } from "@/lib/app-links";
 import type { CategoryCopy } from "@/lib/category-copy";
+import { DEFAULT_VOICE_LANGUAGE, voiceLanguageLabel } from "@/lib/voice-languages";
+import { cn } from "@/lib/utils";
 
 /** Must equal MAX_CUSTOM_PROMPT_CHARS in backend/src/config/template-types.ts. The server enforces it. */
 export const MAX_PROMPT_CHARS = 1000;
@@ -15,8 +20,8 @@ export const MAX_PROMPT_CHARS = 1000;
  *   a describe-your-own template  a text box with a counter and example chips
  *   the same, on a tier without it  a locked card (never a box that cannot be submitted)
  *   a fixed template              a summary card with a Change button
- * Voice input and the image button come in a later step. Without onSubmit the Generate button
- * stays off: generation is wired in the next step.
+ * Voice input (the browser's speech recognition, hidden where it does not exist) sits in the text
+ * box. Without onSubmit the Generate button stays off: generation is wired in the next step.
  */
 export function PromptCard({
   copy,
@@ -91,6 +96,25 @@ function FreeformBox({
   onChangePrompt: (value: string) => void;
   disabled: boolean;
 }) {
+  const [language, setLanguage] = useState(DEFAULT_VOICE_LANGUAGE);
+  const [languageOpen, setLanguageOpen] = useState(false);
+
+  const voice = useVoiceInput({
+    language,
+    disabled,
+    // What was said is added after what is already typed, and the box limit still applies.
+    onTranscript: (text) => {
+      const combined = [prompt.trim(), text].filter((part) => part !== "").join(" ");
+      onChangePrompt(combined.slice(0, MAX_PROMPT_CHARS));
+    },
+  });
+
+  const chooseLanguage = (value: string) => {
+    setLanguage(value);
+    setLanguageOpen(false);
+    if (voice.listening) voice.stop();
+  };
+
   return (
     <>
       <div className="rounded-xl border bg-card p-4">
@@ -107,12 +131,62 @@ function FreeformBox({
           onChange={(event) => onChangePrompt(event.target.value)}
           className="w-full resize-none bg-transparent text-base leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
         />
-        <div className="mt-2 flex justify-end text-xs">
-          <span className={prompt.length >= MAX_PROMPT_CHARS ? "text-destructive" : "text-muted-foreground"}>
-            {prompt.length}/{MAX_PROMPT_CHARS}
-          </span>
+        <div className="mt-2 flex items-center justify-between gap-2 text-xs">
+          <div className="flex min-w-0 items-center gap-3">
+            <span className={prompt.length >= MAX_PROMPT_CHARS ? "text-destructive" : "text-muted-foreground"}>
+              {prompt.length}/{MAX_PROMPT_CHARS}
+            </span>
+            {voice.listening && (
+              <span aria-live="polite" className="text-brand">
+                Listening... tap to stop
+              </span>
+            )}
+          </div>
+          {voice.supported && (
+            <button
+              type="button"
+              onClick={voice.toggle}
+              disabled={disabled}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                voice.listening ? "bg-primary text-primary-foreground" : "bg-accent hover:bg-accent/70",
+              )}
+            >
+              {voice.listening ? <Square aria-hidden="true" className="size-[18px]" /> : <Mic aria-hidden="true" className="size-[18px]" />}
+            </button>
+          )}
         </div>
       </div>
+
+      {voice.problem !== null && (
+        <p role="status" className="text-sm text-muted-foreground">
+          {voice.problem}
+        </p>
+      )}
+
+      {voice.supported && (
+        <div className="flex items-center gap-2.5">
+          <span className="text-xs text-muted-foreground">Voice</span>
+          <button
+            type="button"
+            onClick={() => setLanguageOpen(true)}
+            aria-label={`Voice language: ${voiceLanguageLabel(language)}`}
+            className="flex h-10 min-w-0 items-center gap-2 rounded-xl border bg-card px-3 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <Globe aria-hidden="true" className="size-4 shrink-0 text-brand" />
+            <span className="truncate">{voiceLanguageLabel(language)}</span>
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
+          </button>
+          <VoiceLanguageDialog
+            open={languageOpen}
+            value={language}
+            onSelect={chooseLanguage}
+            onClose={() => setLanguageOpen(false)}
+          />
+        </div>
+      )}
 
       <div>
         <p className="mb-2 text-xs text-muted-foreground">Try an example</p>
