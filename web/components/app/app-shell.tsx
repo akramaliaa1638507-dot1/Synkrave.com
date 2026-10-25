@@ -26,7 +26,7 @@ export function AppShell({ user, children }: { user: AuthUser; children: ReactNo
         <div className="flex items-center gap-2">
           {label !== null && (
             <a
-              href={APP_LINKS.account}
+              href={APP_LINKS.plans}
               className="inline-flex h-8 items-center gap-1.5 rounded-full bg-upgrade px-3 text-xs font-medium whitespace-nowrap text-white transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
             >
               <TrendingUp aria-hidden="true" className="size-4" />
