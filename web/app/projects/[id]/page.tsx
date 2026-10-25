@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+ import type { Metadata } from "next";
 import { ProjectPage } from "@/components/project/project-page";
 
 export const metadata: Metadata = { title: "Project" };
