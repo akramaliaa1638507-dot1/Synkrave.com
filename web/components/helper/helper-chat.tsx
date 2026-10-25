@@ -8,14 +8,15 @@ import { useHelperStatus, useSendHelperMessage } from "@/hooks/use-helper";
 import { describeApiError } from "@/lib/api/describe-error";
 import { HELPER_HISTORY_SENT, HELPER_MAX_MESSAGE_CHARS, type HelperTurn } from "@/lib/api/helper";
 import { BRAND } from "@/lib/brand";
+import { NO_TURNS, useHelperChatStore } from "@/lib/stores/helper-chat-store";
 import { cn } from "@/lib/utils";
 
 /**
  * The free helper chatbot window, ported from frontend/components/HelperChat.tsx. It only
  * explains Synkrave's features and plans, and each person gets a limited number of messages per
  * day (the server counts and enforces it; the number shown is what the server last said). The
- * conversation stays while this screen is mounted. The greeting is drawn here, not sent to the
- * model.
+ * conversation is kept in lib/stores/helper-chat-store.ts, so it stays while the person moves
+ * between pages (a reload starts a new one). The greeting is drawn here, not sent to the model.
  *
  * Only finished question and answer pairs are kept, so the history sent along always alternates
  * user / assistant and ends with an assistant turn, which is what the server requires. The
@@ -41,7 +42,7 @@ function Bubble({ role, content }: { role: HelperTurn["role"]; content: string }
 }
 
 export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: () => void; userId: string }) {
-  const [turns, setTurns] = useState<HelperTurn[]>([]);
+  const turns = useHelperChatStore((state) => (state.ownerId === userId ? state.turns : NO_TURNS));
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<string | null>(null);
   const endRef = useRef<HTMLLIElement>(null);
@@ -68,9 +69,6 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
     send.mutate(
       { message: question, history },
       {
-        onSuccess: (answer) => {
-          setTurns((prev) => [...prev, { role: "user", content: question }, { role: "assistant", content: answer.reply }]);
-        },
         onError: () => {
           setInput(question);
         },
