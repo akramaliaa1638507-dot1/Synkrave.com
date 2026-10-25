@@ -1,7 +1,7 @@
-/** Names and links used on the auth screens. The legal pages stay on the live site until cutover. */
+/** Names and links used on the auth and account screens. The legal pages are in this app (app/terms, app/privacy). */
 export const BRAND = {
   name: "Synkrave",
-  termsUrl: "https://www.synkrave.com/terms.html",
-  privacyUrl: "https://www.synkrave.com/privacy.html",
+  termsUrl: "/terms",
+  privacyUrl: "/privacy",
   supportEmail: "support@synkrave.com",
 } as const;
