@@ -1,7 +1,17 @@
 "use client";
 
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
-import { fetchAdminStats, fetchAdminUsers, type AdminStats } from "@/lib/api/admin";
+import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+  fetchAdminAudit,
+  fetchAdminFailures,
+  fetchAdminFeedback,
+  fetchAdminStats,
+  fetchAdminUsers,
+  updateFeedbackStatus,
+  type AdminAuditAction,
+  type AdminStats,
+  type FeedbackStatus,
+} from "@/lib/api/admin";
 
 /**
  * The users list, 25 at a time, newest first. "Load more" asks for the next page. staleTime is 0
@@ -22,6 +32,55 @@ export function useAdminStats(userId: string) {
   return useQuery<AdminStats>({
     queryKey: ["admin", "stats", userId],
     queryFn: ({ signal }) => fetchAdminStats(signal),
+    staleTime: 0,
+  });
+}
+
+/** Failed generation runs, newest first, one page per cursor. */
+export function useAdminFailures(userId: string) {
+  return useInfiniteQuery({
+    queryKey: ["admin", "failures", userId],
+    queryFn: ({ pageParam, signal }) => fetchAdminFailures(pageParam, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    staleTime: 0,
+  });
+}
+
+/** The feedback inbox for one status, or every status when status is null. */
+export function useAdminFeedback(userId: string, status: FeedbackStatus | null) {
+  return useInfiniteQuery({
+    queryKey: ["admin", "feedback", userId, status],
+    queryFn: ({ pageParam, signal }) => fetchAdminFeedback({ status, cursor: pageParam }, signal),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor ?? undefined,
+    staleTime: 0,
+  });
+}
+
+/** Moves one message between new, reviewed and archived, then asks for the inbox and the numbers again. Never retried. */
+export function useSetFeedbackStatus(userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, status }: { id: string; status: FeedbackStatus }) => updateFeedbackStatus(id, status),
+    onSuccess: async () => {
+      await Promise.all([
+        queryClient.invalidateQueries({ queryKey: ["admin", "feedback", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "stats", userId] }),
+        queryClient.invalidateQueries({ queryKey: ["admin", "audit", userId] }),
+      ]);
+    },
+  });
+}
+
+/** The audit log, 25 at a time, newest first. */
+export function useAdminAudit(userId: string, search: string, action: AdminAuditAction | null) {
+  return useInfiniteQuery({
+    queryKey: ["admin", "audit", userId, search, action],
+    queryFn: ({ pageParam, signal }) => fetchAdminAudit({ query: search, action, offset: pageParam }, signal),
+    initialPageParam: 0,
+    getNextPageParam: (lastPage, allPages) =>
+      lastPage.hasMore ? allPages.reduce((sum, page) => sum + page.entries.length, 0) : undefined,
     staleTime: 0,
   });
 }
