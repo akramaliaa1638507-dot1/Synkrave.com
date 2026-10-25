@@ -1,10 +1,10 @@
 "use client";
 
 import { LifeBuoy, LogOut, User } from "lucide-react";
+import Link from "next/link";
 import { DropdownMenu } from "radix-ui";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { useLogout } from "@/hooks/use-auth-actions";
-import { APP_LINKS } from "@/lib/app-links";
 import type { AuthUser } from "@/lib/api/types";
 import { BRAND } from "@/lib/brand";
 import { cn } from "@/lib/utils";
@@ -25,7 +25,7 @@ function allowanceText(user: AuthUser): string {
 /**
  * The avatar in the header and the small menu it opens: who is signed in, the plan and what is
  * left, then Account, Help and Log out. Everything else (Terms, Privacy, Delete account...) lives
- * on the Account page. The Admin panel entry comes with the admin screens.
+ * on the Account page (app/account).
  */
 export function AccountMenu({ user }: { user: AuthUser }) {
   const logout = useLogout();
@@ -81,10 +81,10 @@ export function AccountMenu({ user }: { user: AuthUser }) {
           </DropdownMenu.Label>
 
           <DropdownMenu.Item asChild>
-            <a href={APP_LINKS.account} className={ITEM_CLASS}>
+            <Link href="/account" className={ITEM_CLASS}>
               <User aria-hidden="true" className="size-[18px] text-muted-foreground" />
               Account
-            </a>
+            </Link>
           </DropdownMenu.Item>
 
           <DropdownMenu.Item asChild>
