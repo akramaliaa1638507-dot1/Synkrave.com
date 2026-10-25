@@ -1,6 +1,8 @@
-import { AuthGate } from "@/components/auth/auth-gate";
+import type { Metadata } from "next";
+import { ProjectsPage } from "@/components/projects/projects-page";
 
-/** The home page is the sign-in screen for a signed-out visitor, as in the Expo app. */
-export default function Home() {
-  return <AuthGate />;
+export const metadata: Metadata = { title: "My projects" };
+
+export default function Page() {
+  return <ProjectsPage />;
 }
