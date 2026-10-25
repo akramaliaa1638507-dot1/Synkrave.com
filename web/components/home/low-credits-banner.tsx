@@ -1,4 +1,5 @@
 import { ChevronRight, CircleAlert, TriangleAlert } from "lucide-react";
+import Link from "next/link";
 import type { Credits } from "@/lib/api/types";
 import { APP_LINKS } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
@@ -20,7 +21,7 @@ export function LowCreditsBanner({ credits }: { credits: Credits | null }) {
     : `${credits.remaining.toLocaleString("en-US")} of ${credits.allotment.toLocaleString("en-US")} monthly credits left. Upgrade before they run out.`;
 
   return (
-    <a
+    <Link
       href={APP_LINKS.plans}
       aria-label={`${title}. ${body}`}
       className={cn(
@@ -38,6 +39,6 @@ export function LowCreditsBanner({ credits }: { credits: Credits | null }) {
         <span className="block text-[13px] leading-[18px] text-muted-foreground">{body}</span>
       </span>
       <ChevronRight aria-hidden="true" className="size-[18px] shrink-0 text-muted-foreground" />
-    </a>
+    </Link>
   );
 }
