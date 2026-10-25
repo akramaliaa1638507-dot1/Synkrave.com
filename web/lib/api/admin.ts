@@ -162,3 +162,69 @@ export async function fetchAdminAudit(
   search.set("limit", String(ADMIN_AUDIT_PAGE_SIZE));
   return apiFetch<AdminAuditList>(`/api/admin/audit?${search.toString()}`, { signal });
 }
+
+/** One user with usage, subscription and the last admin actions. GET /api/admin/users/:id. */
+export interface AdminRecentAction {
+  id: string;
+  actorEmail: string;
+  action: string;
+  beforeState: Record<string, unknown> | null;
+  afterState: Record<string, unknown> | null;
+  reason: string | null;
+  createdAt: string;
+}
+
+export interface AdminUserDetail {
+  user: AdminUserRow & {
+    emailVerifiedAt: string | null;
+    hasPassword: boolean;
+    hasGoogle: boolean;
+  };
+  usage: { projects: number; generations: number; creditBalance: number };
+  subscription: {
+    status: string;
+    tier: Tier;
+    billingInterval: string;
+    cancelled: boolean;
+    renewsAt: string | null;
+    endsAt: string | null;
+  } | null;
+  recentActions: AdminRecentAction[];
+}
+
+/** Same limits as the server (routes/admin.ts). The server checks them again. */
+export const ADMIN_GRANT_MAX = 500;
+export const ADMIN_REASON_MIN = 3;
+export const ADMIN_REASON_MAX = 300;
+
+/** What an admin can change on one account. The server refuses your own account. */
+export interface AdminUserChange {
+  tier?: Tier;
+  role?: Role;
+  disabled?: boolean;
+}
+
+export interface AdminGrantResult {
+  granted: number;
+  creditBalance: number;
+}
+
+export async function fetchAdminUser(id: string, signal?: AbortSignal): Promise<AdminUserDetail> {
+  return apiFetch<AdminUserDetail>(`/api/admin/users/${encodeURIComponent(id)}`, { signal });
+}
+
+/** PATCH /api/admin/users/:id. The reason is required and goes into the audit log. */
+export async function updateAdminUser(id: string, change: AdminUserChange, reason: string): Promise<void> {
+  await apiFetch<unknown>(`/api/admin/users/${encodeURIComponent(id)}`, {
+    method: "PATCH",
+    body: { ...change, reason },
+  });
+}
+
+/** POST /api/admin/users/:id/credits. Whole credits, 1 to ADMIN_GRANT_MAX. Cannot be undone here. */
+export async function grantAdminCredits(id: string, amount: number, reason: string): Promise<AdminGrantResult> {
+  return apiFetch<AdminGrantResult>(`/api/admin/users/${encodeURIComponent(id)}/credits`, {
+    method: "POST",
+    body: { amount, reason },
+  });
+}
