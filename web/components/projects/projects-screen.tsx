@@ -7,13 +7,12 @@ import { Button } from "@/components/ui/button";
 import { useProjects, useSetProjectStatus } from "@/hooks/use-projects";
 import { describeApiError } from "@/lib/api/describe-error";
 import type { ProjectStatus, ProjectSummary } from "@/lib/api/projects";
-import { APP_LINKS } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
 /**
  * The person's saved projects, ported from frontend/app/projects.tsx. Active and Archived are two
  * tabs. Archiving hides a project from the Active tab and blocks edits until it is restored.
- * The project screen itself is not built in this app yet, so a row opens the live site's page.
+ * A row opens the project screen (app/project/[id]).
  */
 const KIND_LABEL: Record<string, string> = { website: "Website", automation: "Automation", agent: "AI Agent" };
 
@@ -147,14 +146,14 @@ function ProjectRow({
   const active = project.status === "active";
   return (
     <li className="flex items-center gap-3 rounded-xl border bg-card p-4">
-      <a
-        href={APP_LINKS.projectPage(project.id)}
+      <Link
+        href={`/project/${encodeURIComponent(project.id)}`}
         aria-label={`Open ${project.name}`}
         className="flex min-w-0 flex-1 flex-col gap-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
       >
         <span className="truncate text-base font-semibold">{project.name}</span>
         <span className="text-[13px] text-muted-foreground">{metaText(project)}</span>
-      </a>
+      </Link>
       <button
         type="button"
         aria-label={active ? `Archive ${project.name}` : `Restore ${project.name}`}
