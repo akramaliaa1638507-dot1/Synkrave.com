@@ -2,22 +2,13 @@
 
 import { ArrowLeft, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useAdminUsers } from "@/hooks/use-admin";
+import { useDebounced } from "@/hooks/use-debounced";
 import { describeApiError } from "@/lib/api/describe-error";
 import type { AdminUserRow } from "@/lib/api/admin";
 import { cn } from "@/lib/utils";
-
-/** Waits for a pause in typing before the value is used, so each key press does not search. */
-function useDebounced(value: string, delayMs: number): string {
-  const [debounced, setDebounced] = useState(value);
-  useEffect(() => {
-    const timer = setTimeout(() => setDebounced(value), delayMs);
-    return () => clearTimeout(timer);
-  }, [value, delayMs]);
-  return debounced;
-}
 
 function formatDate(value: string | null): string {
   return value === null ? "never" : new Date(value).toLocaleDateString();
@@ -47,7 +38,7 @@ function UserRow({ user }: { user: AdminUserRow }) {
 /**
  * Admin users list, ported from frontend/app/admin/index.tsx: search by email or name, newest
  * first, 25 per page. NOT built yet: opening one user to change plan, role or credits (a later
- * step), and the links to failures, feedback and the audit log.
+ * step).
  */
 export function AdminUsersScreen({ userId }: { userId: string }) {
   const [input, setInput] = useState("");
@@ -68,9 +59,6 @@ export function AdminUsersScreen({ userId }: { userId: string }) {
           <ArrowLeft aria-hidden="true" className="size-[22px]" />
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">Admin: Users</h1>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/admin/stats">Stats</Link>
-        </Button>
         <Button
           variant="outline"
           size="icon"
@@ -81,6 +69,21 @@ export function AdminUsersScreen({ userId }: { userId: string }) {
           <RefreshCw aria-hidden="true" className={cn("size-4", users.isFetching && "animate-spin")} />
         </Button>
       </div>
+
+      <nav aria-label="Admin sections" className="flex flex-wrap gap-2">
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/stats">Stats</Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/failures">Failed runs</Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/feedback">Feedback</Link>
+        </Button>
+        <Button asChild variant="outline" size="sm">
+          <Link href="/admin/audit">Audit log</Link>
+        </Button>
+      </nav>
 
       <div className="flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 focus-within:border-ring">
         <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
