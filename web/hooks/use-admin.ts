@@ -3,6 +3,11 @@
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   fetchAdminAudit,
+  fetchAdminUser,
+  grantAdminCredits,
+  updateAdminUser,
+  type AdminUserChange,
+  type AdminUserDetail,
   fetchAdminFailures,
   fetchAdminFeedback,
   fetchAdminStats,
@@ -82,5 +87,44 @@ export function useAdminAudit(userId: string, search: string, action: AdminAudit
     getNextPageParam: (lastPage, allPages) =>
       lastPage.hasMore ? allPages.reduce((sum, page) => sum + page.entries.length, 0) : undefined,
     staleTime: 0,
+  });
+}
+
+/** One user's detail. Always asks the server again when the screen opens. */
+export function useAdminUser(userId: string, targetId: string) {
+  return useQuery<AdminUserDetail>({
+    queryKey: ["admin", "user", userId, targetId],
+    queryFn: ({ signal }) => fetchAdminUser(targetId, signal),
+    staleTime: 0,
+  });
+}
+
+/** After a change to an account: this user, the list, the numbers and the audit log are all stale. */
+async function refreshAfterAccountChange(queryClient: ReturnType<typeof useQueryClient>, userId: string, targetId: string) {
+  await Promise.all([
+    queryClient.invalidateQueries({ queryKey: ["admin", "user", userId, targetId] }),
+    queryClient.invalidateQueries({ queryKey: ["admin", "users", userId] }),
+    queryClient.invalidateQueries({ queryKey: ["admin", "stats", userId] }),
+    queryClient.invalidateQueries({ queryKey: ["admin", "audit", userId] }),
+  ]);
+}
+
+/** Plan, role or access change with its reason. Never retried: a repeat could be applied twice. */
+export function useUpdateAdminUser(userId: string, targetId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ change, reason }: { change: AdminUserChange; reason: string }) =>
+      updateAdminUser(targetId, change, reason),
+    onSuccess: () => refreshAfterAccountChange(queryClient, userId, targetId),
+  });
+}
+
+/** Credit grant with its reason. Never retried: a repeat would grant twice. */
+export function useGrantAdminCredits(userId: string, targetId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ amount, reason }: { amount: number; reason: string }) =>
+      grantAdminCredits(targetId, amount, reason),
+    onSuccess: () => refreshAfterAccountChange(queryClient, userId, targetId),
   });
 }
