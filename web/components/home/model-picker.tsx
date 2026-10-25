@@ -1,0 +1,105 @@
+"use client";
+
+import { Check, ChevronDown, Cpu } from "lucide-react";
+import { Dialog } from "radix-ui";
+import { useState } from "react";
+import type { ModelDefinition } from "@/lib/api/models";
+import { cn } from "@/lib/utils";
+
+/**
+ * The model chooser, ported from frontend/components/ModelPicker.tsx: a small pill that shows the
+ * chosen model and opens a bottom sheet with every model. Models marked "coming soon" cannot be
+ * picked. Until the person picks one, the recommended model is shown (it is also the server's default).
+ */
+export function ModelPicker({
+  models,
+  selectedModelId,
+  onSelect,
+  disabled = false,
+}: {
+  models: readonly ModelDefinition[];
+  selectedModelId: string | null;
+  onSelect: (model: ModelDefinition) => void;
+  disabled?: boolean;
+}) {
+  const [open, setOpen] = useState(false);
+  const selected = models.find((model) => model.id === selectedModelId) ?? models.find((model) => model.recommended);
+
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger asChild>
+        <button
+          type="button"
+          disabled={disabled}
+          aria-label={`Model: ${selected?.label ?? "Choose a model"}`}
+          className="inline-flex h-10 w-fit items-center gap-2 rounded-full border bg-card px-3.5 text-[13px] font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+        >
+          <Cpu aria-hidden="true" className="size-[15px] text-brand" />
+          <span>{selected?.label ?? "Choose a model"}</span>
+          <ChevronDown aria-hidden="true" className="size-[15px] text-muted-foreground" />
+        </button>
+      </Dialog.Trigger>
+
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className="fixed inset-x-0 bottom-0 z-50 mx-auto w-full max-w-[480px] rounded-t-[22px] border bg-card p-[18px] pb-6 outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-bottom data-[state=open]:animate-in data-[state=open]:slide-in-from-bottom"
+        >
+          <Dialog.Title className="mb-3 text-[17px] font-bold">Choose a model</Dialog.Title>
+
+          <ul className="flex flex-col gap-2">
+            {models.map((model) => {
+              const comingSoon = model.status === "coming_soon";
+              const isSelected = model.id === selected?.id;
+              return (
+                <li key={model.id}>
+                  <button
+                    type="button"
+                    disabled={comingSoon}
+                    aria-pressed={isSelected}
+                    onClick={() => {
+                      onSelect(model);
+                      setOpen(false);
+                    }}
+                    className={cn(
+                      "flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                      comingSoon ? "opacity-50" : "hover:bg-accent",
+                      isSelected && "border-brand",
+                    )}
+                  >
+                    <span className="flex flex-col gap-0.5">
+                      <span className="text-[15px] font-bold">{model.label}</span>
+                      <span className="text-xs text-muted-foreground capitalize">{model.provider}</span>
+                    </span>
+                    <span className="flex items-center gap-2">
+                      {model.recommended ? (
+                        <span className="rounded-lg bg-primary px-2 py-1 text-[9.5px] font-bold tracking-wider text-primary-foreground">
+                          RECOMMENDED
+                        </span>
+                      ) : comingSoon ? (
+                        <span className="rounded-lg border px-2 py-1 text-[9.5px] font-bold tracking-wider text-muted-foreground">
+                          COMING SOON
+                        </span>
+                      ) : null}
+                      {isSelected && <Check aria-hidden="true" className="size-4 text-brand" />}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+
+          <Dialog.Close asChild>
+            <button
+              type="button"
+              className="mt-2 h-11 w-full rounded-md text-sm font-semibold text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              Close
+            </button>
+          </Dialog.Close>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
+  );
+}
