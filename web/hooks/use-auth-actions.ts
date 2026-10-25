@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { apiFetch, isUnauthenticated } from "@/lib/api/client";
 import type { AuthResponse } from "@/lib/api/types";
+import { resetClientStores } from "@/lib/stores/reset";
 import { sessionQueryKey } from "./use-session";
 
 export interface LoginInput {
@@ -24,11 +25,13 @@ export interface RegisterInput {
  * queryClient.clear() is NOT used on purpose. It also removes the query the screen is watching and
  * the mutation that is still running, so the screen kept showing the old person ("Logging out..."
  * until a manual refresh). Setting the session to null on the existing query updates the screen
- * at once, and only the other cached data is removed.
+ * at once, and only the other cached data is removed. The small in-memory stores (helper chat,
+ * voice language) are reset too.
  */
 export function finishSignOut(queryClient: QueryClient): void {
   queryClient.setQueryData(sessionQueryKey, null);
   queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionQueryKey[0] });
+  resetClientStores();
 }
 
 export function useLogin() {
