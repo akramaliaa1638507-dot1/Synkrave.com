@@ -93,10 +93,10 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         <p className="mt-1.5 text-[22px] font-bold">{priceOf(user.plan)}</p>
         <p className="text-[13px] text-muted-foreground">{limitOf(user.plan)}</p>
         <Button asChild variant={isFree ? "default" : "outline"} className="mt-3 h-11">
-          <a href={APP_LINKS.plans}>
+          <Link href={APP_LINKS.plans}>
             {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
             {isFree ? "Upgrade" : "Manage plan"}
-          </a>
+          </Link>
         </Button>
       </section>
 
