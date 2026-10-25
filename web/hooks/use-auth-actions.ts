@@ -1,6 +1,6 @@
 "use client";
 
-import { useMutation, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQueryClient, type QueryClient } from "@tanstack/react-query";
 import { apiFetch, isUnauthenticated } from "@/lib/api/client";
 import type { AuthResponse } from "@/lib/api/types";
 import { sessionQueryKey } from "./use-session";
@@ -15,6 +15,20 @@ export interface RegisterInput {
   password: string;
   /** The backend field is displayName (not name). The body is strict, so extra fields are a 400. */
   displayName?: string;
+}
+
+/**
+ * The browser side of being signed out (log out, log out everywhere, account deleted): record the
+ * signed-out state first, then drop everything cached for the previous person.
+ *
+ * queryClient.clear() is NOT used on purpose. It also removes the query the screen is watching and
+ * the mutation that is still running, so the screen kept showing the old person ("Logging out..."
+ * until a manual refresh). Setting the session to null on the existing query updates the screen
+ * at once, and only the other cached data is removed.
+ */
+export function finishSignOut(queryClient: QueryClient): void {
+  queryClient.setQueryData(sessionQueryKey, null);
+  queryClient.removeQueries({ predicate: (query) => query.queryKey[0] !== sessionQueryKey[0] });
 }
 
 export function useLogin() {
@@ -51,9 +65,7 @@ export function useLogout() {
       }
     },
     onSuccess: () => {
-      // Drop everything cached for the previous person, then record the signed-out state.
-      queryClient.clear();
-      queryClient.setQueryData(sessionQueryKey, null);
+      finishSignOut(queryClient);
     },
   });
 }
