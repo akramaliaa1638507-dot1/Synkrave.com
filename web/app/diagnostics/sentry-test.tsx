@@ -24,6 +24,25 @@ function Crash(): null {
 export function SentryTest() {
   const [sent, setSent] = useState<string | null>(null);
   const [crash, setCrash] = useState(false);
+  const [backend, setBackend] = useState<string | null>(null);
+
+  async function testBackend(): Promise<void> {
+    setBackend("Working...");
+    try {
+      const response = await fetch("/api/admin/sentry-test", { credentials: "same-origin", cache: "no-store" });
+      const text = await response.text();
+      let id = "none";
+      try {
+        const body = JSON.parse(text) as { error?: { id?: string } };
+        id = body.error?.id ?? "none";
+      } catch {
+        id = "not JSON";
+      }
+      setBackend("HTTP " + String(response.status) + ", request id " + id);
+    } catch {
+      setBackend("Could not reach the server.");
+    }
+  }
 
   if (crash) return <Crash />;
 
@@ -54,12 +73,16 @@ export function SentryTest() {
         >
           Server error
         </Button>
+        <Button variant="outline" onClick={() => void testBackend()}>
+          Backend error
+        </Button>
       </div>
       {sent !== null ? <p className="text-sm">Sent at {sent}. Check Sentry Issues within a minute.</p> : null}
+      {backend !== null ? <p className="text-sm">Backend: {backend}</p> : null}
       <p className="text-xs text-muted-foreground">
         Pass: the project synkrave-web in Sentry shows the new issue, and its stack trace names real files
         (for example sentry-test.tsx) instead of chunk files. &quot;Server error&quot; opens a page that fails on the server;
-        it needs Try again or the Back button afterwards, and should create a server issue. &quot;Crash this page&quot; shows the site&apos;s error
+        it needs Try again or the Back button afterwards, and should create a server issue. &quot;Backend error&quot; (admin sign-in needed) should show HTTP 500 and create an issue in the synkrave-backend Sentry project. &quot;Crash this page&quot; shows the site&apos;s error
         screen; use Try again to come back. If DSN says NO, the variable was not there when the site was built:
         check it is set for Production, then redeploy.
       </p>
