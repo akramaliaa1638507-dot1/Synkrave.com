@@ -11,7 +11,7 @@ on:
       - "web/**"
       - ".github/workflows/web-tests.yml"
 
-# contents: write is only used by the lockfile refresh step, and only on next-migration.
+# contents: write is only used by the lockfile refresh step, and only on main and next-migration.
 permissions:
   contents: write
 
@@ -42,10 +42,10 @@ jobs:
           cache-dependency-path: web/package-lock.json
 
       # Same idea as the backend workflow: rewrite the lockfile from package.json and commit it back,
-      # so nobody has to run npm install by hand. Only on next-migration, never on main.
+      # so nobody has to run npm install by hand. Runs on main and next-migration.
       # `git status --porcelain` (not `git diff`) so a lockfile that does not exist yet is also caught.
-      - name: Refresh package-lock.json (next-migration only)
-        if: github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
+      - name: Refresh package-lock.json (main and next-migration)
+        if: github.ref_name == 'main' || github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
         run: |
           npm install --package-lock-only --no-audit --no-fund
           if [ -z "$(git status --porcelain -- package-lock.json)" ]; then
