@@ -20,25 +20,29 @@ function Badge({ label, className }: { label: string; className: string }) {
 
 function UserRow({ user }: { user: AdminUserRow }) {
   return (
-    <li className="flex flex-col gap-1 rounded-xl border bg-card p-3">
-      <p className="truncate text-sm font-semibold">{user.email}</p>
-      <p className="truncate text-xs text-muted-foreground">
-        {user.displayName !== null && user.displayName !== "" ? `${user.displayName} · ` : ""}
-        joined {formatDate(user.createdAt)} · last login {formatDate(user.lastLoginAt)}
-      </p>
-      <div className="mt-1.5 flex flex-wrap gap-1.5">
-        <Badge label={user.tier} className="border-brand text-brand" />
-        {user.role === "admin" && <Badge label="admin" className="border-warning text-warning" />}
-        {user.disabledAt !== null && <Badge label="disabled" className="border-destructive text-destructive" />}
-      </div>
+    <li>
+      <Link
+        href={`/admin/user?id=${encodeURIComponent(user.id)}`}
+        className="flex flex-col gap-1 rounded-xl border bg-card p-3 outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <p className="truncate text-sm font-semibold">{user.email}</p>
+        <p className="truncate text-xs text-muted-foreground">
+          {user.displayName !== null && user.displayName !== "" ? `${user.displayName} · ` : ""}
+          joined {formatDate(user.createdAt)} · last login {formatDate(user.lastLoginAt)}
+        </p>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          <Badge label={user.tier} className="border-brand text-brand" />
+          {user.role === "admin" && <Badge label="admin" className="border-warning text-warning" />}
+          {user.disabledAt !== null && <Badge label="disabled" className="border-destructive text-destructive" />}
+        </div>
+      </Link>
     </li>
   );
 }
 
 /**
  * Admin users list, ported from frontend/app/admin/index.tsx: search by email or name, newest
- * first, 25 per page. NOT built yet: opening one user to change plan, role or credits (a later
- * step).
+ * first, 25 per page. Each row opens /admin/user?id=<uuid> (plan, access, role, credits).
  */
 export function AdminUsersScreen({ userId }: { userId: string }) {
   const [input, setInput] = useState("");
