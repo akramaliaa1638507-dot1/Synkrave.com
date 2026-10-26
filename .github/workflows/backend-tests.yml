@@ -11,7 +11,7 @@ on:
       - "backend/**"
       - ".github/workflows/backend-tests.yml"
 
-# contents: write is only used by the lockfile refresh step, and only on next-migration.
+# contents: write is only used by the lockfile refresh step, and only on main and next-migration.
 permissions:
   contents: write
 
@@ -40,8 +40,8 @@ jobs:
       # package-lock.json must match package.json for `npm ci`. While the migration branch adds
       # dependencies, this step rewrites the lockfile from package.json and commits it back, so
       # nobody has to run npm install by hand. It never runs on main or on other branches.
-      - name: Refresh package-lock.json (next-migration only)
-        if: github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
+      - name: Refresh package-lock.json (main and next-migration)
+        if: github.ref_name == 'main' || github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
         run: |
           npm install --package-lock-only --no-audit --no-fund
           if git diff --quiet -- package-lock.json; then
