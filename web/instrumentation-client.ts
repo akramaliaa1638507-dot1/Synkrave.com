@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/browser";
+import * as Sentry from "@sentry/nextjs";
 
 /**
  * Browser error reporting (Sentry). Next.js runs this file in the browser before the app starts.
