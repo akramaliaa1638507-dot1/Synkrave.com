@@ -42,7 +42,10 @@ const config: NextConfig = {
     };
   },
 
-  /** Basic hardening for pages. Not applied to /api, whose headers come from the backend. */
+  /**
+   * Basic hardening for pages. Not applied to /api, whose headers come from the backend.
+   * microphone=(self) lets this site (and only this site) ask for the microphone, which speech-to-text needs.
+   */
   async headers() {
     return [
       {
@@ -51,7 +54,7 @@ const config: NextConfig = {
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
-          { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+          { key: "Permissions-Policy", value: "camera=(), microphone=(self), geolocation=()" },
         ],
       },
     ];
