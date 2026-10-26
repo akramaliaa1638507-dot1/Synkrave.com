@@ -113,7 +113,7 @@ router.get(
         pending30: genRow?.pending30 ?? 0,
         costUsd7: microToUsd(genRow?.cost7Micro),
         costUsd30: microToUsd(genRow?.cost30Micro),
-        topModels: modelRows.map((row) => ({
+        topModels: modelRows.map((row: any) => ({
           model: row.model,
           count: row.count,
           costUsd: microToUsd(row.costMicro),

@@ -9,16 +9,20 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:watch": "vitest",
-    "test:unit": "vitest run tests/unit",
+    "test:unit": "vitest run tests/lib",
+    "test:db": "vitest run tests/db",
     "check:kinds": "tsx src/check-kinds.ts",
     "check:edit": "tsx src/check-edit-flow.ts"
   },
   "dependencies": {
-    "@anthropic-ai/sdk": "^0.32.1",
+    "@anthropic-ai/sdk": ">=0.65.0 <1.0.0",
+    "@sentry/node": "^10.0.0",
     "cors": "^2.8.5",
     "drizzle-orm": "^0.45.2",
     "drizzle-zod": "^0.8.3",
     "express": "^4.19.2",
+    "express-rate-limit": "^8.0.0",
+    "inngest": "^4.0.0",
     "postgres": "^3.4.5",
     "zod": "^3.25.76"
   },

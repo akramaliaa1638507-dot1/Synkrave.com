@@ -9,6 +9,7 @@ import cron from "./cron";
 import database from "./database";
 import feedback from "./feedback";
 import generate from "./generate";
+import generateAsync from "./generateAsync";
 import gitConnections from "./gitConnections";
 import helperChat from "./helper-chat";
 import projectCheck from "./projectCheck";
@@ -39,6 +40,7 @@ import webhooks from "./webhooks";
  *            GET  /api/cron/subscription-sweep (Vercel Cron, bearer CRON_SECRET, not
  *                 session-auth'd — see routes/cron.ts)
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
+ *              POST /api/generate/start, GET /api/generate/:id/status (async, Inngest job),
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
  *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
  *              GET /api/projects/:id/check, POST /api/projects/:id/fix,
@@ -91,6 +93,7 @@ router.use(passwordReset);
 
 router.use("/generate", requireAuth);
 router.use(generate);
+router.use(generateAsync);
 router.use(projects);
 router.use(projectCheck);
 router.use(projectEdit);

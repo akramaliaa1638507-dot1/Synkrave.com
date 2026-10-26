@@ -11,6 +11,7 @@ import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQu
 import { consumeTokens, InsufficientTokensError, refundGeneration } from "../lib/tokenWallet";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
 import { getAuth, requireAuth } from "../middleware/auth";
+import { generateLimiter } from "../middleware/rateLimit";
 
 const RUN_COST = 1;
 
@@ -31,6 +32,7 @@ const router = Router();
 router.post(
   "/generate",
   requireAuth,
+  generateLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const input = parseBody(generateSchema, req.body);

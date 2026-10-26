@@ -8,66 +8,52 @@ const STALE_PENDING_MINUTES = 10;
 
 /**
  * A `pending` row left behind by a crashed or timed-out request must never permanently block
- * that user — especially on the free tier, where the unique index allows only one active row
+ * that user, especially on the free tier, where the unique index allows only one active row
  * per account for life. Called at the start of every /api/generate request.
  *
- * For paid tiers, any run that had already drawn tokens (via consumeTokens, called elsewhere
- * in the generate flow) gets those tokens refunded via refundGeneration — a timeout should
- * never permanently cost a user tokens for a run that never actually completed.
- * refundGeneration is a safe no-op for free-tier rows, which never draw tokens in the first
- * place, so it can be called unconditionally here.
+ * Marking the rows failed and refunding their credits happen in ONE transaction, and the rows
+ * to fail are picked by the UPDATE itself (RETURNING). Previously the rows were selected first,
+ * updated second and refunded third, in separate steps. A crash between the second and third
+ * left rows that were no longer pending and credits that were never refunded, and nothing
+ * would ever look at them again. Now either everything commits or nothing does, and a second
+ * caller running at the same moment finds no pending rows left to fail.
+ *
+ * refundGeneration is a safe no-op for free-tier rows, which never draw credits, and it is
+ * idempotent per draw, so calling it for every failed row is always correct.
  */
 export async function failStalePendingRuns(userId: string): Promise<void> {
-  const staleRows = await db
-    .select({ id: generationHistory.id })
-    .from(generationHistory)
-    .where(
-      and(
-        eq(generationHistory.userId, userId),
-        eq(generationHistory.status, "pending"),
-        sql`${generationHistory.createdAt} < now() - make_interval(mins => ${STALE_PENDING_MINUTES})`,
-      ),
-    );
+  await db.transaction(async (tx: any) => {
+    const failed: Array<{ id: string }> = await tx
+      .update(generationHistory)
+      .set({
+        status: "failed",
+        errorMessage: "Timed out before the AI engine responded.",
+        completedAt: new Date(),
+      })
+      .where(
+        and(
+          eq(generationHistory.userId, userId),
+          eq(generationHistory.status, "pending"),
+          sql`${generationHistory.createdAt} < now() - make_interval(mins => ${STALE_PENDING_MINUTES})`,
+        ),
+      )
+      .returning({ id: generationHistory.id });
 
-  if (staleRows.length === 0) return;
-
-  await db
-    .update(generationHistory)
-    .set({
-      status: "failed",
-      errorMessage: "Timed out before the AI engine responded.",
-      completedAt: new Date(),
-    })
-    .where(
-      and(
-        eq(generationHistory.userId, userId),
-        eq(generationHistory.status, "pending"),
-        sql`${generationHistory.createdAt} < now() - make_interval(mins => ${STALE_PENDING_MINUTES})`,
-      ),
-    );
-
-  for (const row of staleRows) {
-    await refundGeneration(row.id);
-  }
+    for (const row of failed) {
+      await refundGeneration(row.id, tx);
+    }
+  });
 }
 
 /**
- * Throws when the account doesn't have enough tokens for this run.
+ * Throws when the account doesn't have enough credits for this run.
  *
- * Free tier is untouched by this rewrite — still enforced entirely by
- * generation_history_one_free_per_user_uidx at the database level, not by this function.
+ * The free tier is untouched here: it is enforced entirely by
+ * generation_history_one_free_per_user_uidx at the database level.
  *
- * For every paid tier, this now checks the token wallet balance (lib/tokenWallet.ts)
- * instead of the old monthly SUM() query. Important: this function only CHECKS balance —
- * it does not deduct anything. Actual deduction happens via consumeTokens(), which must be
- * called from routes/generate.ts after the pending row is inserted and before the model is
- * invoked, using the same runCost checked here.
- *
- * routes/generate.ts has not been reviewed in this project. If consumeTokens() isn't wired
- * in there, this function will correctly block users with zero balance, but successful runs
- * for users WITH balance will never actually deduct anything — tokens would be checked but
- * never spent. This needs to be verified against the actual generate.ts before this is
- * considered complete.
+ * For every paid tier this checks the wallet balance (lib/tokenWallet.ts). It only CHECKS: it
+ * does not deduct anything. routes/generate.ts deducts with consumeTokens() after the pending
+ * row exists and before the model is called, using the same runCost checked here.
  */
 export async function assertWithinPlanLimit(
   userId: string,
@@ -76,7 +62,7 @@ export async function assertWithinPlanLimit(
 ): Promise<void> {
   const plan = getPlan(tier);
   if (plan.limit.kind !== "monthly") {
-    return; // free tier — enforced by the unique index instead
+    return; // free tier, enforced by the unique index instead
   }
 
   const balance = await getTokenBalance(userId);

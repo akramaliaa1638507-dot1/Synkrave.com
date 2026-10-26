@@ -1,9 +1,13 @@
+import "./lib/instrument";
 import express, { json } from "express";
 import cors from "cors";
 import router from "./routes";
 import { errorHandler, notFoundHandler } from "./lib/http";
-import { corsAllowsOrigin, isKnownOrigin } from "./lib/allowedOrigins";
+import { corsAllowsOrigin, isKnownOrigin, warnIfLocalhostTrusted } from "./lib/allowedOrigins";
+import { AUTH_LIMITED_PATHS, authEmailLimiter, authIpLimiter } from "./middleware/rateLimit";
+import { requestId } from "./middleware/requestId";
 import { assertKindGenerationReady } from "./lib/kind-tools";
+import { inngestHandler } from "./lib/inngest/serve";
 
 /**
  * Build all three category tools once at startup. A schema, prompt or registry mismatch is
@@ -18,7 +22,27 @@ try {
   console.error("[kind-generation] NOT READY. Category blueprints will fail until this is fixed.", error);
 }
 
+warnIfLocalhostTrusted();
+
 const app = express();
+
+app.disable("x-powered-by");
+
+/**
+ * Behind Vercel the connecting address is a proxy, and the real client is in X-Forwarded-For.
+ * Without this, req.ip is the proxy for everyone: login records and rate limits would treat all
+ * users as one. The number is how many proxies to trust counting from this server. 1 is right
+ * for a direct Vercel deployment. The live site sits behind a second Vercel project that
+ * rewrites /api to this one, so check the recorded session IP (the ip_address column of the
+ * sessions table) after the first sign-in on a preview and raise TRUST_PROXY_HOPS if it shows a
+ * proxy address instead of yours. Never use "true": that trusts anything a caller puts in the
+ * header, and lets anyone dodge a rate limit by inventing addresses.
+ */
+const trustProxyRaw = process.env.TRUST_PROXY_HOPS?.trim();
+const trustProxyHops = trustProxyRaw ? Number(trustProxyRaw) : Number.NaN;
+app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1);
+
+app.use(requestId);
 
 /**
  * CORS
@@ -48,6 +72,8 @@ app.use(
       origin: corsAllowsOrigin(origin),
       credentials: origin !== undefined && isKnownOrigin(origin),
       maxAge: 86400,
+      // Lets the web app read the request id (to show in an error) and how long to wait after a 429.
+      exposedHeaders: ["X-Request-Id", "Retry-After"],
     });
   }),
 );
@@ -68,8 +94,22 @@ app.use((req, res, next) => {
     express.raw({ type: "application/json" })(req, res, next);
     return;
   }
+  // Inngest sends function state with each call, up to 4 MB. The default 100 kb limit would make
+  // those calls fail with 413.
+  if (req.path === "/api/inngest" || req.path.startsWith("/api/inngest/")) {
+    json({ limit: "4mb" })(req, res, next);
+    return;
+  }
   json()(req, res, next);
 });
+
+// Rate limits for sign-in and password reset. Mounted after the body is parsed, because the
+// per-email limit reads the email from the body. See middleware/rateLimit.ts for the limits.
+app.use([...AUTH_LIMITED_PATHS], authIpLimiter, authEmailLimiter);
+
+// Inngest calls this to run async jobs (lib/inngest). It is signed by Inngest, not session-authenticated,
+// so it sits before the main router and needs no origin or cookie checks.
+app.use("/api/inngest", inngestHandler);
 
 app.use("/api", router);
 

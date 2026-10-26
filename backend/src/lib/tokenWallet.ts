@@ -90,7 +90,7 @@ export class InsufficientTokensError extends Error {
 export async function consumeTokens(userId: string, generationId: string, cost: number): Promise<void> {
   if (cost <= 0) return;
 
-  await db.transaction(async (tx) => {
+  await db.transaction(async (tx: any) => {
     const grants = await tx
       .select({ id: tokenGrants.id, remaining: tokenGrants.remaining })
       .from(tokenGrants)
@@ -100,7 +100,7 @@ export async function consumeTokens(userId: string, generationId: string, cost: 
       .orderBy(asc(tokenGrants.grantedAt))
       .for("update");
 
-    const available = grants.reduce((sum, g) => sum + g.remaining, 0);
+    const available = grants.reduce((sum: number, g: { remaining: number }) => sum + g.remaining, 0);
     if (available < cost) {
       throw new InsufficientTokensError(available, cost);
     }
@@ -142,30 +142,44 @@ export async function consumeTokens(userId: string, generationId: string, cost: 
  * retried cleanup pass) cannot double-credit, since only the un-refunded portion of each
  * draw is ever credited.
  */
-export async function refundGeneration(generationId: string): Promise<void> {
-  await db.transaction(async (tx) => {
-    const draws = await tx
-      .select()
-      .from(generationTokenDraws)
-      .where(eq(generationTokenDraws.generationId, generationId))
-      .for("update");
-
-    for (const draw of draws) {
-      const refundable = draw.amount - draw.refundedAmount;
-      if (refundable <= 0) continue;
-
-      await tx
-        .update(tokenGrants)
-        .set({
-          remaining: sql`least(${tokenGrants.remaining} + ${refundable}, ${tokenGrants.amount})`,
-          expiresAt: sql`greatest(${tokenGrants.expiresAt}, now()) + make_interval(days => ${REFUND_EXTENSION_DAYS})`,
-        })
-        .where(eq(tokenGrants.id, draw.grantId));
-
-      await tx
-        .update(generationTokenDraws)
-        .set({ refundedAmount: draw.amount })
-        .where(eq(generationTokenDraws.id, draw.id));
-    }
+export async function refundGeneration(
+  generationId: string,
+  // `tx` comes from db.transaction(...). Pass it when the refund must commit or roll back
+  // together with other writes (failStalePendingRuns does this). Without it, the refund runs
+  // in its own transaction, exactly as before. The db export is loosely typed, so tx is too.
+  tx?: any,
+): Promise<void> {
+  if (tx !== undefined) {
+    await refundWithin(tx, generationId);
+    return;
+  }
+  await db.transaction(async (own: any) => {
+    await refundWithin(own, generationId);
   });
-        }
+}
+
+async function refundWithin(tx: any, generationId: string): Promise<void> {
+  const draws: Array<typeof generationTokenDraws.$inferSelect> = await tx
+    .select()
+    .from(generationTokenDraws)
+    .where(eq(generationTokenDraws.generationId, generationId))
+    .for("update");
+
+  for (const draw of draws) {
+    const refundable = draw.amount - draw.refundedAmount;
+    if (refundable <= 0) continue;
+
+    await tx
+      .update(tokenGrants)
+      .set({
+        remaining: sql`least(${tokenGrants.remaining} + ${refundable}, ${tokenGrants.amount})`,
+        expiresAt: sql`greatest(${tokenGrants.expiresAt}, now()) + make_interval(days => ${REFUND_EXTENSION_DAYS})`,
+      })
+      .where(eq(tokenGrants.id, draw.grantId));
+
+    await tx
+      .update(generationTokenDraws)
+      .set({ refundedAmount: draw.amount })
+      .where(eq(generationTokenDraws.id, draw.id));
+  }
+}

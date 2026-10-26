@@ -20,6 +20,19 @@ const MAX_OUTPUT_TOKENS = 8000;
  */
 const KIND_MAX_OUTPUT_TOKENS = 12000;
 
+/**
+ * BLUEPRINT_TOOL is declared `as const`, so its `required` list is a readonly tuple. Newer SDK
+ * versions type `required` as a mutable string[] and reject the readonly one. This copies just
+ * that list, so every other field of the tool is still checked against the SDK's Tool type.
+ */
+const BLUEPRINT_TOOL_PARAM: Anthropic.Tool = {
+  ...BLUEPRINT_TOOL,
+  input_schema: {
+    ...BLUEPRINT_TOOL.input_schema,
+    required: [...BLUEPRINT_TOOL.input_schema.required],
+  },
+};
+
 let client: Anthropic | undefined;
 
 /**
@@ -38,7 +51,11 @@ export function getClient(): Anthropic {
       "This build has no ANTHROPIC_API_KEY. Add it in Vercel (backend project) and redeploy.",
     );
   }
-  client = new Anthropic({ apiKey });
+  // The default timeout is 10 minutes and the default is 2 retries. This function may run for at
+  // most 300 seconds (vercel.json maxDuration), so a hung request would outlive it and never
+  // reach the code that fails the run and refunds the credits. 100 seconds per attempt and one
+  // retry keeps the worst case under the limit. Phase 4 (Inngest steps) replaces this budget.
+  client = new Anthropic({ apiKey, timeout: 100_000, maxRetries: 1 });
   return client;
 }
 
@@ -64,7 +81,7 @@ export async function generateBlueprint(apiModelId: string, prompt: string): Pro
       max_tokens: MAX_OUTPUT_TOKENS,
       system: BLUEPRINT_SYSTEM_PROMPT,
       messages: [{ role: "user", content: prompt }],
-      tools: [BLUEPRINT_TOOL],
+      tools: [BLUEPRINT_TOOL_PARAM],
       tool_choice: { type: "tool", name: BLUEPRINT_TOOL_NAME },
     });
   } catch (error) {
@@ -167,7 +184,9 @@ export async function generateKindBlueprint(
   }
 
   const parsed = validateKindBlueprint(withServerFields(kind, toolUse.input));
-  if (!parsed.success) {
+  // `data` is typed KindBlueprint | null. It is only null on failure, but the type does not say
+  // so, so the null check is spelled out here instead of relying on `success` alone.
+  if (!parsed.success || parsed.data === null) {
     console.error("[anthropic] kind output failed validation", { kind, issues: parsed.issues.slice(0, 10) });
     throw new HttpError(502, "generation_invalid_output", "The AI engine returned an unexpected blueprint shape. Try again.");
   }
@@ -178,4 +197,4 @@ export async function generateKindBlueprint(
     inputTokens: response.usage.input_tokens,
     outputTokens: response.usage.output_tokens,
   };
-      }
+}
