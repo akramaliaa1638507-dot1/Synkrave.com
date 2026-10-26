@@ -18,7 +18,7 @@ const SECTION = "space-y-3 rounded-lg border p-4";
 const DSN_IN_BUILD = (process.env.NEXT_PUBLIC_SENTRY_DSN ?? "").trim() !== "";
 
 function Crash(): null {
-  throw new Error("Sentry test crash from /diagnostics (safe to ignore)");
+  throw new Error("Sentry test crash 2 (readable location check, safe to ignore)");
 }
 
 export function SentryTest() {
@@ -37,7 +37,7 @@ export function SentryTest() {
         <Button
           variant="outline"
           onClick={() => {
-            reportError(new Error("Sentry test error from /diagnostics (safe to ignore)"), "diagnostics/sentry-test");
+            reportError(new Error("Sentry test error 2 (readable location check, safe to ignore)"), "diagnostics/sentry-test");
             setSent(new Date().toLocaleTimeString());
           }}
         >
@@ -46,10 +46,20 @@ export function SentryTest() {
         <Button variant="outline" onClick={() => setCrash(true)}>
           Crash this page
         </Button>
+        <Button
+          variant="outline"
+          onClick={() => {
+            window.location.href = "/diagnostics/server-test";
+          }}
+        >
+          Server error
+        </Button>
       </div>
       {sent !== null ? <p className="text-sm">Sent at {sent}. Check Sentry Issues within a minute.</p> : null}
       <p className="text-xs text-muted-foreground">
-        Pass: the project synkrave-web in Sentry shows the new issue. &quot;Crash this page&quot; shows the site&apos;s error
+        Pass: the project synkrave-web in Sentry shows the new issue, and its stack trace names real files
+        (for example sentry-test.tsx) instead of chunk files. &quot;Server error&quot; opens a page that fails on the server;
+        it needs Try again or the Back button afterwards, and should create a server issue. &quot;Crash this page&quot; shows the site&apos;s error
         screen; use Try again to come back. If DSN says NO, the variable was not there when the site was built:
         check it is set for Production, then redeploy.
       </p>
