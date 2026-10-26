@@ -43,6 +43,17 @@ const config: NextConfig = {
   },
 
   /**
+   * The old Expo site served terms.html and privacy.html. Links to those addresses (Google sign-in
+   * screen, emails, shared links) keep working by sending people to the new pages.
+   */
+  async redirects() {
+    return [
+      { source: "/terms.html", destination: "/terms", permanent: true },
+      { source: "/privacy.html", destination: "/privacy", permanent: true },
+    ];
+  },
+
+  /**
    * Basic hardening for pages. Not applied to /api, whose headers come from the backend.
    * microphone=(self) lets this site (and only this site) ask for the microphone, which speech-to-text needs.
    */
