@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="11 October 2026"
+      updated="26 October 2026"
       note="Synkrave turns a written description into a database blueprint you can export. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
       other={{ href: "/terms", label: "Terms of Service" }}
     >
@@ -86,6 +86,10 @@ export default function Page() {
             <strong>Neon:</strong> our database.
           </li>
           <li>
+            <strong>Sentry:</strong> error reports, so we can find and fix faults. Reports describe the fault and the page where it
+            happened. We set it up not to send personal details, page contents or cookies.
+          </li>
+          <li>
             <strong>GitHub, Bitbucket and Vercel (your own accounts):</strong> only if you connect them and ask us to push or deploy
             a project.
           </li>
@@ -103,8 +107,8 @@ export default function Page() {
 
       <Section title="6. Storage and your sign-in on your device">
         <p>
-          To keep you signed in, the app stores a sign-in token in your browser&apos;s local storage. It is removed when you sign
-          out. We do not use advertising cookies.
+          To keep you signed in, the website stores a sign-in cookie in your browser. The cookie is marked HttpOnly, so scripts on
+          the page cannot read it, and it is removed when you sign out. We do not use advertising cookies.
         </p>
       </Section>
 
