@@ -1,3 +1,4 @@
+import { withSentryConfig } from "@sentry/nextjs";
 import type { NextConfig } from "next";
 
 /**
@@ -72,4 +73,31 @@ const config: NextConfig = {
   },
 };
 
-export default config;
+/**
+ * Sentry build step (readable error locations). The settings that matter:
+ *   - Source maps are uploaded to Sentry only when SENTRY_AUTH_TOKEN is set in the build environment
+ *     (Vercel, Production). Without the token (CI, previews, local builds) nothing is generated,
+ *     uploaded or changed, and the build behaves exactly as before.
+ *   - After upload the source map files are deleted from the build, so visitors can never download
+ *     the original source code from this site.
+ *   - SENTRY_AUTH_TOKEN is a secret build variable. It must NOT start with NEXT_PUBLIC_.
+ *   - A failed upload prints a warning and the build continues, so a Sentry problem cannot block a release.
+ */
+const hasUploadToken = (process.env.SENTRY_AUTH_TOKEN ?? "").trim() !== "";
+
+export default withSentryConfig(config, {
+  org: "synkrave",
+  project: "synkrave-web",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  telemetry: false,
+  widenClientFileUpload: true,
+  sourcemaps: {
+    disable: !hasUploadToken,
+    deleteSourcemapsAfterUpload: true,
+  },
+  errorHandler: (error) => {
+    console.warn("Sentry source map upload problem (the build continues): " + error.message);
+  },
+});
+
