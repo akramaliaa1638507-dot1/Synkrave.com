@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle, Search, X } from "lucide-react";
+import Link from "next/link";
 import { useState } from "react";
 import { AdminHeader, Badge, FilterChips } from "@/components/admin/admin-parts";
 import { Button } from "@/components/ui/button";
@@ -62,8 +63,15 @@ function AuditCard({ entry }: { entry: AdminAuditEntry }) {
       {entry.targetEmail !== null && entry.targetEmail !== "" && (
         <p className="text-[13px] break-words">
           <span className="text-muted-foreground">On </span>
-          {entry.targetEmail}
-          {entry.targetUserId === null ? " (account deleted)" : ""}
+          {entry.targetUserId !== null ? (
+            <Link href={`/admin/user?id=${encodeURIComponent(entry.targetUserId)}`} className="underline underline-offset-2">
+              {entry.targetEmail}
+            </Link>
+          ) : (
+            <>
+              {entry.targetEmail} (account deleted)
+            </>
+          )}
         </p>
       )}
       {change !== "" && <p className="text-[13px] font-medium break-words">{change}</p>}
@@ -78,7 +86,7 @@ function AuditCard({ entry }: { entry: AdminAuditEntry }) {
  * Admin audit log, ported from frontend/app/admin/audit.tsx: every change an admin made, newest
  * first, 25 per page. Search by the admin's email, the affected user's email or the reason text,
  * and filter by kind of action. Emails are snapshots saved with each entry, so entries stay
- * searchable after an account is deleted. Opening the affected user comes with the user screen.
+ * searchable after an account is deleted. The affected user opens from the "On" line.
  */
 export function AdminAuditScreen({ userId }: { userId: string }) {
   const [input, setInput] = useState("");
