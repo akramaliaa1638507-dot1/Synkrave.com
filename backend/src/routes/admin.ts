@@ -34,6 +34,7 @@ import { grantTokens } from "../lib/tokenWallet";
  *   GET   /admin/audit              the audit log: search by admin email, user email or reason, filter by action
  *   GET   /admin/feedback           list + filter by status (each row carries the sender's email)
  *   PATCH /admin/feedback/:id       change status (audited when the status really changes)
+ *   GET   /admin/sentry-test        TEMPORARY: throws a 500 to check Sentry reporting
  */
 
 const router = Router();
@@ -505,6 +506,19 @@ router.patch(
     });
 
     res.json({ feedback: updated });
+  }),
+);
+
+/**
+ * TEMPORARY Sentry check for the backend. Admin only (the router is mounted behind requireRole("admin")).
+ * It throws a plain error, which reaches the error handler in lib/http.ts as a 500, exactly like a real
+ * server fault, so the event shows up in the synkrave-backend Sentry project. Remove it when Sentry is
+ * confirmed, together with web/app/diagnostics.
+ */
+router.get(
+  "/sentry-test",
+  asyncHandler(() => {
+    throw new Error("Sentry backend test error (safe to ignore)");
   }),
 );
 
