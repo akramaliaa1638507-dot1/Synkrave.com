@@ -1,4 +1,4 @@
-import * as Sentry from "@sentry/browser";
+import * as Sentry from "@sentry/nextjs";
 
 /**
  * Sends one caught error to Sentry. Does nothing when Sentry is off (no NEXT_PUBLIC_SENTRY_DSN),
