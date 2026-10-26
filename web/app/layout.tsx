@@ -9,9 +9,6 @@ const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "sw
 export const metadata: Metadata = {
   title: "Synkrave",
   description: "Turn a prompt into a blueprint for a website, an automation or an AI agent.",
-  // The live site is still the Expo app. Remove this at cutover (Phase 8), or this deployment
-  // could be indexed next to it.
-  robots: { index: false, follow: false },
 };
 
 export const viewport: Viewport = {
