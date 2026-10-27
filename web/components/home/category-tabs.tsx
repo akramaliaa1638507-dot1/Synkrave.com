@@ -34,7 +34,7 @@ export function CategoryTabs({
             disabled={disabled}
             onClick={() => onChange(category.id)}
             className={cn(
-              "flex h-[72px] flex-1 flex-col items-center justify-center gap-1.5 rounded-xl border px-1.5 text-[13px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+              "flex h-11 min-w-0 flex-1 items-center justify-center gap-1.5 rounded-xl border px-1.5 text-[13px] font-semibold transition-colors outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
               selected
                 ? "border-primary bg-primary text-primary-foreground"
                 : "bg-card text-foreground hover:bg-accent",
@@ -42,7 +42,7 @@ export function CategoryTabs({
           >
             <TemplateIcon
               name={category.icon}
-              className={cn("size-[18px]", selected ? "text-primary-foreground" : "text-muted-foreground")}
+              className={cn("size-4 shrink-0", selected ? "text-primary-foreground" : "text-muted-foreground")}
             />
             <span className="max-w-full truncate">{CATEGORY_COPY[category.id].tab}</span>
           </button>
