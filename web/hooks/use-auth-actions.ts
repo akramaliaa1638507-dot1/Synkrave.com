@@ -72,3 +72,18 @@ export function useLogout() {
     },
   });
 }
+
+/**
+ * Google sign-in. The browser gets a Google ID token from Google's own button; this sends it to
+ * POST /api/auth/google, which checks it with Google, links or creates the account and answers
+ * with the same session as a password sign-in. The body is strict: only `token` is allowed.
+ */
+export function useGoogleLogin() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (token: string) => apiFetch<AuthResponse>("/api/auth/google", { method: "POST", body: { token } }),
+    onSuccess: (result) => {
+      queryClient.setQueryData(sessionQueryKey, result.user);
+    },
+  });
+}
