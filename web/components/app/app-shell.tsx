@@ -1,14 +1,14 @@
 "use client";
 
-import { ChevronsRight, TrendingUp, TriangleAlert, Zap } from "lucide-react";
+import { TrendingUp, TriangleAlert, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { AccountMenu } from "@/components/app/account-menu";
 import { BottomTabs } from "@/components/app/bottom-tabs";
+import { BrandMark } from "@/components/app/brand-mark";
+import { HelpButton } from "@/components/app/help-button";
 import { APP_LINKS } from "@/lib/app-links";
 import type { AuthUser } from "@/lib/api/types";
-import { BRAND } from "@/lib/brand";
 import { upgradeLabel } from "@/lib/plan-cta";
 import { cn } from "@/lib/utils";
 
@@ -35,11 +35,13 @@ function CreditsChip({ user }: { user: AuthUser }) {
         className="inline-flex h-8 items-center gap-1.5 rounded-full bg-upgrade px-3 text-xs font-medium whitespace-nowrap text-white transition-opacity outline-none hover:opacity-90 focus-visible:ring-2 focus-visible:ring-ring"
       >
         <TrendingUp aria-hidden="true" className="size-4" />
-        {label}
+        Upgrade
       </Link>
     );
   }
   const Icon = credits.level === "ok" ? Zap : TriangleAlert;
+  const count = credits.remaining.toLocaleString("en-US");
+  const text = credits.level === "ok" ? `${count} credits` : `${count} left · Top up`;
   return (
     <Link
       href={APP_LINKS.plans}
@@ -52,14 +54,15 @@ function CreditsChip({ user }: { user: AuthUser }) {
       )}
     >
       <Icon aria-hidden="true" className="size-3.5" />
-      {credits.remaining.toLocaleString("en-US")} credits
+      {text}
     </Link>
   );
 }
 
 /**
- * The frame every signed-in screen sits in: logo on the left, the credits chip and the avatar menu
- * on the right. No chip on the Plans page itself (it is already there).
+ * The frame every signed-in screen sits in: logo, name and BETA on the left, the credits chip and
+ * the helper button on the right. The account lives in the bottom tabs, so there is no avatar
+ * here. No chip on the Plans page itself (it is already there).
  */
 export function AppShell({ user, children, layout = "page" }: { user: AuthUser; children: ReactNode; layout?: ShellLayout }) {
   const pathname = usePathname();
@@ -68,14 +71,11 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
   return (
     <div className={cn("mx-auto flex w-full max-w-[480px] flex-col px-4", fixed ? "h-dvh" : "min-h-dvh")}>
       <header className="flex h-14 shrink-0 items-center justify-between gap-2">
-        <div className="flex items-center gap-1.5 text-[17px] font-semibold tracking-tight">
-          <ChevronsRight aria-hidden="true" className="size-6 text-brand" />
-          {BRAND.name}
-        </div>
+        <BrandMark />
 
-        <div className="flex items-center gap-2">
+        <div className="flex shrink-0 items-center gap-2">
           {pathname !== APP_LINKS.plans && <CreditsChip user={user} />}
-          <AccountMenu user={user} />
+          <HelpButton userId={user.id} />
         </div>
       </header>
 
