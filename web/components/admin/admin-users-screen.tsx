@@ -1,9 +1,9 @@
 "use client";
 
-import { ArrowLeft, ChartColumn, List, LoaderCircle, MessageSquare, Search, TriangleAlert, X } from "lucide-react";
+import { ChartNoAxesColumn, ChevronRight, List, LoaderCircle, MessageSquare, Search, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
-import { RefreshButton } from "@/components/admin/admin-parts";
+import { AdminHeader, HeaderIconLink } from "@/components/admin/admin-parts";
 import { Button } from "@/components/ui/button";
 import { useAdminUsers } from "@/hooks/use-admin";
 import { useDebounced } from "@/hooks/use-debounced";
@@ -11,11 +11,8 @@ import { describeApiError } from "@/lib/api/describe-error";
 import type { AdminUserRow } from "@/lib/api/admin";
 import { cn } from "@/lib/utils";
 
-const ICON_BTN =
-  "flex size-8 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
-
 const HEADER_LINKS = [
-  { href: "/admin/stats", label: "Usage stats", Icon: ChartColumn },
+  { href: "/admin/stats", label: "Usage stats", Icon: ChartNoAxesColumn },
   { href: "/admin/failures", label: "Failed generations", Icon: TriangleAlert },
   { href: "/admin/feedback", label: "Feedback inbox", Icon: MessageSquare },
   { href: "/admin/audit", label: "Audit log", Icon: List },
@@ -34,18 +31,21 @@ function UserRow({ user }: { user: AdminUserRow }) {
     <li>
       <Link
         href={`/admin/user?id=${encodeURIComponent(user.id)}`}
-        className="flex flex-col gap-1 rounded-xl border bg-card p-3 outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring"
+        className="flex items-center gap-2 rounded-xl border bg-card p-3 outline-none hover:bg-accent/40 focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <p className="truncate text-sm font-semibold">{user.email}</p>
-        <p className="truncate text-xs text-muted-foreground">
-          {user.displayName !== null && user.displayName !== "" ? `${user.displayName} · ` : ""}
-          joined {formatDate(user.createdAt)} · last login {formatDate(user.lastLoginAt)}
-        </p>
-        <div className="mt-1.5 flex flex-wrap gap-1.5">
-          <Badge label={user.tier} className="border-brand text-brand" />
-          {user.role === "admin" && <Badge label="admin" className="border-warning text-warning" />}
-          {user.disabledAt !== null && <Badge label="disabled" className="border-destructive text-destructive" />}
+        <div className="min-w-0 flex-1">
+          <p className="truncate text-sm font-semibold">{user.email}</p>
+          <p className="mt-0.5 truncate text-xs text-muted-foreground">
+            {user.displayName !== null && user.displayName !== "" ? `${user.displayName} · ` : ""}
+            joined {formatDate(user.createdAt)} · last login {formatDate(user.lastLoginAt)}
+          </p>
+          <div className="mt-2 flex flex-wrap gap-1.5">
+            <Badge label={user.tier} className="border-brand text-brand" />
+            {user.role === "admin" && <Badge label="admin" className="border-warning text-warning" />}
+            {user.disabledAt !== null && <Badge label="disabled" className="border-destructive text-destructive" />}
+          </div>
         </div>
+        <ChevronRight aria-hidden="true" className="size-[18px] shrink-0 text-muted-foreground" />
       </Link>
     </li>
   );
@@ -65,24 +65,18 @@ export function AdminUsersScreen({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-3 pb-10">
-      <div className="flex items-center gap-2">
-        <Link
-          href="/account"
-          aria-label="Back to account"
-          className="flex size-10 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft aria-hidden="true" className="size-[22px]" />
-        </Link>
-        <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">Admin: Users</h1>
-        <div className="flex shrink-0 items-center gap-0.5">
-          {HEADER_LINKS.map(({ href, label, Icon }) => (
-            <Link key={href} href={href} aria-label={label} className={ICON_BTN}>
-              <Icon aria-hidden="true" className="size-5" />
-            </Link>
-          ))}
-          <RefreshButton onClick={() => void users.refetch()} refreshing={users.isFetching} />
-        </div>
-      </div>
+      <AdminHeader
+        title="Admin: Users"
+        backHref="/account"
+        backLabel="Back to account"
+        onRefresh={() => void users.refetch()}
+        refreshing={users.isFetching}
+        actions={HEADER_LINKS.map(({ href, label, Icon }) => (
+          <HeaderIconLink key={href} href={href} label={label}>
+            <Icon aria-hidden="true" className="size-5" />
+          </HeaderIconLink>
+        ))}
+      />
 
       <div className="flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 focus-within:border-ring">
         <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
