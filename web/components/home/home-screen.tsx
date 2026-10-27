@@ -2,7 +2,7 @@
 
 import { ChevronRight, CircleAlert, LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
-import { CategoryTabs } from "@/components/home/category-tabs";
+import { CategoryPicker } from "@/components/home/category-picker";
 import { GenerationPanel } from "@/components/home/generation-panel";
 import { ModelPicker } from "@/components/home/model-picker";
 import { PromptCard } from "@/components/home/prompt-card";
@@ -17,10 +17,11 @@ import { APP_LINKS } from "@/lib/app-links";
 import { CATEGORY_COPY } from "@/lib/category-copy";
 
 /**
- * The signed-in home screen. It fits on one screen and does not scroll: the category tabs, a prompt
+ * The signed-in home screen. It fits on one screen and does not scroll: a prompt
  * box that grows to fill the free space (the model chip, the counter and the voice buttons sit
- * inside it), a "Start from a template" row and the Generate button. The template list and the
- * example prompts open in a bottom sheet (components/home/template-sheet.tsx). Credits show as one
+ * inside it), a "Start from a template" row and the Generate button. The template row first asks what is
+ * being built (components/home/category-picker.tsx: Website, Automation, AI Agent), then opens
+ * that category's template list and example prompts in a bottom sheet (components/home/template-sheet.tsx). Credits show as one
  * chip in the header, and My projects is a bottom tab (components/app/bottom-tabs.tsx).
  *
  * Nothing here syncs state in an effect. What is selected is worked out while rendering from the
@@ -36,6 +37,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const [categoryChoice, setCategoryChoice] = useState<BlueprintKind>("website");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
+  const [pickerOpen, setPickerOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
@@ -121,7 +123,6 @@ export function HomeScreen({ user }: { user: AuthUser }) {
       <h1 className="hidden text-3xl font-semibold tracking-tight md:block">
         Turn ideas <span className="text-brand">into blueprints.</span>
       </h1>
-      {categories.length > 0 && <CategoryTabs categories={categories} active={category} onChange={changeCategory} disabled={busy} />}
 
       {catalog === undefined && templates.isPending && (
         <div className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground" aria-busy="true">
@@ -172,7 +173,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
 
           <button
             type="button"
-            onClick={() => setSheetOpen(true)}
+            onClick={() => setPickerOpen(true)}
             disabled={busy}
             className="flex h-12 w-full shrink-0 items-center justify-between rounded-xl border bg-card px-3.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
@@ -199,6 +200,18 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
             Generate Blueprint
           </Button>
+
+          <CategoryPicker
+            open={pickerOpen}
+            onOpenChange={setPickerOpen}
+            categories={categories}
+            active={category}
+            onChange={(next) => {
+              changeCategory(next);
+              setPickerOpen(false);
+              setSheetOpen(true);
+            }}
+          />
 
           <TemplateSheet
             open={sheetOpen}
