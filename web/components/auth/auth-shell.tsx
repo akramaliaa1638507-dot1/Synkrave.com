@@ -1,7 +1,7 @@
 "use client";
 
 import type { ReactNode } from "react";
-import { ChevronsRight } from "lucide-react";
+import { BrandMark } from "@/components/app/brand-mark";
 import { BRAND } from "@/lib/brand";
 
 interface AuthShellProps {
@@ -19,10 +19,7 @@ export function AuthShell({ actionLabel, onAction, actionDisabled = false, showL
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-[400px] flex-col px-5 pt-4 pb-4">
       <header className="flex items-center justify-between">
-        <div className="flex items-center gap-2 text-base font-semibold tracking-tight">
-          <ChevronsRight aria-hidden="true" className="size-6 text-brand" />
-          {BRAND.name}
-        </div>
+        <BrandMark size="sm" />
         <button
           type="button"
           onClick={onAction}
