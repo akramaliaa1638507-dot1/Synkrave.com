@@ -4,18 +4,21 @@ import { ArrowLeft, Download, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { BlueprintCard } from "@/components/project/blueprint-card";
+import { StructureView } from "@/components/project/structure-view";
 import { Button } from "@/components/ui/button";
 import { useProject, useRestoreProject } from "@/hooks/use-project";
 import { ApiError, isTransient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describe-error";
 import { fetchProjectZip, saveBlob } from "@/lib/api/project-detail";
 import { slugify } from "@/lib/blueprint-view";
+import { cn } from "@/lib/utils";
 
 /**
  * One saved project, ported in part from frontend/app/project/[id].tsx.
  *
- * Built here: back arrow, project name, ZIP download, the archived notice with Restore, and the
- * read-only blueprint (components/project/blueprint-card.tsx).
+ * Built here: back arrow, project name with its version, Export (ZIP download), the archived notice
+ * with Restore, and two tabs: Structure (cards per kind, components/project/structure-view.tsx) and
+ * Details (the schema check and the JSON, components/project/blueprint-card.tsx).
  * NOT built yet: the edit-by-chat panel and Check and fix (they charge credits), Preview on Vercel,
  * and the Git push sheet.
  */
@@ -24,8 +27,11 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
   const restore = useRestoreProject(userId, projectId);
   const [zipBusy, setZipBusy] = useState(false);
   const [zipError, setZipError] = useState<string | null>(null);
+  const [tabChoice, setTabChoice] = useState<"structure" | "details">("structure");
 
   const data = project.data;
+  // The older format has no structure view, so it opens on Details.
+  const tab = data !== undefined && data.kind === null ? "details" : tabChoice;
 
   const downloadZip = async () => {
     if (zipBusy || data === undefined) return;
@@ -54,6 +60,9 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
           <ArrowLeft aria-hidden="true" className="size-[22px]" />
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-[22px] font-bold tracking-tight">{data?.name ?? "Project"}</h1>
+        {data !== undefined && data.revision !== null && (
+          <span className="shrink-0 rounded-full border px-2 py-0.5 text-xs text-muted-foreground">v{data.revision}</span>
+        )}
         {data !== undefined && (
           <Button variant="outline" size="sm" onClick={() => void downloadZip()} disabled={zipBusy} aria-label="Download project as ZIP">
             {zipBusy ? (
@@ -61,7 +70,7 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
             ) : (
               <Download aria-hidden="true" className="size-4" />
             )}
-            ZIP
+            Export
           </Button>
         )}
       </div>
@@ -110,7 +119,38 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
         </div>
       )}
 
-      {data !== undefined && <BlueprintCard project={data} />}
+      {data !== undefined && (
+        <>
+          <div role="tablist" className="flex gap-5 border-b">
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "structure"}
+              disabled={data.kind === null}
+              onClick={() => setTabChoice("structure")}
+              className={cn(
+                "-mb-px border-b-2 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
+                tab === "structure" ? "border-foreground font-medium" : "border-transparent text-muted-foreground",
+              )}
+            >
+              Structure
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={tab === "details"}
+              onClick={() => setTabChoice("details")}
+              className={cn(
+                "-mb-px border-b-2 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                tab === "details" ? "border-foreground font-medium" : "border-transparent text-muted-foreground",
+              )}
+            >
+              Details
+            </button>
+          </div>
+          {tab === "structure" ? <StructureView blueprint={data.blueprint} kind={data.kind} /> : <BlueprintCard project={data} />}
+        </>
+      )}
     </div>
   );
 }
