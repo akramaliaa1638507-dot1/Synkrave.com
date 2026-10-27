@@ -11,9 +11,9 @@ export function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
   const width = size === "md" ? 30 : 26;
   const height = Math.round((width * 170) / 189);
   return (
-    <div className="flex min-w-0 items-center gap-2">
+    <div className="flex shrink-0 items-center gap-2">
       <Image src="/logo-mark.png" alt="" width={width} height={height} priority className="shrink-0" />
-      <span className={cn("truncate font-semibold tracking-tight", size === "md" ? "text-[17px]" : "text-base")}>
+      <span className={cn("shrink-0 font-semibold tracking-tight", size === "md" ? "text-[17px]" : "text-base")}>
         {BRAND.name}
       </span>
       {SHOW_BETA && (

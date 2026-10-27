@@ -41,7 +41,7 @@ function CreditsChip({ user }: { user: AuthUser }) {
   }
   const Icon = credits.level === "ok" ? Zap : TriangleAlert;
   const count = credits.remaining.toLocaleString("en-US");
-  const text = credits.level === "ok" ? `${count} credits` : `${count} left · Top up`;
+  const text = credits.level === "ok" ? `${count} credits` : `${count} left`;
   return (
     <Link
       href={APP_LINKS.plans}
