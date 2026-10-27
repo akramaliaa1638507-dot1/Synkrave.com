@@ -37,6 +37,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   const [sheetOpen, setSheetOpen] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
 
   const catalog = templates.data;
   const categories = catalog?.categories ?? [];
@@ -63,10 +64,8 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const canUseFreeform = freeform !== null && !freeform.locked;
 
   const copy = CATEGORY_COPY[category ?? "website"];
-  const canSubmit =
-    selected !== null &&
-    !busy &&
-    (selected.promptMode === "freeform" ? canUseFreeform && prompt.trim() !== "" : true);
+  // A model chip is only worth showing when there is a real choice (more than one runnable model).
+  const selectableModels = modelList.filter((model) => model.status !== "coming_soon").length;
 
   const changeCategory = (next: BlueprintKind) => {
     setCategoryChoice(next);
@@ -79,8 +78,25 @@ export function HomeScreen({ user }: { user: AuthUser }) {
     setSelectedId(selected?.id === template.id ? null : template.id);
   };
 
+  const changePrompt = (value: string) => {
+    setPrompt(value);
+    setHint(null);
+  };
+
+  // Generate stays tappable. An empty prompt gets a short message instead of a greyed-out button.
   const submit = () => {
-    if (selected === null) return;
+    if (selected === null || busy) return;
+    if (selected.promptMode === "freeform") {
+      if (!canUseFreeform) {
+        openPlans();
+        return;
+      }
+      if (prompt.trim() === "") {
+        setHint("Describe what you want to build first.");
+        return;
+      }
+    }
+    setHint(null);
     void generation.start({
       templateId: selected.id,
       prompt: selected.promptMode === "freeform" ? prompt.trim() : undefined,
@@ -91,7 +107,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
 
   const pickExample = (example: string) => {
     setSelectedId(null);
-    setPrompt(example);
+    changePrompt(example);
     setSheetOpen(false);
   };
 
@@ -129,14 +145,14 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             copy={copy}
             template={selected}
             prompt={prompt}
-            onChangePrompt={setPrompt}
+            onChangePrompt={changePrompt}
             canUseFreeform={canUseFreeform}
             onChangeTemplate={() => {
               if (!busy) setSelectedId(null);
             }}
             isGenerating={busy}
             footerLeft={
-              modelList.length > 0 ? (
+              selectableModels > 1 ? (
                 <ModelPicker
                   models={modelList}
                   selectedModelId={modelChoice}
@@ -163,9 +179,15 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
           </button>
 
+          {hint !== null && (
+            <p role="status" className="shrink-0 text-center text-sm text-muted-foreground">
+              {hint}
+            </p>
+          )}
+
           <Button
             size="lg"
-            disabled={!canSubmit}
+            disabled={selected === null || busy}
             onClick={submit}
             aria-busy={busy}
             className="h-12 w-full shrink-0 rounded-xl text-base"
