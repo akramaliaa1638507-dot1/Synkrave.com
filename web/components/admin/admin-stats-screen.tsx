@@ -1,12 +1,11 @@
 "use client";
 
-import { ArrowLeft, LoaderCircle, RefreshCw } from "lucide-react";
+import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import type { ReactNode } from "react";
-import { Button } from "@/components/ui/button";
+import { RefreshButton } from "@/components/admin/admin-parts";
 import { useAdminStats } from "@/hooks/use-admin";
 import { describeApiError } from "@/lib/api/describe-error";
-import { cn } from "@/lib/utils";
 
 const TIERS = ["free", "starter", "pro", "elite", "enterprise"];
 
@@ -61,9 +60,7 @@ export function AdminStatsScreen({ userId }: { userId: string }) {
           <ArrowLeft aria-hidden="true" className="size-[22px]" />
         </Link>
         <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">Admin: Stats</h1>
-        <Button variant="outline" size="icon" aria-label="Refresh" onClick={() => void query.refetch()} disabled={query.isFetching}>
-          <RefreshCw aria-hidden="true" className={cn("size-4", query.isFetching && "animate-spin")} />
-        </Button>
+        <RefreshButton onClick={() => void query.refetch()} refreshing={query.isFetching} />
       </div>
 
       {query.isPending && (
