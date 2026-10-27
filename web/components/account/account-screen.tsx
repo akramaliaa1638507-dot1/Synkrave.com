@@ -63,15 +63,15 @@ export function AccountScreen({ user }: { user: AuthUser }) {
 
   return (
     <div className="flex flex-col gap-5 pb-10">
-      <div className="flex items-center gap-3">
+      <div className="relative flex h-10 items-center justify-center">
         <Link
           href="/"
           aria-label="Back"
-          className="flex size-10 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+          className="absolute left-0 flex size-10 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
         >
           <ArrowLeft aria-hidden="true" className="size-[22px]" />
         </Link>
-        <h1 className="text-[22px] font-bold tracking-tight">Account</h1>
+        <h1 className="text-lg font-semibold tracking-tight">Account</h1>
       </div>
 
       <div className="flex items-center gap-3.5">
@@ -92,7 +92,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         </div>
         <p className="mt-1.5 text-[22px] font-bold">{priceOf(user.plan)}</p>
         <p className="text-[13px] text-muted-foreground">{limitOf(user.plan)}</p>
-        <Button asChild variant={isFree ? "default" : "outline"} className="mt-3 h-11">
+        <Button asChild variant={isFree ? "default" : "outline"} className={cn("mt-3 h-11", !isFree && "w-fit text-brand")}>
           <Link href={APP_LINKS.plans}>
             {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
             {isFree ? "Upgrade" : "Manage plan"}
