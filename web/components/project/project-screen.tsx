@@ -2,36 +2,67 @@
 
 import { ArrowLeft, Download, LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { BlueprintCard } from "@/components/project/blueprint-card";
-import { StructureView } from "@/components/project/structure-view";
+import { CheckPanel } from "@/components/project/check-panel";
+import { DiagramView } from "@/components/project/diagram-view";
+import { EditBar, EditChat, type ChatTurn } from "@/components/project/edit-chat";
+import { HistoryPanel } from "@/components/project/history-panel";
 import { Button } from "@/components/ui/button";
+import { useEditProject } from "@/hooks/use-project-edit";
 import { useProject, useRestoreProject } from "@/hooks/use-project";
 import { ApiError, isTransient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describe-error";
 import { fetchProjectZip, saveBlob } from "@/lib/api/project-detail";
 import { slugify } from "@/lib/blueprint-view";
+import { diffBlueprints } from "@/lib/blueprint-diff";
 import { cn } from "@/lib/utils";
 
 /**
- * One saved project, ported in part from frontend/app/project/[id].tsx.
- *
- * Built here: back arrow, project name with its version, Export (ZIP download), the archived notice
- * with Restore, and two tabs: Structure (cards per kind, components/project/structure-view.tsx) and
- * Details (the schema check and the JSON, components/project/blueprint-card.tsx).
- * NOT built yet: the edit-by-chat panel and Check and fix (they charge credits), Preview on Vercel,
+ * One saved project. Header: back arrow, name, version badge, Export (ZIP). Four tabs:
+ *   Diagram  the blueprint as cards (components/project/diagram-view.tsx)
+ *   Details  the schema check, the JSON, Download and Copy (components/project/blueprint-card.tsx)
+ *   History  the chat edits saved so far (components/project/history-panel.tsx)
+ *   Check    the schema check as a list (components/project/check-panel.tsx)
+ * At the bottom: "Ask for a change". The server applies a chat edit and charges for it straight
+ * away (there is no preview and no Accept/Reject on the server yet), so the answer shows what
+ * changed, the saved version and the credits used. NOT built yet: Check and fix, Preview on Vercel,
  * and the Git push sheet.
  */
+type Tab = "diagram" | "details" | "history" | "check";
+
+function TabButton({ label, active, disabled = false, onClick }: { label: string; active: boolean; disabled?: boolean; onClick: () => void }) {
+  return (
+    <button
+      type="button"
+      role="tab"
+      aria-selected={active}
+      disabled={disabled}
+      onClick={onClick}
+      className={cn(
+        "-mb-px shrink-0 border-b-2 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
+        active ? "border-foreground font-medium" : "border-transparent text-muted-foreground",
+      )}
+    >
+      {label}
+    </button>
+  );
+}
+
 export function ProjectScreen({ userId, projectId }: { userId: string; projectId: string }) {
   const project = useProject(userId, projectId);
   const restore = useRestoreProject(userId, projectId);
+  const edit = useEditProject(userId, projectId);
   const [zipBusy, setZipBusy] = useState(false);
   const [zipError, setZipError] = useState<string | null>(null);
-  const [tabChoice, setTabChoice] = useState<"structure" | "details">("structure");
+  const [tabChoice, setTabChoice] = useState<Tab>("diagram");
+  const [chatOpen, setChatOpen] = useState(false);
+  const [turns, setTurns] = useState<ChatTurn[]>([]);
+  const nextTurnId = useRef(1);
 
   const data = project.data;
-  // The older format has no structure view, so it opens on Details.
-  const tab = data !== undefined && data.kind === null ? "details" : tabChoice;
+  // The older format has no diagram, so it opens on Details.
+  const tab: Tab = data !== undefined && data.kind === null && tabChoice === "diagram" ? "details" : tabChoice;
 
   const downloadZip = async () => {
     if (zipBusy || data === undefined) return;
@@ -47,10 +78,64 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
     }
   };
 
+  const chooseTab = (next: Tab) => {
+    setChatOpen(false);
+    setTabChoice(next);
+  };
+
+  const send = (instruction: string) => {
+    if (data === undefined || data.revision === null || edit.isPending) return;
+    const id = nextTurnId.current;
+    nextTurnId.current += 1;
+    const before = data.blueprint;
+    const fromRevision = data.revision;
+    setTurns((current) => [...current, { id, instruction, status: "pending" }]);
+    setChatOpen(true);
+    edit.mutate(
+      { instruction, baseRevision: fromRevision },
+      {
+        onSuccess: (result) =>
+          setTurns((current) =>
+            current.map((turn) =>
+              turn.id === id
+                ? {
+                    ...turn,
+                    status: "done",
+                    summary: result.summary,
+                    changed: result.changed,
+                    lines: result.changed ? diffBlueprints(before, result.blueprint) : [],
+                    fromRevision,
+                    revision: result.revision,
+                    credits: result.creditsCharged,
+                  }
+                : turn,
+            ),
+          ),
+        onError: (error) =>
+          setTurns((current) =>
+            current.map((turn) =>
+              turn.id === id
+                ? { ...turn, status: "error", error: describeApiError(error), needsUpgrade: error instanceof ApiError && error.code === "upgrade_required" }
+                : turn,
+            ),
+          ),
+      },
+    );
+  };
+
   const notFound = project.error instanceof ApiError && project.error.status === 404;
+  const archived = data !== undefined && data.status === "archived";
+  const editBlockedReason =
+    data === undefined
+      ? "Loading the project..."
+      : archived
+        ? "Restore the project to ask for changes."
+        : data.kind === null || data.revision === null
+          ? "Projects in the older format can't be changed by chat."
+          : null;
 
   return (
-    <div className="flex flex-col gap-4 pb-8">
+    <div className="flex flex-col gap-4 pb-2">
       <div className="flex items-center gap-3">
         <Link
           href="/projects"
@@ -65,11 +150,7 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
         )}
         {data !== undefined && (
           <Button variant="outline" size="sm" onClick={() => void downloadZip()} disabled={zipBusy} aria-label="Download project as ZIP">
-            {zipBusy ? (
-              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-            ) : (
-              <Download aria-hidden="true" className="size-4" />
-            )}
+            {zipBusy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}
             Export
           </Button>
         )}
@@ -104,7 +185,7 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
         </div>
       )}
 
-      {data !== undefined && data.status === "archived" && (
+      {archived && (
         <div className="flex flex-col gap-3 rounded-xl border bg-card p-4">
           <p className="text-sm text-muted-foreground">This project is archived. Restore it to edit it.</p>
           <Button onClick={() => restore.mutate()} disabled={restore.isPending}>
@@ -121,36 +202,28 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
 
       {data !== undefined && (
         <>
-          <div role="tablist" className="flex gap-5 border-b">
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "structure"}
-              disabled={data.kind === null}
-              onClick={() => setTabChoice("structure")}
-              className={cn(
-                "-mb-px border-b-2 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
-                tab === "structure" ? "border-foreground font-medium" : "border-transparent text-muted-foreground",
-              )}
-            >
-              Structure
-            </button>
-            <button
-              type="button"
-              role="tab"
-              aria-selected={tab === "details"}
-              onClick={() => setTabChoice("details")}
-              className={cn(
-                "-mb-px border-b-2 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                tab === "details" ? "border-foreground font-medium" : "border-transparent text-muted-foreground",
-              )}
-            >
-              Details
-            </button>
+          <div role="tablist" className="flex gap-5 overflow-x-auto border-b">
+            <TabButton label="Diagram" active={!chatOpen && tab === "diagram"} disabled={data.kind === null} onClick={() => chooseTab("diagram")} />
+            <TabButton label="Details" active={!chatOpen && tab === "details"} onClick={() => chooseTab("details")} />
+            <TabButton label="History" active={!chatOpen && tab === "history"} onClick={() => chooseTab("history")} />
+            <TabButton label="Check" active={!chatOpen && tab === "check"} onClick={() => chooseTab("check")} />
           </div>
-          {tab === "structure" ? <StructureView blueprint={data.blueprint} kind={data.kind} /> : <BlueprintCard project={data} />}
+
+          {chatOpen ? (
+            <EditChat turns={turns} />
+          ) : tab === "diagram" ? (
+            <DiagramView blueprint={data.blueprint} kind={data.kind} />
+          ) : tab === "details" ? (
+            <BlueprintCard project={data} />
+          ) : tab === "history" ? (
+            <HistoryPanel userId={userId} projectId={projectId} />
+          ) : (
+            <CheckPanel blueprint={data.blueprint} kind={data.kind} />
+          )}
         </>
       )}
+
+      <EditBar onSend={send} busy={edit.isPending} disabledReason={editBlockedReason} />
     </div>
   );
 }
