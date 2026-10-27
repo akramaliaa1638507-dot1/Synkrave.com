@@ -64,8 +64,9 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const canUseFreeform = freeform !== null && !freeform.locked;
 
   const copy = CATEGORY_COPY[category ?? "website"];
-  // A model chip is only worth showing when there is a real choice (more than one runnable model).
-  const selectableModels = modelList.filter((model) => model.status !== "coming_soon").length;
+  // The model chip is always shown once the list has loaded (like the old app), so the person sees
+  // which model runs, even while only one model is active. Coming-soon models stay locked in the sheet.
+  const hasModels = modelList.length > 0;
 
   const changeCategory = (next: BlueprintKind) => {
     setCategoryChoice(next);
@@ -155,7 +156,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             }}
             isGenerating={busy}
             footerLeft={
-              selectableModels > 1 ? (
+              hasModels ? (
                 <ModelPicker
                   models={modelList}
                   selectedModelId={modelChoice}
