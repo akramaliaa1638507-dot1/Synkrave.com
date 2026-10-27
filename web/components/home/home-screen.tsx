@@ -116,7 +116,10 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   };
 
   return (
-    <div className="flex h-full min-h-0 flex-col gap-3">
+    <div className="flex h-full min-h-0 flex-col gap-3 md:mx-auto md:h-auto md:max-w-2xl md:gap-4">
+      <h1 className="hidden text-3xl font-semibold tracking-tight md:block">
+        Turn ideas <span className="text-brand">into blueprints.</span>
+      </h1>
       {categories.length > 0 && <CategoryTabs categories={categories} active={category} onChange={changeCategory} disabled={busy} />}
 
       {catalog === undefined && templates.isPending && (

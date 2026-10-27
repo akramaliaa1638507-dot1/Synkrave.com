@@ -59,7 +59,7 @@ export function PromptCard({
         />
       )}
       {template !== null && isFreeform && canUseFreeform && prompt === "" && (
-        <div className="shrink-0">
+        <div className="hidden shrink-0 md:block">
           <p className="mb-2 text-xs text-muted-foreground">Try an example</p>
           <div className="flex flex-wrap gap-2">
             {copy.examples.slice(0, 3).map((example) => (
@@ -123,7 +123,7 @@ function FreeformBox({
 
   return (
     <>
-      <div className="flex max-h-[min(45dvh,20rem)] min-h-0 flex-1 flex-col rounded-xl border bg-card">
+      <div className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card md:flex-none">
         <label htmlFor="prompt" className="sr-only">
           {copy.placeholder}
         </label>
@@ -134,7 +134,7 @@ function FreeformBox({
           placeholder={copy.placeholder}
           disabled={disabled}
           onChange={(event) => onChangePrompt(event.target.value)}
-          className="min-h-24 w-full flex-1 resize-none bg-transparent p-4 text-base leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
+          className="min-h-24 w-full flex-1 resize-none md:min-h-52 bg-transparent p-4 text-base leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
         />
         {voice.problem !== null && (
           <p role="status" className="px-4 pb-2 text-sm text-muted-foreground">
