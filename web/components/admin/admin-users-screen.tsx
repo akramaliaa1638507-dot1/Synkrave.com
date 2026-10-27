@@ -1,14 +1,25 @@
 "use client";
 
-import { ArrowLeft, LoaderCircle, RefreshCw, Search, X } from "lucide-react";
+import { ArrowLeft, ChartColumn, List, LoaderCircle, MessageSquare, Search, TriangleAlert, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { RefreshButton } from "@/components/admin/admin-parts";
 import { Button } from "@/components/ui/button";
 import { useAdminUsers } from "@/hooks/use-admin";
 import { useDebounced } from "@/hooks/use-debounced";
 import { describeApiError } from "@/lib/api/describe-error";
 import type { AdminUserRow } from "@/lib/api/admin";
 import { cn } from "@/lib/utils";
+
+const ICON_BTN =
+  "flex size-8 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+
+const HEADER_LINKS = [
+  { href: "/admin/stats", label: "Usage stats", Icon: ChartColumn },
+  { href: "/admin/failures", label: "Failed generations", Icon: TriangleAlert },
+  { href: "/admin/feedback", label: "Feedback inbox", Icon: MessageSquare },
+  { href: "/admin/audit", label: "Audit log", Icon: List },
+];
 
 function formatDate(value: string | null): string {
   return value === null ? "never" : new Date(value).toLocaleDateString();
@@ -54,7 +65,7 @@ export function AdminUsersScreen({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-3 pb-10">
-      <div className="flex items-center gap-3">
+      <div className="flex items-center gap-2">
         <Link
           href="/account"
           aria-label="Back to account"
@@ -62,32 +73,16 @@ export function AdminUsersScreen({ userId }: { userId: string }) {
         >
           <ArrowLeft aria-hidden="true" className="size-[22px]" />
         </Link>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">Admin: Users</h1>
-        <Button
-          variant="outline"
-          size="icon"
-          aria-label="Refresh"
-          onClick={() => void users.refetch()}
-          disabled={users.isFetching}
-        >
-          <RefreshCw aria-hidden="true" className={cn("size-4", users.isFetching && "animate-spin")} />
-        </Button>
+        <h1 className="min-w-0 flex-1 truncate text-lg font-bold tracking-tight">Admin: Users</h1>
+        <div className="flex shrink-0 items-center gap-0.5">
+          {HEADER_LINKS.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} aria-label={label} className={ICON_BTN}>
+              <Icon aria-hidden="true" className="size-5" />
+            </Link>
+          ))}
+          <RefreshButton onClick={() => void users.refetch()} refreshing={users.isFetching} />
+        </div>
       </div>
-
-      <nav aria-label="Admin sections" className="flex flex-wrap gap-2">
-        <Button asChild variant="outline" size="sm">
-          <Link href="/admin/stats">Stats</Link>
-        </Button>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/admin/failures">Failed runs</Link>
-        </Button>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/admin/feedback">Feedback</Link>
-        </Button>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/admin/audit">Audit log</Link>
-        </Button>
-      </nav>
 
       <div className="flex min-h-11 items-center gap-2 rounded-xl border bg-card px-3 focus-within:border-ring">
         <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" />
