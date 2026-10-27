@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
-import { AppShell } from "@/components/app/app-shell";
+import { AppShell, PlainShell } from "@/components/app/app-shell";
 import { HomeScreen } from "@/components/home/home-screen";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";
@@ -21,10 +21,12 @@ import { AuthScreen } from "./auth-screen";
  * The home page passes nothing and gets the home screen. Another page passes renderSignedIn to put
  * its own screen inside the same frame.
  *
+ * Pass bare to drop the logo, upgrade pill and avatar (Account and admin pages).
+ *
  * A failed background refresh keeps showing whatever was known before, so a short outage never
  * throws a signed-in person onto an error screen.
  */
-export function AuthGate({ renderSignedIn }: { renderSignedIn?: (user: AuthUser) => ReactNode }) {
+export function AuthGate({ renderSignedIn, bare = false }: { renderSignedIn?: (user: AuthUser) => ReactNode; bare?: boolean }) {
   const session = useSession();
   const user = session.data;
 
@@ -39,7 +41,9 @@ export function AuthGate({ renderSignedIn }: { renderSignedIn?: (user: AuthUser)
     return <AuthScreen />;
   }
 
-  return <AppShell user={user}>{renderSignedIn !== undefined ? renderSignedIn(user) : <HomeScreen user={user} />}</AppShell>;
+  const content = renderSignedIn !== undefined ? renderSignedIn(user) : <HomeScreen user={user} />;
+  if (bare) return <PlainShell>{content}</PlainShell>;
+  return <AppShell user={user}>{content}</AppShell>;
 }
 
 function SessionProblem({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
