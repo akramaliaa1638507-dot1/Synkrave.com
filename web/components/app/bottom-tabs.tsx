@@ -1,0 +1,41 @@
+"use client";
+
+import { FolderOpen, Sparkles, User } from "lucide-react";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { cn } from "@/lib/utils";
+
+const TABS = [
+  { href: "/", label: "Create", Icon: Sparkles, isActive: (path: string) => path === "/" },
+  { href: "/projects", label: "Projects", Icon: FolderOpen, isActive: (path: string) => path.startsWith("/project") },
+  { href: "/account", label: "Account", Icon: User, isActive: (path: string) => path.startsWith("/account") },
+] as const;
+
+/**
+ * The three main places of the app, always at the bottom of the main screens. It replaces the
+ * loose "My projects" link on the home screen.
+ */
+export function BottomTabs() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main" className="-mx-4 flex shrink-0 border-t bg-background px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+      {TABS.map(({ href, label, Icon, isActive }) => {
+        const active = isActive(pathname);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              active ? "font-semibold text-foreground" : "text-muted-foreground",
+            )}
+          >
+            <Icon aria-hidden="true" className="size-5" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
