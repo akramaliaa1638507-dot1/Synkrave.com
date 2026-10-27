@@ -3,7 +3,7 @@
 import { TrendingUp, TriangleAlert, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { BottomTabs, TopNav } from "@/components/app/bottom-tabs";
 import { BrandMark } from "@/components/app/brand-mark";
 import { HelpButton } from "@/components/app/help-button";
@@ -104,35 +104,13 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
   );
 }
 
-/** The palette the old app used on Account and the admin screens (frontend/constants/colors.ts). */
-const OLD_PALETTE = {
-  "--background": "#080A0F",
-  "--foreground": "#F4F7FF",
-  "--card": "#11151D",
-  "--card-foreground": "#F4F7FF",
-  "--popover": "#11151D",
-  "--popover-foreground": "#F4F7FF",
-  "--primary": "#6EE7F9",
-  "--primary-foreground": "#071016",
-  "--secondary": "#19212B",
-  "--secondary-foreground": "#D6E3F0",
-  "--muted": "#151A23",
-  "--muted-foreground": "#8794A6",
-  "--accent": "#1E2633",
-  "--accent-foreground": "#DDFBFF",
-  "--destructive": "#FF7184",
-  "--border": "#26313F",
-  "--input": "#26313F",
-} as CSSProperties;
-
 /**
- * The frame for Account and the admin screens: no logo row, no upgrade pill, no avatar, and the old
- * app's colours. These pages carry their own back arrow and title, so a second header on top would
+ * The frame for Account and the admin screens: no logo row, no upgrade pill, no avatar, and the same pure black as every other screen. These pages carry their own back arrow and title, so a second header on top would
  * only push content down.
  */
 export function PlainShell({ children, tabs = false }: { children: ReactNode; tabs?: boolean }) {
   return (
-    <div style={OLD_PALETTE} className={cn("bg-background text-foreground", tabs ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh")}>
+    <div className={cn("bg-background text-foreground", tabs ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh")}>
       <div className={cn("mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-2xl md:px-6", tabs ? "h-full md:h-auto md:min-h-dvh" : "min-h-dvh")}>
         {tabs && (
           <header className="hidden h-16 shrink-0 items-center md:flex">
