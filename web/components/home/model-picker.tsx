@@ -16,14 +16,14 @@ export function ModelPicker({
   selectedModelId,
   onSelect,
   disabled = false,
-  compact = false,
+  fill = false,
 }: {
   models: readonly ModelDefinition[];
   selectedModelId: string | null;
   onSelect: (model: ModelDefinition) => void;
   disabled?: boolean;
-  /** A smaller pill, for sitting inside the prompt box. */
-  compact?: boolean;
+  /** Stretch to the free width of its row, on one line. */
+  fill?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = models.find((model) => model.id === selectedModelId) ?? models.find((model) => model.recommended);
@@ -36,13 +36,13 @@ export function ModelPicker({
           disabled={disabled}
           aria-label={`Model: ${selected?.label ?? "Choose a model"}`}
           className={cn(
-            "inline-flex w-fit items-center gap-2 rounded-full border bg-card font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-            compact ? "h-8 px-3 text-xs" : "h-10 px-3.5 text-[13px]",
+            "inline-flex h-10 items-center gap-2 whitespace-nowrap rounded-full border bg-card px-3.5 text-[13px] font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+            fill ? "min-w-0 flex-1" : "w-fit",
           )}
         >
-          <Cpu aria-hidden="true" className="size-[15px] text-brand" />
-          <span>{selected?.label ?? "Choose a model"}</span>
-          <ChevronDown aria-hidden="true" className="size-[15px] text-muted-foreground" />
+          <Cpu aria-hidden="true" className="size-[15px] shrink-0 text-brand" />
+          <span className="truncate">{selected?.label ?? "Choose a model"}</span>
+          <ChevronDown aria-hidden="true" className="ml-auto size-[15px] shrink-0 text-muted-foreground" />
         </button>
       </Dialog.Trigger>
 

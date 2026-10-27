@@ -2,7 +2,7 @@
 
 import { Globe, Lock, Mic, Square } from "lucide-react";
 import Link from "next/link";
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { TemplateIcon } from "@/components/home/template-icon";
 import { VoiceLanguageDialog } from "@/components/home/voice-language-dialog";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ export const MAX_PROMPT_CHARS = 1000;
 /**
  * The prompt area, ported from frontend/components/promptWorkbench.tsx:
  *   a describe-your-own template  a text box that grows to fill the screen, with the counter, the
- *                                 voice buttons and (through footerLeft) the model chip inside it
+ *                                 voice buttons at the bottom of it (no divider line)
  *   the same, on a tier without it  a locked card (never a box that cannot be submitted)
  *   a fixed template              a summary card with a Change button
  * Voice input (the browser's speech recognition, hidden where it does not exist) sits in the text
@@ -34,7 +34,6 @@ export function PromptCard({
   canUseFreeform,
   onChangeTemplate,
   isGenerating = false,
-  footerLeft,
 }: {
   copy: CategoryCopy;
   template: Template | null;
@@ -43,7 +42,6 @@ export function PromptCard({
   canUseFreeform: boolean;
   onChangeTemplate: () => void;
   isGenerating?: boolean;
-  footerLeft?: ReactNode;
 }) {
   const isFreeform = template?.promptMode === "freeform";
 
@@ -55,7 +53,6 @@ export function PromptCard({
           prompt={prompt}
           onChangePrompt={onChangePrompt}
           disabled={isGenerating}
-          footerLeft={footerLeft}
         />
       )}
       {template !== null && isFreeform && canUseFreeform && prompt === "" && (
@@ -93,13 +90,11 @@ function FreeformBox({
   prompt,
   onChangePrompt,
   disabled,
-  footerLeft,
 }: {
   copy: CategoryCopy;
   prompt: string;
   onChangePrompt: (value: string) => void;
   disabled: boolean;
-  footerLeft?: ReactNode;
 }) {
   const language = useVoiceStore((state) => state.language);
   const setLanguage = useVoiceStore((state) => state.setLanguage);
@@ -141,8 +136,7 @@ function FreeformBox({
             {voice.problem}
           </p>
         )}
-        <div className="flex items-center justify-between gap-2 border-t px-3 py-2 text-xs">
-          <div className="flex min-w-0 items-center">{footerLeft}</div>
+        <div className="flex items-center justify-end gap-2 px-3 pb-3 pt-1 text-xs">
           <div className="flex shrink-0 items-center gap-1.5">
             {voice.listening ? (
               <span aria-live="polite" className="text-brand">

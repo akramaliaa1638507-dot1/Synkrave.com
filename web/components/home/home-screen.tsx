@@ -2,6 +2,7 @@
 
 import { ChevronRight, CircleAlert, LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
+import { CategoryChip } from "@/components/home/category-chip";
 import { CategoryPicker } from "@/components/home/category-picker";
 import { GenerationPanel } from "@/components/home/generation-panel";
 import { ModelPicker } from "@/components/home/model-picker";
@@ -18,8 +19,8 @@ import { CATEGORY_COPY } from "@/lib/category-copy";
 
 /**
  * The signed-in home screen. It fits on one screen and does not scroll: a prompt
- * box that grows to fill the free space (the model chip, the counter and the voice buttons sit
- * inside it), a "Start from a template" row and the Generate button. The template row first asks what is
+ * box that grows to fill the free space (the counter and the voice buttons sit at the bottom of it,
+ * and the category and model pills sit above it), a "Start from a template" row and the Generate button. The template row first asks what is
  * being built (components/home/category-picker.tsx: Website, Automation, AI Agent), then opens
  * that category's template list and example prompts in a bottom sheet (components/home/template-sheet.tsx). Credits show as one
  * chip in the header, and My projects is a bottom tab (components/app/bottom-tabs.tsx).
@@ -38,6 +39,9 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
   const [pickerOpen, setPickerOpen] = useState(false);
+  // Why the category sheet was opened: to start from a template (then the template list opens next)
+  // or only to switch the category from the pill above the prompt box.
+  const [pickerPurpose, setPickerPurpose] = useState<"template" | "switch">("template");
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
 
@@ -146,6 +150,26 @@ export function HomeScreen({ user }: { user: AuthUser }) {
 
       {catalog !== undefined && (
         <>
+          <div className="flex shrink-0 items-center gap-2">
+            <CategoryChip
+              category={categories.find((item) => item.id === category)}
+              onClick={() => {
+                setPickerPurpose("switch");
+                setPickerOpen(true);
+              }}
+              disabled={busy}
+            />
+            {hasModels && (
+              <ModelPicker
+                models={modelList}
+                selectedModelId={modelChoice}
+                onSelect={(model) => setModelChoice(model.id)}
+                disabled={busy}
+                fill
+              />
+            )}
+          </div>
+
           <PromptCard
             copy={copy}
             template={selected}
@@ -156,24 +180,16 @@ export function HomeScreen({ user }: { user: AuthUser }) {
               if (!busy) setSelectedId(null);
             }}
             isGenerating={busy}
-            footerLeft={
-              hasModels ? (
-                <ModelPicker
-                  models={modelList}
-                  selectedModelId={modelChoice}
-                  onSelect={(model) => setModelChoice(model.id)}
-                  disabled={busy}
-                  compact
-                />
-              ) : undefined
-            }
           />
 
           <GenerationPanel state={generation.state} onDismiss={generation.reset} />
 
           <button
             type="button"
-            onClick={() => setPickerOpen(true)}
+            onClick={() => {
+              setPickerPurpose("template");
+              setPickerOpen(true);
+            }}
             disabled={busy}
             className="flex h-12 w-full shrink-0 items-center justify-between rounded-xl border bg-card px-3.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
           >
@@ -205,11 +221,10 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             open={pickerOpen}
             onOpenChange={setPickerOpen}
             categories={categories}
-            active={category}
             onChange={(next) => {
               changeCategory(next);
               setPickerOpen(false);
-              setSheetOpen(true);
+              if (pickerPurpose === "template") setSheetOpen(true);
             }}
           />
 
