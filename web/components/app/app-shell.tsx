@@ -2,7 +2,7 @@
 
 import { ChevronsRight, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { AccountMenu } from "@/components/app/account-menu";
 import { APP_LINKS } from "@/lib/app-links";
 import type { AuthUser } from "@/lib/api/types";
@@ -43,14 +43,38 @@ export function AppShell({ user, children }: { user: AuthUser; children: ReactNo
   );
 }
 
+/** The palette the old app used on Account and the admin screens (frontend/constants/colors.ts). */
+const OLD_PALETTE = {
+  "--background": "#080A0F",
+  "--foreground": "#F4F7FF",
+  "--card": "#11151D",
+  "--card-foreground": "#F4F7FF",
+  "--popover": "#11151D",
+  "--popover-foreground": "#F4F7FF",
+  "--primary": "#6EE7F9",
+  "--primary-foreground": "#071016",
+  "--secondary": "#19212B",
+  "--secondary-foreground": "#D6E3F0",
+  "--muted": "#151A23",
+  "--muted-foreground": "#8794A6",
+  "--accent": "#1E2633",
+  "--accent-foreground": "#DDFBFF",
+  "--destructive": "#FF7184",
+  "--border": "#26313F",
+  "--input": "#26313F",
+} as CSSProperties;
+
 /**
- * The frame for Account and the admin screens: no logo row, no upgrade pill, no avatar. These pages
- * carry their own back arrow and title, so a second header on top would only push content down.
+ * The frame for Account and the admin screens: no logo row, no upgrade pill, no avatar, and the old
+ * app's colours. These pages carry their own back arrow and title, so a second header on top would
+ * only push content down.
  */
 export function PlainShell({ children }: { children: ReactNode }) {
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4">
-      <main className="flex-1 pt-4 pb-4">{children}</main>
+    <div style={OLD_PALETTE} className="min-h-dvh bg-background text-foreground">
+      <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4">
+        <main className="flex-1 pt-3 pb-4">{children}</main>
+      </div>
     </div>
   );
 }
