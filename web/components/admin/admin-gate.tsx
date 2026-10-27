@@ -12,6 +12,7 @@ import type { AuthUser } from "@/lib/api/types";
 export function AdminGate({ children }: { children: (user: AuthUser) => ReactNode }) {
   return (
     <AuthGate
+      bare
       renderSignedIn={(user) =>
         user.role === "admin" ? (
           children(user)
