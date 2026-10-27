@@ -2,8 +2,22 @@
 
 import { ArrowLeft, RefreshCw } from "lucide-react";
 import Link from "next/link";
-import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+
+/** The plain refresh icon at the right of every admin header (no box around it). */
+export function RefreshButton({ onClick, refreshing }: { onClick: () => void; refreshing: boolean }) {
+  return (
+    <button
+      type="button"
+      aria-label="Refresh"
+      onClick={onClick}
+      disabled={refreshing}
+      className="flex size-10 shrink-0 items-center justify-center rounded-md text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-60"
+    >
+      <RefreshCw aria-hidden="true" className={cn("size-5", refreshing && "animate-spin")} />
+    </button>
+  );
+}
 
 /** Back arrow, title and a refresh button. Shared by the admin screens. */
 export function AdminHeader({
@@ -29,9 +43,7 @@ export function AdminHeader({
         <ArrowLeft aria-hidden="true" className="size-[22px]" />
       </Link>
       <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">{title}</h1>
-      <Button variant="outline" size="icon" aria-label="Refresh" onClick={onRefresh} disabled={refreshing}>
-        <RefreshCw aria-hidden="true" className={cn("size-4", refreshing && "animate-spin")} />
-      </Button>
+      <RefreshButton onClick={onRefresh} refreshing={refreshing} />
     </div>
   );
 }
