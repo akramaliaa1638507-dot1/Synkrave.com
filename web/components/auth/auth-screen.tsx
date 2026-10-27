@@ -3,11 +3,12 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
-import { useLogin, useRegister } from "@/hooks/use-auth-actions";
+import { useGoogleLogin, useLogin, useRegister } from "@/hooks/use-auth-actions";
 import { describeAuthError, NO_PROBLEM, type FormProblem } from "@/lib/auth/messages";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, isValidEmail } from "@/lib/auth/rules";
 import { AuthShell } from "./auth-shell";
 import { FormBanner } from "./banner";
+import { GoogleSignIn } from "./google-sign-in";
 import { PasswordField, TextField } from "./fields";
 import { PasswordReset } from "./password-reset";
 
@@ -22,8 +23,8 @@ const RESET_DONE_NOTICE = "Password updated. Sign in with your new password.";
  * query, and AuthGate then swaps this screen for the signed-in view. The layout is one screen high
  * (min-h-dvh, content centred) so nothing needs to scroll on a normal phone.
  *
- * Not here yet: Google sign-in (cannot work on a preview address until the web origin is
- * registered with Google).
+ * "Continue with Google" sits under the form. It needs NEXT_PUBLIC_GOOGLE_CLIENT_ID and does not
+ * work on a preview address until that web origin is registered with Google.
  */
 export function AuthScreen() {
   const [view, setView] = useState<View>("signIn");
@@ -34,7 +35,8 @@ export function AuthScreen() {
 
   const login = useLogin();
   const register = useRegister();
-  const pending = login.isPending || register.isPending;
+  const google = useGoogleLogin();
+  const pending = login.isPending || register.isPending || google.isPending;
   const isRegister = view === "register";
 
   const emailRef = useRef<HTMLInputElement>(null);
@@ -196,6 +198,16 @@ export function AuthScreen() {
           {submitLabel}
         </Button>
       </form>
+
+      <GoogleSignIn
+        busy={google.isPending}
+        disabled={login.isPending || register.isPending}
+        onCredential={(idToken) => {
+          if (pending) return;
+          clearMessages();
+          google.mutate(idToken, { onError: (error: unknown) => setProblem(describeAuthError(error)) });
+        }}
+      />
     </AuthShell>
   );
         }
