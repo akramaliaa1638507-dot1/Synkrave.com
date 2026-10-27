@@ -42,3 +42,15 @@ export function AppShell({ user, children }: { user: AuthUser; children: ReactNo
     </div>
   );
 }
+
+/**
+ * The frame for Account and the admin screens: no logo row, no upgrade pill, no avatar. These pages
+ * carry their own back arrow and title, so a second header on top would only push content down.
+ */
+export function PlainShell({ children }: { children: ReactNode }) {
+  return (
+    <div className="mx-auto flex min-h-dvh w-full max-w-[480px] flex-col px-4">
+      <main className="flex-1 pt-4 pb-4">{children}</main>
+    </div>
+  );
+}
