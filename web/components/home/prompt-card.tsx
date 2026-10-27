@@ -58,6 +58,24 @@ export function PromptCard({
           footerLeft={footerLeft}
         />
       )}
+      {template !== null && isFreeform && canUseFreeform && prompt === "" && (
+        <div className="shrink-0">
+          <p className="mb-2 text-xs text-muted-foreground">Try an example</p>
+          <div className="flex flex-wrap gap-2">
+            {copy.examples.slice(0, 3).map((example) => (
+              <button
+                key={example}
+                type="button"
+                disabled={isGenerating}
+                onClick={() => onChangePrompt(example)}
+                className="rounded-full border bg-card px-3 py-2 text-left text-sm outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+              >
+                {example}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
       {template !== null && isFreeform && !canUseFreeform && <LockedCustom />}
       {template !== null && !isFreeform && (
         <FixedTemplateCard
@@ -105,7 +123,7 @@ function FreeformBox({
 
   return (
     <>
-      <div className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card">
+      <div className="flex max-h-[min(45dvh,20rem)] min-h-0 flex-1 flex-col rounded-xl border bg-card">
         <label htmlFor="prompt" className="sr-only">
           {copy.placeholder}
         </label>
