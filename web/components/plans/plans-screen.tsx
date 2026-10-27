@@ -64,7 +64,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
       )}
 
       {plans.data !== undefined && (
-        <div className="flex flex-col gap-3.5">
+        <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2">
           {plans.data.map((plan) => {
             const isCurrent = plan.tier === user.tier;
             const tier = selfServeTier(plan);
@@ -88,7 +88,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
               </section>
             );
           })}
-          <p className="px-2 text-center text-xs leading-[17px] text-muted-foreground">
+          <p className="px-2 text-center text-xs leading-[17px] text-muted-foreground md:col-span-2">
             Each generation or edit uses credits based on its size.
           </p>
         </div>
