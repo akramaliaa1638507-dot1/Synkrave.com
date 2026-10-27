@@ -1,15 +1,12 @@
 "use client";
 
-import { CircleAlert, LoaderCircle, RefreshCw } from "lucide-react";
-import Link from "next/link";
+import { ChevronRight, CircleAlert, LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 import { useState } from "react";
 import { CategoryTabs } from "@/components/home/category-tabs";
-import { ComingSoonBanner } from "@/components/home/coming-soon-banner";
 import { GenerationPanel } from "@/components/home/generation-panel";
-import { LowCreditsBanner } from "@/components/home/low-credits-banner";
 import { ModelPicker } from "@/components/home/model-picker";
 import { PromptCard } from "@/components/home/prompt-card";
-import { TemplateCatalog } from "@/components/home/template-catalog";
+import { TemplateSheet } from "@/components/home/template-sheet";
 import { Button } from "@/components/ui/button";
 import { useGeneration } from "@/hooks/use-generation";
 import { useModels } from "@/hooks/use-models";
@@ -20,12 +17,11 @@ import { APP_LINKS } from "@/lib/app-links";
 import { CATEGORY_COPY } from "@/lib/category-copy";
 
 /**
- * The signed-in home screen, ported from frontend/app/index.tsx step by step. It has the heading,
- * the category tabs, the prompt area, Generate (async start and polling, see hooks/use-generation.ts)
- * and the template list. The low-credits notice, the My projects link and the coming-soon notice are
- * here too, and so is the model picker. The blueprint view comes in a later step. The generation
- * status sits right under the Generate button, not below the template
- * list as in the old app, so no scrolling is needed to see it.
+ * The signed-in home screen. It fits on one screen and does not scroll: the category tabs, a prompt
+ * box that grows to fill the free space (the model chip, the counter and the voice buttons sit
+ * inside it), a "Start from a template" row and the Generate button. The template list and the
+ * example prompts open in a bottom sheet (components/home/template-sheet.tsx). Credits show as one
+ * chip in the header, and My projects is a bottom tab (components/app/bottom-tabs.tsx).
  *
  * Nothing here syncs state in an effect. What is selected is worked out while rendering from the
  * catalog plus two small choices (the category and the template the person tapped).
@@ -40,6 +36,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const [categoryChoice, setCategoryChoice] = useState<BlueprintKind>("website");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
+  const [sheetOpen, setSheetOpen] = useState(false);
 
   const catalog = templates.data;
   const categories = catalog?.categories ?? [];
@@ -66,8 +63,10 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const canUseFreeform = freeform !== null && !freeform.locked;
 
   const copy = CATEGORY_COPY[category ?? "website"];
-  const subtitle =
-    selected?.promptMode === "freeform" ? copy.subtitle : "Pick a template and generate a blueprint you can export.";
+  const canSubmit =
+    selected !== null &&
+    !busy &&
+    (selected.promptMode === "freeform" ? canUseFreeform && prompt.trim() !== "" : true);
 
   const changeCategory = (next: BlueprintKind) => {
     setCategoryChoice(next);
@@ -90,40 +89,19 @@ export function HomeScreen({ user }: { user: AuthUser }) {
     });
   };
 
+  const pickExample = (example: string) => {
+    setSelectedId(null);
+    setPrompt(example);
+    setSheetOpen(false);
+  };
+
   const openPlans = () => {
     window.open(APP_LINKS.plans, "_blank", "noopener,noreferrer");
   };
 
   return (
-    <div className="flex flex-col gap-5 pb-8">
-      <LowCreditsBanner credits={user.credits} />
-      <Link
-        href="/projects"
-        className="w-fit text-sm font-semibold text-brand underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        My projects
-      </Link>
-
-      <div>
-        <p className="text-xs font-semibold tracking-widest text-brand">PROMPT TO BLUEPRINT</p>
-        <h1 className="mt-2 text-[28px] leading-[1.1] font-bold tracking-tight">
-          Turn ideas
-          <br />
-          <span className="text-brand">into blueprints.</span>
-        </h1>
-        <p className="mt-3 text-sm text-muted-foreground">{subtitle}</p>
-      </div>
-
+    <div className="flex h-full min-h-0 flex-col gap-3">
       {categories.length > 0 && <CategoryTabs categories={categories} active={category} onChange={changeCategory} disabled={busy} />}
-
-      {modelList.length > 0 && (
-        <ModelPicker
-          models={modelList}
-          selectedModelId={modelChoice}
-          onSelect={(model) => setModelChoice(model.id)}
-          disabled={busy}
-        />
-      )}
 
       {catalog === undefined && templates.isPending && (
         <div className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground" aria-busy="true">
@@ -156,21 +134,62 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             onChangeTemplate={() => {
               if (!busy) setSelectedId(null);
             }}
-            onSubmit={submit}
             isGenerating={busy}
+            footerLeft={
+              modelList.length > 0 ? (
+                <ModelPicker
+                  models={modelList}
+                  selectedModelId={modelChoice}
+                  onSelect={(model) => setModelChoice(model.id)}
+                  disabled={busy}
+                  compact
+                />
+              ) : undefined
+            }
           />
+
           <GenerationPanel state={generation.state} onDismiss={generation.reset} />
-          <TemplateCatalog
+
+          <button
+            type="button"
+            onClick={() => setSheetOpen(true)}
+            disabled={busy}
+            className="flex h-12 w-full shrink-0 items-center justify-between rounded-xl border bg-card px-3.5 text-sm outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
+            <span className="flex items-center gap-2.5">
+              <LayoutGrid aria-hidden="true" className="size-[18px] text-brand" />
+              Start from a template
+            </span>
+            <ChevronRight aria-hidden="true" className="size-4 text-muted-foreground" />
+          </button>
+
+          <Button
+            size="lg"
+            disabled={!canSubmit}
+            onClick={submit}
+            aria-busy={busy}
+            className="h-12 w-full shrink-0 rounded-xl text-base"
+          >
+            {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+            Generate Blueprint
+          </Button>
+
+          <TemplateSheet
+            open={sheetOpen}
+            onOpenChange={setSheetOpen}
             domains={catalog.domains}
             templates={inView}
             selectedTemplateId={selected?.id ?? null}
-            onSelectTemplate={selectTemplate}
+            onSelectTemplate={(template) => {
+              selectTemplate(template);
+              setSheetOpen(false);
+            }}
             onLockedTemplatePress={openPlans}
+            examples={canUseFreeform ? copy.examples : []}
+            onPickExample={pickExample}
           />
         </>
       )}
-
-      <ComingSoonBanner />
     </div>
   );
 }
