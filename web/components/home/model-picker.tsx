@@ -16,11 +16,14 @@ export function ModelPicker({
   selectedModelId,
   onSelect,
   disabled = false,
+  compact = false,
 }: {
   models: readonly ModelDefinition[];
   selectedModelId: string | null;
   onSelect: (model: ModelDefinition) => void;
   disabled?: boolean;
+  /** A smaller pill, for sitting inside the prompt box. */
+  compact?: boolean;
 }) {
   const [open, setOpen] = useState(false);
   const selected = models.find((model) => model.id === selectedModelId) ?? models.find((model) => model.recommended);
@@ -32,7 +35,10 @@ export function ModelPicker({
           type="button"
           disabled={disabled}
           aria-label={`Model: ${selected?.label ?? "Choose a model"}`}
-          className="inline-flex h-10 w-fit items-center gap-2 rounded-full border bg-card px-3.5 text-[13px] font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          className={cn(
+            "inline-flex w-fit items-center gap-2 rounded-full border bg-card font-semibold outline-none transition-colors hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+            compact ? "h-8 px-3 text-xs" : "h-10 px-3.5 text-[13px]",
+          )}
         >
           <Cpu aria-hidden="true" className="size-[15px] text-brand" />
           <span>{selected?.label ?? "Choose a model"}</span>
