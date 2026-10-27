@@ -71,7 +71,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         >
           <ArrowLeft aria-hidden="true" className="size-[22px]" />
         </Link>
-        <h1 className="text-lg font-semibold tracking-tight">Account</h1>
+        <h1 className="text-[17px] font-semibold">Account</h1>
       </div>
 
       <div className="flex items-center gap-3.5">
