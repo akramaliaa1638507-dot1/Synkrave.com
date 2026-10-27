@@ -120,7 +120,10 @@ export function GoogleSignIn({
   const [naturalHeight, setNaturalHeight] = useState(DEFAULT_GIS_HEIGHT);
 
   const onCredentialRef = useRef(onCredential);
-  onCredentialRef.current = onCredential;
+  // Keep the latest callback in the ref after each render (not during it, which React forbids).
+  useEffect(() => {
+    onCredentialRef.current = onCredential;
+  });
 
   // Google's button width: at most 400 (Google's limit), at least 200.
   const gisWidth = Math.min(400, Math.max(200, Math.floor(size.width)));
