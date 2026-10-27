@@ -57,7 +57,7 @@ export function TemplateCatalog({
           <h2 className="mt-1 text-lg font-semibold tracking-tight">Choose a template</h2>
         </div>
         <p className="text-xs text-muted-foreground">
-          {lockedCount > 0 ? `${freeCount} free · ${lockedCount} locked` : `${freeCount} free`}
+          {lockedCount > 0 ? `${freeCount} free · ${lockedCount} locked` : `${freeCount} templates`}
         </p>
       </div>
 
