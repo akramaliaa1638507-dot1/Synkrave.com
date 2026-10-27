@@ -19,7 +19,7 @@ import { LoaderCircle } from "lucide-react";
  */
 
 const GIS_SRC = "https://accounts.google.com/gsi/client";
-const LOAD_TIMEOUT_MS = 8000;
+const LOAD_TIMEOUT_MS = 15000;
 const CLIENT_ID = (process.env.NEXT_PUBLIC_GOOGLE_CLIENT_ID ?? "").trim();
 const DEFAULT_GIS_HEIGHT = 44;
 const OVERSCAN = 1.06;
@@ -53,6 +53,12 @@ declare global {
 }
 
 let scriptPromise: Promise<void> | null = null;
+
+/** Forget a script that never finished loading, so a retry starts from scratch. */
+function resetGisScript(): void {
+  scriptPromise = null;
+  document.querySelectorAll(`script[src="${GIS_SRC}"]`).forEach((node) => node.remove());
+}
 
 function loadGisScript(): Promise<void> {
   if (window.google?.accounts?.id) return Promise.resolve();
@@ -116,7 +122,10 @@ export function GoogleSignIn({
   const hostRef = useRef<HTMLDivElement>(null);
   const [size, setSize] = useState({ width: 0, height: 0 });
   const [ready, setReady] = useState(false);
-  const [unavailable, setUnavailable] = useState(false);
+  // True when Google's script did not load (slow network, blocker). The button stays on screen and
+  // a tap tries again, instead of the whole option silently disappearing.
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
   const [naturalHeight, setNaturalHeight] = useState(DEFAULT_GIS_HEIGHT);
 
   const onCredentialRef = useRef(onCredential);
@@ -165,7 +174,7 @@ export function GoogleSignIn({
         const api = window.google?.accounts?.id;
         const host = hostRef.current;
         if (!api || !host) {
-          setUnavailable(true);
+          setFailed(true);
           return;
         }
         ensureInitialized(api, CLIENT_ID);
@@ -188,7 +197,7 @@ export function GoogleSignIn({
         }, 120);
       })
       .catch(() => {
-        if (!cancelled) setUnavailable(true);
+        if (!cancelled) setFailed(true);
       })
       .finally(() => {
         if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
@@ -199,9 +208,16 @@ export function GoogleSignIn({
       if (measureTimer !== undefined) clearTimeout(measureTimer);
       if (timeoutTimer !== undefined) clearTimeout(timeoutTimer);
     };
-  }, [gisWidth, size.width]);
+  }, [gisWidth, size.width, attempt]);
 
-  if (CLIENT_ID === "" || unavailable) return null;
+  if (CLIENT_ID === "") return null;
+
+  const retry = () => {
+    resetGisScript();
+    setReady(false);
+    setFailed(false);
+    setAttempt((value) => value + 1);
+  };
 
   const scaleX = size.width > 0 ? (size.width / gisWidth) * OVERSCAN : 1;
   const scaleY = size.height > 0 ? (size.height / naturalHeight) * OVERSCAN : 1;
@@ -216,13 +232,24 @@ export function GoogleSignIn({
       </div>
 
       <div ref={wrapRef} className="relative overflow-hidden rounded-lg">
-        <div
-          aria-hidden="true"
-          className="flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border bg-card text-[15px] font-semibold"
-        >
-          {busy ? <LoaderCircle className="size-[18px] animate-spin" /> : <GoogleMark />}
-          {busy ? "Signing in with Google" : "Continue with Google"}
-        </div>
+        {failed ? (
+          <button
+            type="button"
+            onClick={retry}
+            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border bg-card text-[15px] font-semibold outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <GoogleMark />
+            Continue with Google
+          </button>
+        ) : (
+          <div
+            aria-hidden="true"
+            className="flex h-12 w-full items-center justify-center gap-2.5 rounded-lg border bg-card text-[15px] font-semibold"
+          >
+            {busy ? <LoaderCircle className="size-[18px] animate-spin" /> : <GoogleMark />}
+            {busy ? "Signing in with Google" : "Continue with Google"}
+          </div>
+        )}
         <div
           ref={hostRef}
           role="presentation"
@@ -237,11 +264,15 @@ export function GoogleSignIn({
             // Almost invisible but still clickable (opacity 0 can make some browsers skip it).
             opacity: 0.01,
             colorScheme: "light",
-            pointerEvents: ready && !blocked ? "auto" : "none",
+            pointerEvents: ready && !blocked && !failed ? "auto" : "none",
           }}
         />
       </div>
-      {!ready && <span className="sr-only">Loading Google sign-in</span>}
+      {failed && (
+        <p role="status" className="mt-2 text-center text-[13px] text-muted-foreground">
+          Google sign-in could not load. Check your connection and tap the button to try again.
+        </p>
+      )}
     </div>
   );
 }
