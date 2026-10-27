@@ -4,7 +4,7 @@ import { TrendingUp, TriangleAlert, Zap } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
-import { BottomTabs } from "@/components/app/bottom-tabs";
+import { BottomTabs, TopNav } from "@/components/app/bottom-tabs";
 import { BrandMark } from "@/components/app/brand-mark";
 import { HelpButton } from "@/components/app/help-button";
 import { APP_LINKS } from "@/lib/app-links";
@@ -69,11 +69,21 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
   const fixed = layout !== "page";
 
   return (
-    <div className={cn("mx-auto flex w-full max-w-[480px] flex-col px-4", fixed ? "h-dvh" : "min-h-dvh")}>
-      <header className="flex h-14 shrink-0 items-center justify-between gap-2">
+    <div
+      className={cn(
+        "mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-3xl md:px-6",
+        fixed ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh",
+      )}
+    >
+      <header className="flex h-14 shrink-0 items-center gap-2 md:h-16">
         <BrandMark />
+        {fixed && (
+          <div className="ml-4">
+            <TopNav />
+          </div>
+        )}
 
-        <div className="flex shrink-0 items-center gap-2">
+        <div className="ml-auto flex shrink-0 items-center gap-2">
           {pathname !== APP_LINKS.plans && <CreditsChip user={user} />}
           <HelpButton userId={user.id} />
         </div>
@@ -82,9 +92,9 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
       <main
         className={cn(
           "flex-1",
-          layout === "page" && "py-4",
-          layout === "home" && "min-h-0 overflow-hidden pb-3",
-          layout === "tabs" && "min-h-0 overflow-y-auto py-3",
+          layout === "page" && "py-4 md:py-8",
+          layout === "home" && "min-h-0 overflow-hidden pb-3 md:overflow-visible md:py-8",
+          layout === "tabs" && "min-h-0 overflow-y-auto py-3 md:overflow-visible md:py-8",
         )}
       >
         {children}
@@ -122,9 +132,14 @@ const OLD_PALETTE = {
  */
 export function PlainShell({ children, tabs = false }: { children: ReactNode; tabs?: boolean }) {
   return (
-    <div style={OLD_PALETTE} className={cn("bg-background text-foreground", tabs ? "h-dvh" : "min-h-dvh")}>
-      <div className={cn("mx-auto flex w-full max-w-[480px] flex-col px-4", tabs ? "h-full" : "min-h-dvh")}>
-        <main className={cn("flex-1 pt-3 pb-4", tabs && "min-h-0 overflow-y-auto")}>{children}</main>
+    <div style={OLD_PALETTE} className={cn("bg-background text-foreground", tabs ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh")}>
+      <div className={cn("mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-2xl md:px-6", tabs ? "h-full md:h-auto md:min-h-dvh" : "min-h-dvh")}>
+        {tabs && (
+          <header className="hidden h-16 shrink-0 items-center md:flex">
+            <TopNav />
+          </header>
+        )}
+        <main className={cn("flex-1 pt-3 pb-4 md:pb-10", tabs && "min-h-0 overflow-y-auto md:overflow-visible")}>{children}</main>
         {tabs && <BottomTabs />}
       </div>
     </div>
