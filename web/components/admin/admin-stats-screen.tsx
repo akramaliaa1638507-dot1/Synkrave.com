@@ -1,9 +1,8 @@
 "use client";
 
-import { ArrowLeft, LoaderCircle } from "lucide-react";
-import Link from "next/link";
+import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
-import { RefreshButton } from "@/components/admin/admin-parts";
+import { AdminHeader } from "@/components/admin/admin-parts";
 import { useAdminStats } from "@/hooks/use-admin";
 import { describeApiError } from "@/lib/api/describe-error";
 
@@ -51,17 +50,7 @@ export function AdminStatsScreen({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-3 pb-12">
-      <div className="flex items-center gap-3">
-        <Link
-          href="/admin"
-          aria-label="Back to users"
-          className="flex size-10 shrink-0 items-center justify-center rounded-md outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-        >
-          <ArrowLeft aria-hidden="true" className="size-[22px]" />
-        </Link>
-        <h1 className="min-w-0 flex-1 truncate text-xl font-bold tracking-tight">Admin: Stats</h1>
-        <RefreshButton onClick={() => void query.refetch()} refreshing={query.isFetching} />
-      </div>
+      <AdminHeader title="Admin: Stats" backHref="/admin" backLabel="Back to users" onRefresh={() => void query.refetch()} refreshing={query.isFetching} />
 
       {query.isPending && (
         <div className="flex justify-center py-8" aria-busy="true">
