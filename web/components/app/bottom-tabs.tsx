@@ -18,7 +18,7 @@ const TABS = [
 export function BottomTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="-mx-4 flex shrink-0 border-t bg-background px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <nav aria-label="Main" className="-mx-4 flex shrink-0 md:hidden border-t bg-background px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
       {TABS.map(({ href, label, Icon, isActive }) => {
         const active = isActive(pathname);
         return (
@@ -32,6 +32,32 @@ export function BottomTabs() {
             )}
           >
             <Icon aria-hidden="true" className="size-5" />
+            {label}
+          </Link>
+        );
+      })}
+    </nav>
+  );
+}
+
+/** The same three places as a row of links in the header, on laptops and desktops (md and wider). */
+export function TopNav() {
+  const pathname = usePathname();
+  return (
+    <nav aria-label="Main" className="hidden items-center gap-1 md:flex">
+      {TABS.map(({ href, label, Icon, isActive }) => {
+        const active = isActive(pathname);
+        return (
+          <Link
+            key={href}
+            href={href}
+            aria-current={active ? "page" : undefined}
+            className={cn(
+              "flex items-center gap-2 rounded-lg px-3 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring",
+              active ? "bg-accent font-semibold text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+            )}
+          >
+            <Icon aria-hidden="true" className="size-4" />
             {label}
           </Link>
         );
