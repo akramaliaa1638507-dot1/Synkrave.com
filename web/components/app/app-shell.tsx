@@ -6,7 +6,7 @@ import { usePathname } from "next/navigation";
 import type { ReactNode } from "react";
 import { BottomTabs, TopNav } from "@/components/app/bottom-tabs";
 import { BrandMark } from "@/components/app/brand-mark";
-import { HelpButton } from "@/components/app/help-button";
+import { MainMenu } from "@/components/app/main-menu";
 import { APP_LINKS } from "@/lib/app-links";
 import type { AuthUser } from "@/lib/api/types";
 import { upgradeLabel } from "@/lib/plan-cta";
@@ -61,8 +61,8 @@ function CreditsChip({ user }: { user: AuthUser }) {
 
 /**
  * The frame every signed-in screen sits in: logo, name and BETA on the left, the credits chip and
- * the helper button on the right. The account lives in the bottom tabs, so there is no avatar
- * here. No chip on the Plans page itself (it is already there).
+ * the three-line menu button on the right (Help lives in that menu). The account is also in the
+ * bottom tabs, so there is no avatar here. No chip on the Plans page itself (it is already there).
  */
 export function AppShell({ user, children, layout = "page" }: { user: AuthUser; children: ReactNode; layout?: ShellLayout }) {
   const pathname = usePathname();
@@ -85,7 +85,7 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
           {pathname !== APP_LINKS.plans && <CreditsChip user={user} />}
-          <HelpButton userId={user.id} />
+          <MainMenu user={user} />
         </div>
       </header>
 
