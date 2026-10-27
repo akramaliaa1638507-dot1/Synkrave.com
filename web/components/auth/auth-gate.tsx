@@ -2,7 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
-import { AppShell, PlainShell } from "@/components/app/app-shell";
+import { AppShell, PlainShell, type ShellLayout } from "@/components/app/app-shell";
 import { HomeScreen } from "@/components/home/home-screen";
 import { Button } from "@/components/ui/button";
 import { useSession } from "@/hooks/use-session";
@@ -21,12 +21,23 @@ import { AuthScreen } from "./auth-screen";
  * The home page passes nothing and gets the home screen. Another page passes renderSignedIn to put
  * its own screen inside the same frame.
  *
- * Pass bare to drop the logo, upgrade pill and avatar (Account and admin pages).
+ * Pass bare to drop the logo, credits chip and avatar (Account and admin pages). layout picks the
+ * screen-filling shells with bottom tabs (home, tabs); tabs adds the bottom tabs to a bare page.
  *
  * A failed background refresh keeps showing whatever was known before, so a short outage never
  * throws a signed-in person onto an error screen.
  */
-export function AuthGate({ renderSignedIn, bare = false }: { renderSignedIn?: (user: AuthUser) => ReactNode; bare?: boolean }) {
+export function AuthGate({
+  renderSignedIn,
+  bare = false,
+  layout = "page",
+  tabs = false,
+}: {
+  renderSignedIn?: (user: AuthUser) => ReactNode;
+  bare?: boolean;
+  layout?: ShellLayout;
+  tabs?: boolean;
+}) {
   const session = useSession();
   const user = session.data;
 
@@ -42,8 +53,12 @@ export function AuthGate({ renderSignedIn, bare = false }: { renderSignedIn?: (u
   }
 
   const content = renderSignedIn !== undefined ? renderSignedIn(user) : <HomeScreen user={user} />;
-  if (bare) return <PlainShell>{content}</PlainShell>;
-  return <AppShell user={user}>{content}</AppShell>;
+  if (bare) return <PlainShell tabs={tabs}>{content}</PlainShell>;
+  return (
+    <AppShell user={user} layout={layout}>
+      {content}
+    </AppShell>
+  );
 }
 
 function SessionProblem({ onRetry, retrying }: { onRetry: () => void; retrying: boolean }) {
