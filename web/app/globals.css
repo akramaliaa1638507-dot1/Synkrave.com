@@ -29,6 +29,7 @@
   --input: #2f2f2f;
   --ring: #8e8e8e;
   --brand: #22d3ee;
+  --success: #4ade80;
   --warning: #f5a524;
   --upgrade: #2f6bff;
 }
@@ -54,6 +55,7 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-brand: var(--brand);
+  --color-success: var(--success);
   --color-warning: var(--warning);
   --color-upgrade: var(--upgrade);
   --radius-sm: calc(var(--radius) - 4px);
