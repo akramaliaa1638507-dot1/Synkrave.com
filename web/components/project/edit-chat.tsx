@@ -2,7 +2,7 @@
 
 import { ArrowUp, LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { DiffLine } from "@/lib/blueprint-diff";
 import { APP_LINKS } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,15 @@ export interface ChatTurn {
 }
 
 const MAX_INSTRUCTION_CHARS = 2000;
+/** The character count appears from here, so it is not noise while typing normally. */
+const SHOW_COUNT_AT = 1800;
+/** Three lines of text-sm (20px each) plus 8px of padding above and below. */
+const MAX_FIELD_HEIGHT_PX = 76;
+
+function fitHeight(field: HTMLTextAreaElement) {
+  field.style.height = "auto";
+  field.style.height = `${Math.min(field.scrollHeight, MAX_FIELD_HEIGHT_PX)}px`;
+}
 
 function DiffCard({ turn }: { turn: ChatTurn }) {
   const lines = turn.lines ?? [];
@@ -36,7 +45,7 @@ function DiffCard({ turn }: { turn: ChatTurn }) {
         {lines.map((line, index) => (
           <li
             key={`${index}-${line.text}`}
-            className={cn("px-3 py-1.5 break-words", line.sign === "+" && "text-green-400", line.sign === "-" && "text-destructive", line.sign === "~" && "text-warning")}
+            className={cn("px-3 py-1.5 break-words", line.sign === "+" && "text-success", line.sign === "-" && "text-destructive", line.sign === "~" && "text-warning")}
           >
             {line.sign} {line.text}
           </li>
@@ -86,8 +95,11 @@ function Answer({ turn }: { turn: ChatTurn }) {
   }
 }
 
-/** The conversation: each question on the right in an outline, the answer under it. */
+/** The conversation (the Changes tab): each question on the right in an outline, the answer under it. */
 export function EditChat({ turns }: { turns: readonly ChatTurn[] }) {
+  if (turns.length === 0) {
+    return <p className="rounded-xl border p-4 text-sm text-muted-foreground">Changes you ask for show up here. Saved ones from earlier are in History.</p>;
+  }
   return (
     <ul className="flex flex-col gap-5" aria-live="polite">
       {turns.map((turn) => (
@@ -101,11 +113,13 @@ export function EditChat({ turns }: { turns: readonly ChatTurn[] }) {
 }
 
 /**
- * The "Ask for a change" bar at the bottom of the project screen. It tells the person up front that
- * a change uses credits (the exact amount is only known after the edit; it is shown with the answer).
+ * The "Ask for a change" bar at the bottom of the project screen. A text area that grows to three
+ * lines: Enter sends, Shift+Enter starts a new line. It tells the person up front that a change uses
+ * credits (the exact amount is only known after the edit; it is shown with the answer).
  */
 export function EditBar({ onSend, busy, disabledReason }: { onSend: (instruction: string) => void; busy: boolean; disabledReason: string | null }) {
   const [value, setValue] = useState("");
+  const fieldRef = useRef<HTMLTextAreaElement>(null);
   const blocked = busy || disabledReason !== null;
 
   const submit = () => {
@@ -113,31 +127,36 @@ export function EditBar({ onSend, busy, disabledReason }: { onSend: (instruction
     if (instruction === "" || blocked) return;
     onSend(instruction);
     setValue("");
+    if (fieldRef.current !== null) fieldRef.current.style.height = "auto";
   };
 
   return (
     <div className="sticky bottom-0 -mx-4 bg-background px-4 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] md:mx-0 md:px-0">
       {disabledReason !== null && <p className="mb-2 text-center text-xs text-muted-foreground">{disabledReason}</p>}
-      <div className="flex items-center gap-2 rounded-full border py-1.5 pr-1.5 pl-4 focus-within:ring-2 focus-within:ring-ring">
+      <div className="flex items-end gap-2 rounded-3xl border py-1.5 pr-1.5 pl-4 focus-within:ring-2 focus-within:ring-ring">
         <label htmlFor="edit-instruction" className="sr-only">
           Ask for a change
         </label>
-        <input
+        <textarea
           id="edit-instruction"
+          ref={fieldRef}
+          rows={1}
           value={value}
           maxLength={MAX_INSTRUCTION_CHARS}
           disabled={disabledReason !== null}
-          onChange={(event) => setValue(event.target.value)}
+          onChange={(event) => {
+            setValue(event.target.value);
+            fitHeight(event.currentTarget);
+          }}
           onKeyDown={(event) => {
-            if (event.key === "Enter") {
+            if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
               event.preventDefault();
               submit();
             }
           }}
           placeholder="Ask for a change..."
-          className="min-w-0 flex-1 bg-transparent text-sm outline-none placeholder:text-muted-foreground disabled:opacity-60"
+          className="min-w-0 flex-1 resize-none overflow-y-auto bg-transparent py-2 text-sm leading-5 outline-none placeholder:text-muted-foreground disabled:opacity-60"
         />
-        <span className="shrink-0 text-[11px] text-muted-foreground">uses credits</span>
         <button
           type="button"
           onClick={submit}
@@ -147,6 +166,14 @@ export function EditBar({ onSend, busy, disabledReason }: { onSend: (instruction
         >
           {busy ? <LoaderCircle aria-hidden="true" className="size-[18px] animate-spin" /> : <ArrowUp aria-hidden="true" className="size-[18px]" />}
         </button>
+      </div>
+      <div className="mt-1.5 flex items-center justify-between px-4 text-[11px] text-muted-foreground">
+        <span>Uses credits</span>
+        {value.length >= SHOW_COUNT_AT && (
+          <span className={cn(value.length >= MAX_INSTRUCTION_CHARS && "text-warning")}>
+            {value.length.toLocaleString("en-US")} / {MAX_INSTRUCTION_CHARS.toLocaleString("en-US")}
+          </span>
+        )}
       </div>
     </div>
   );

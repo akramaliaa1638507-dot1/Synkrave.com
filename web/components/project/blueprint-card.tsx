@@ -85,9 +85,9 @@ export function BlueprintCard({ project }: { project: ProjectDetail }) {
           {errors > 0 ? (
             <CircleAlert aria-hidden="true" className="size-[18px] shrink-0 text-destructive" />
           ) : warnings > 0 ? (
-            <TriangleAlert aria-hidden="true" className="size-[18px] shrink-0 text-amber-400" />
+            <TriangleAlert aria-hidden="true" className="size-[18px] shrink-0 text-warning" />
           ) : (
-            <CircleCheck aria-hidden="true" className="size-[18px] shrink-0 text-green-400" />
+            <CircleCheck aria-hidden="true" className="size-[18px] shrink-0 text-success" />
           )}
           <span className="flex-1">{checkLabel}</span>
           {issues.length > 0 &&
@@ -104,7 +104,7 @@ export function BlueprintCard({ project }: { project: ProjectDetail }) {
                 {issue.level === "error" ? (
                   <CircleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-destructive" />
                 ) : (
-                  <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-amber-400" />
+                  <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-warning" />
                 )}
                 <span>{issue.message}</span>
               </li>

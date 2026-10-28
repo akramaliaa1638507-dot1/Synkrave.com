@@ -8,6 +8,7 @@ import { CheckPanel } from "@/components/project/check-panel";
 import { DiagramView } from "@/components/project/diagram-view";
 import { EditBar, EditChat, type ChatTurn } from "@/components/project/edit-chat";
 import { HistoryPanel } from "@/components/project/history-panel";
+import { TAB_PANEL_ID, TabBar, tabDomId, type TabItem } from "@/components/project/project-tabs";
 import { Button } from "@/components/ui/button";
 import { useEditProject } from "@/hooks/use-project-edit";
 import { useProject, useRestoreProject } from "@/hooks/use-project";
@@ -16,38 +17,20 @@ import { describeApiError } from "@/lib/api/describe-error";
 import { fetchProjectZip, saveBlob } from "@/lib/api/project-detail";
 import { slugify } from "@/lib/blueprint-view";
 import { diffBlueprints } from "@/lib/blueprint-diff";
-import { cn } from "@/lib/utils";
 
 /**
- * One saved project. Header: back arrow, name, version badge, Export (ZIP). Four tabs:
+ * One saved project. Header: back arrow, name, version badge, Export (ZIP). Five tabs:
  *   Diagram  the blueprint as cards (components/project/diagram-view.tsx)
  *   Details  the schema check, the JSON, Download and Copy (components/project/blueprint-card.tsx)
  *   History  the chat edits saved so far (components/project/history-panel.tsx)
  *   Check    the schema check as a list (components/project/check-panel.tsx)
- * At the bottom: "Ask for a change". The server applies a chat edit and charges for it straight
- * away (there is no preview and no Accept/Reject on the server yet), so the answer shows what
- * changed, the saved version and the credits used. NOT built yet: Check and fix, Preview on Vercel,
- * and the Git push sheet.
+ *   Changes  this visit's chat edits and what each one changed (components/project/edit-chat.tsx)
+ * At the bottom: "Ask for a change". Sending one opens the Changes tab, and the tab can be opened
+ * again later. The server applies a chat edit and charges for it straight away (there is no preview
+ * and no Accept/Reject on the server yet), so the answer shows what changed, the saved version and
+ * the credits used. NOT built yet: Check and fix, Preview on Vercel, and the Git push sheet.
  */
-type Tab = "diagram" | "details" | "history" | "check";
-
-function TabButton({ label, active, disabled = false, onClick }: { label: string; active: boolean; disabled?: boolean; onClick: () => void }) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      disabled={disabled}
-      onClick={onClick}
-      className={cn(
-        "-mb-px shrink-0 border-b-2 py-2 text-sm outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40",
-        active ? "border-foreground font-medium" : "border-transparent text-muted-foreground",
-      )}
-    >
-      {label}
-    </button>
-  );
-}
+type Tab = "diagram" | "details" | "history" | "check" | "changes";
 
 export function ProjectScreen({ userId, projectId }: { userId: string; projectId: string }) {
   const project = useProject(userId, projectId);
@@ -56,7 +39,6 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
   const [zipBusy, setZipBusy] = useState(false);
   const [zipError, setZipError] = useState<string | null>(null);
   const [tabChoice, setTabChoice] = useState<Tab>("diagram");
-  const [chatOpen, setChatOpen] = useState(false);
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const nextTurnId = useRef(1);
 
@@ -78,11 +60,6 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
     }
   };
 
-  const chooseTab = (next: Tab) => {
-    setChatOpen(false);
-    setTabChoice(next);
-  };
-
   const send = (instruction: string) => {
     if (data === undefined || data.revision === null || edit.isPending) return;
     const id = nextTurnId.current;
@@ -90,7 +67,7 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
     const before = data.blueprint;
     const fromRevision = data.revision;
     setTurns((current) => [...current, { id, instruction, status: "pending" }]);
-    setChatOpen(true);
+    setTabChoice("changes");
     edit.mutate(
       { instruction, baseRevision: fromRevision },
       {
@@ -133,6 +110,14 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
         : data.kind === null || data.revision === null
           ? "Projects in the older format can't be changed by chat."
           : null;
+
+  const tabs: TabItem<Tab>[] = [
+    { id: "diagram", label: "Diagram", disabled: data !== undefined && data.kind === null },
+    { id: "details", label: "Details" },
+    { id: "history", label: "History" },
+    { id: "check", label: "Check" },
+    { id: "changes", label: "Changes" },
+  ];
 
   return (
     <div className="flex flex-col gap-4 pb-2">
@@ -202,24 +187,20 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
 
       {data !== undefined && (
         <>
-          <div role="tablist" className="flex gap-5 overflow-x-auto border-b">
-            <TabButton label="Diagram" active={!chatOpen && tab === "diagram"} disabled={data.kind === null} onClick={() => chooseTab("diagram")} />
-            <TabButton label="Details" active={!chatOpen && tab === "details"} onClick={() => chooseTab("details")} />
-            <TabButton label="History" active={!chatOpen && tab === "history"} onClick={() => chooseTab("history")} />
-            <TabButton label="Check" active={!chatOpen && tab === "check"} onClick={() => chooseTab("check")} />
+          <TabBar tabs={tabs} active={tab} onChange={setTabChoice} label="Project views" />
+          <div id={TAB_PANEL_ID} role="tabpanel" aria-labelledby={tabDomId(tab)} tabIndex={0} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {tab === "diagram" ? (
+              <DiagramView blueprint={data.blueprint} kind={data.kind} />
+            ) : tab === "details" ? (
+              <BlueprintCard project={data} />
+            ) : tab === "history" ? (
+              <HistoryPanel userId={userId} projectId={projectId} />
+            ) : tab === "check" ? (
+              <CheckPanel blueprint={data.blueprint} kind={data.kind} />
+            ) : (
+              <EditChat turns={turns} />
+            )}
           </div>
-
-          {chatOpen ? (
-            <EditChat turns={turns} />
-          ) : tab === "diagram" ? (
-            <DiagramView blueprint={data.blueprint} kind={data.kind} />
-          ) : tab === "details" ? (
-            <BlueprintCard project={data} />
-          ) : tab === "history" ? (
-            <HistoryPanel userId={userId} projectId={projectId} />
-          ) : (
-            <CheckPanel blueprint={data.blueprint} kind={data.kind} />
-          )}
         </>
       )}
 

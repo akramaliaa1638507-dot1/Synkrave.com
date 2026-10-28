@@ -11,7 +11,7 @@ export function CheckPanel({ blueprint, kind }: { blueprint: unknown; kind: stri
   if (issues.length === 0) {
     return (
       <p className="flex items-center gap-2 rounded-xl border p-4 text-sm">
-        <CircleCheck aria-hidden="true" className="size-[18px] shrink-0 text-green-400" />
+        <CircleCheck aria-hidden="true" className="size-[18px] shrink-0 text-success" />
         Schema check passed. Nothing to fix.
       </p>
     );
