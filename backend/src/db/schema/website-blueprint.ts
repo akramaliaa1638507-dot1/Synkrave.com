@@ -92,13 +92,13 @@ export const websiteIntegrationSchema = z.object({
   purpose: bodyText.default(""),
 });
 
-const briefSchema = z.object({
+export const briefSchema = z.object({
   goal: bodyText.default(""),
   audience: bodyText.default(""),
   tone: bodyText.default(""),
 });
 
-const designSchema = z.object({
+export const designSchema = z.object({
   style: bodyText.default(""),
   palette: z
     .array(

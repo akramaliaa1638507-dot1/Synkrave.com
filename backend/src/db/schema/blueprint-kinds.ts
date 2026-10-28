@@ -1,5 +1,11 @@
 import { z } from "zod/v4";
 import { blueprintSchema, type Blueprint } from "./blueprint";
+import {
+  APP_COLLECTIONS,
+  APP_OBJECT_FIELDS,
+  appBlueprintSchema,
+  type AppBlueprint,
+} from "./app-blueprint";
 import { BLUEPRINT_KINDS, type BlueprintKind } from "./blueprint-common";
 import {
   AGENT_COLLECTIONS,
@@ -19,10 +25,16 @@ import {
   websiteBlueprintSchema,
   type WebsiteBlueprint,
 } from "./website-blueprint";
+import {
+  WEBSITE_APP_COLLECTIONS,
+  WEBSITE_APP_OBJECT_FIELDS,
+  websiteAppBlueprintSchema,
+  type WebsiteAppBlueprint,
+} from "./website-app-blueprint";
 import { formatIssuePath, isJsonObject, type BlueprintValidationIssue } from "./validation";
 
 /**
- * One place that knows all three categories. Everything generic (validation by kind, the patch
+ * One place that knows every category. Everything generic (validation by kind, the patch
  * applier, later the generation pipeline and the catalog) goes through here, so adding a
  * fourth category later means adding one entry to each table below.
  *
@@ -30,12 +42,19 @@ import { formatIssuePath, isJsonObject, type BlueprintValidationIssue } from "./
  * dispatching on `kind` by hand keeps error messages pointing at the right category.
  */
 
-export type KindBlueprint = WebsiteBlueprint | AutomationBlueprint | AgentBlueprint;
+export type KindBlueprint =
+  | WebsiteBlueprint
+  | AutomationBlueprint
+  | AgentBlueprint
+  | AppBlueprint
+  | WebsiteAppBlueprint;
 
 const KIND_SCHEMAS: Record<BlueprintKind, z.ZodType> = {
   website: websiteBlueprintSchema,
   automation: automationBlueprintSchema,
   agent: agentBlueprintSchema,
+  app: appBlueprintSchema,
+  website_app: websiteAppBlueprintSchema,
 };
 
 /** Top-level arrays whose items have ids. These are what patch ops add, update, remove and move. */
@@ -43,6 +62,8 @@ export const KIND_COLLECTIONS: Record<BlueprintKind, readonly string[]> = {
   website: WEBSITE_COLLECTIONS,
   automation: AUTOMATION_COLLECTIONS,
   agent: AGENT_COLLECTIONS,
+  app: APP_COLLECTIONS,
+  website_app: WEBSITE_APP_COLLECTIONS,
 };
 
 /** Singleton objects whose fields can be set one at a time. */
@@ -50,6 +71,8 @@ export const KIND_OBJECT_FIELDS: Record<BlueprintKind, readonly string[]> = {
   website: WEBSITE_OBJECT_FIELDS,
   automation: AUTOMATION_OBJECT_FIELDS,
   agent: AGENT_OBJECT_FIELDS,
+  app: APP_OBJECT_FIELDS,
+  website_app: WEBSITE_APP_OBJECT_FIELDS,
 };
 
 /** Scalar fields every category has at the top level that a patch may set. */
@@ -142,6 +165,15 @@ export function isUsableBlueprint(blueprint: StoredBlueprint): boolean {
       return countOf(doc, "pages") > 0 && countOf(doc, "sections") > 0;
     case "automation":
       return countOf(doc, "triggers") > 0 && countOf(doc, "steps") > 0;
+    case "app":
+      return countOf(doc, "screens") > 0 && countOf(doc, "blocks") > 0;
+    case "website_app":
+      return (
+        countOf(doc, "pages") > 0 &&
+        countOf(doc, "sections") > 0 &&
+        countOf(doc, "screens") > 0 &&
+        countOf(doc, "blocks") > 0
+      );
     case "agent": {
       const profile = doc.profile as { role?: unknown } | undefined;
       const hasRole = typeof profile?.role === "string" && profile.role.trim() !== "";
