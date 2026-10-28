@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { BottomTabs, TopNav } from "@/components/app/bottom-tabs";
 import { BrandMark } from "@/components/app/brand-mark";
 import { MainMenu } from "@/components/app/main-menu";
+import { Sidebar } from "@/components/app/sidebar";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { APP_LINKS } from "@/lib/app-links";
 import type { AuthUser } from "@/lib/api/types";
@@ -62,7 +63,8 @@ function CreditsChip({ user }: { user: AuthUser }) {
 
 /**
  * The frame every signed-in screen sits in: logo, name and BETA on the left, the credits chip and
- * the three-line menu button on the right (Help lives in that menu). The account is also in the
+ * the three-line menu button on the right (Help lives in that menu). From lg up the header is
+ * replaced by the left Sidebar. The account is also in the
  * bottom tabs, so there is no avatar here. No chip on the Plans page itself (it is already there).
  */
 export function AppShell({ user, children, layout = "page" }: { user: AuthUser; children: ReactNode; layout?: ShellLayout }) {
@@ -74,38 +76,41 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
   const keyboardOpen = fixed && keyboardHeight > 0;
 
   return (
-    <div
-      style={keyboardOpen ? { height: keyboardHeight } : undefined}
-      className={cn(
-        "mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-3xl md:px-6",
-        fixed ? (keyboardOpen ? "md:h-auto md:min-h-dvh" : "h-dvh md:h-auto md:min-h-dvh") : "min-h-dvh",
-      )}
-    >
-      <header className="flex h-14 shrink-0 items-center gap-2 md:h-16">
-        <BrandMark />
-        {fixed && (
-          <div className="ml-4">
-            <TopNav />
-          </div>
-        )}
-
-        <div className="ml-auto flex shrink-0 items-center gap-2">
-          {pathname !== APP_LINKS.plans && <CreditsChip user={user} />}
-          <MainMenu user={user} />
-        </div>
-      </header>
-
-      <main
+    <div className="lg:pl-60">
+      <Sidebar user={user} />
+        <div
+        style={keyboardOpen ? { height: keyboardHeight } : undefined}
         className={cn(
-          "flex-1",
-          layout === "page" && "py-4 md:py-8",
-          layout === "home" && "min-h-0 overflow-hidden pb-3 md:overflow-visible md:py-8",
-          layout === "tabs" && "min-h-0 overflow-y-auto py-3 md:overflow-visible md:py-8",
+          "mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-3xl md:px-6",
+          fixed ? (keyboardOpen ? "md:h-auto md:min-h-dvh" : "h-dvh md:h-auto md:min-h-dvh") : "min-h-dvh",
         )}
       >
-        {children}
-      </main>
-      {fixed && !keyboardOpen && <BottomTabs />}
+        <header className="flex h-14 shrink-0 items-center gap-2 md:h-16 lg:hidden">
+          <BrandMark />
+          {fixed && (
+            <div className="ml-4">
+              <TopNav />
+            </div>
+          )}
+
+          <div className="ml-auto flex shrink-0 items-center gap-2">
+            {pathname !== APP_LINKS.plans && <CreditsChip user={user} />}
+            <MainMenu user={user} />
+          </div>
+        </header>
+
+        <main
+          className={cn(
+            "flex-1",
+            layout === "page" && "py-4 md:py-8",
+            layout === "home" && "min-h-0 overflow-hidden pb-3 md:overflow-visible md:py-8",
+            layout === "tabs" && "min-h-0 overflow-y-auto py-3 md:overflow-visible md:py-8",
+          )}
+        >
+          {children}
+        </main>
+        {fixed && !keyboardOpen && <BottomTabs />}
+        </div>
     </div>
   );
 }
@@ -114,12 +119,14 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
  * The frame for Account and the admin screens: no logo row, no upgrade pill, no avatar, and the same pure black as every other screen. These pages carry their own back arrow and title, so a second header on top would
  * only push content down.
  */
-export function PlainShell({ children, tabs = false }: { children: ReactNode; tabs?: boolean }) {
+export function PlainShell({ children, tabs = false, user }: { children: ReactNode; tabs?: boolean; user?: AuthUser }) {
+  const withSidebar = user !== undefined;
   return (
-    <div className={cn("bg-background text-foreground", tabs ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh")}>
+    <div className={cn("bg-background text-foreground", tabs ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh", withSidebar && "lg:pl-60")}>
+      {withSidebar && <Sidebar user={user} />}
       <div className={cn("mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-2xl md:px-6", tabs ? "h-full md:h-auto md:min-h-dvh" : "min-h-dvh")}>
         {tabs && (
-          <header className="hidden h-16 shrink-0 items-center md:flex">
+          <header className={cn("hidden h-16 shrink-0 items-center md:flex", withSidebar && "lg:hidden")}>
             <TopNav />
           </header>
         )}

@@ -20,7 +20,7 @@ const ROW_CLASS =
   "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-[15px] outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
 
 /** "5 of 1,200 credits", or the free plan's run allowance. Empty if neither applies. */
-function allowanceText(user: AuthUser): string {
+export function allowanceText(user: AuthUser): string {
   if (user.credits !== null) {
     return `${user.credits.remaining.toLocaleString("en-US")} of ${user.credits.allotment.toLocaleString("en-US")} credits`;
   }
