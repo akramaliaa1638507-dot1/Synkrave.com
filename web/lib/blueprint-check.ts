@@ -5,7 +5,7 @@
  * Errors mean the blueprint is not usable. Warnings are suggestions. The blueprint arrives as loose
  * data, so every read is defensive and nothing here throws.
  *
- * For the category blueprints (website, automation, agent) this does NOT repeat what the server
+ * For the category blueprints (website, automation, agent, app, website_app) this does NOT repeat what the server
  * already rejects (duplicate ids, unknown references, a missing home page, condition branches).
  * It covers what the server allows on purpose: valid but thin or risky blueprints.
  */
@@ -92,6 +92,42 @@ function checkWebsite(doc: Rec, report: Report): void {
   const dangling = sections.filter((section) => text(section["cta_label"]) !== "" && text(section["cta_target"]) === "");
   if (dangling.length > 0) {
     report.add("warning", `${dangling.length} button(s) have a label but nowhere to go.`);
+  }
+}
+
+/** The app half of the checks: screens, blocks, data models and endpoints. */
+function checkApp(doc: Rec, report: Report): void {
+  const screens = list(doc, "screens");
+  const blocks = list(doc, "blocks");
+  const models = list(doc, "models");
+  const endpoints = list(doc, "endpoints");
+
+  if (screens.length === 0) {
+    report.add("error", "No screens were generated.");
+    return;
+  }
+  if (blocks.length === 0) {
+    report.add("error", "No screen has any blocks, so the app has no content.");
+  }
+  if (!screens.some((screen) => text(screen["nav"]) === "tab")) {
+    report.add("warning", "No screen is in the bottom tab bar.");
+  }
+
+  const screensWithBlocks = new Set(blocks.map((block) => text(block["screen_id"])));
+  const empty = blocks.length > 0 ? screens.filter((screen) => !screensWithBlocks.has(text(screen["id"]))) : [];
+  if (empty.length > 0) {
+    report.add("warning", `No blocks on ${named(empty.map((screen, index) => labelOf(screen, `Screen ${index + 1}`)))}.`);
+  }
+
+  const used = new Set<string>();
+  for (const block of blocks) used.add(text(block["data_model"]));
+  for (const endpoint of endpoints) used.add(text(endpoint["model_id"]));
+  const unused = models.filter((model) => !used.has(text(model["id"])));
+  if (unused.length > 0) {
+    report.add("warning", `Not used by any block or endpoint: ${named(unused.map((model, index) => labelOf(model, `Model ${index + 1}`)))}.`);
+  }
+  if (models.length > 0 && endpoints.length === 0) {
+    report.add("warning", "There are data models but no API endpoints.");
   }
 }
 
@@ -309,6 +345,13 @@ export function checkBlueprint(blueprint: unknown, kind: string | null): CheckIs
       break;
     case "agent":
       checkAgent(blueprint, report);
+      break;
+    case "app":
+      checkApp(blueprint, report);
+      break;
+    case "website_app":
+      checkWebsite(blueprint, report);
+      checkApp(blueprint, report);
       break;
     case null:
       checkLegacy(blueprint, report);

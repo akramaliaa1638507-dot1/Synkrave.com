@@ -10,7 +10,13 @@ export interface BlueprintStat {
   value: number;
 }
 
-export const KIND_LABEL: Record<string, string> = { website: "Website", automation: "Automation", agent: "AI Agent" };
+export const KIND_LABEL: Record<string, string> = {
+  website: "Website",
+  automation: "Automation",
+  agent: "AI Agent",
+  app: "App",
+  website_app: "Website + App",
+};
 
 const MAX_SLUG_LENGTH = 48;
 
@@ -39,6 +45,20 @@ export function blueprintStats(blueprint: unknown, kind: string | null): Bluepri
         { label: "Steps", value: count(blueprint, "steps") },
         { label: "Integrations", value: count(blueprint, "integrations") },
         { label: "Error policies", value: count(blueprint, "error_policies") },
+      ];
+    case "app":
+      return [
+        { label: "Screens", value: count(blueprint, "screens") },
+        { label: "Blocks", value: count(blueprint, "blocks") },
+        { label: "Models", value: count(blueprint, "models") },
+        { label: "Endpoints", value: count(blueprint, "endpoints") },
+      ];
+    case "website_app":
+      return [
+        { label: "Pages", value: count(blueprint, "pages") },
+        { label: "Screens", value: count(blueprint, "screens") },
+        { label: "Models", value: count(blueprint, "models") },
+        { label: "Endpoints", value: count(blueprint, "endpoints") },
       ];
     case "agent":
       return [

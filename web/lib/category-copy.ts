@@ -46,4 +46,26 @@ export const CATEGORY_COPY: Record<BlueprintKind, CategoryCopy> = {
       "Sales assistant that qualifies inbound leads",
     ],
   },
+  app: {
+    tab: "App",
+    subtitle: "Describe the app. We'll plan its screens, data and API routes (React Native with Expo).",
+    placeholder: "Describe the mobile app you want to build...",
+    examples: [
+      "Booking app for a barber shop",
+      "Habit tracker with daily reminders",
+      "Delivery app for a local bakery",
+      "Study planner for university students",
+    ],
+  },
+  website_app: {
+    tab: "Website + App",
+    subtitle: "Describe the product. We'll plan a Next.js website and a mobile app that share one backend.",
+    placeholder: "Describe the website and the app you want to build...",
+    examples: [
+      "Gym with a public site and a members app",
+      "Clinic site with a patient appointments app",
+      "Restaurant site with an ordering app",
+      "Online school with a course site and a learning app",
+    ],
+  },
 };
