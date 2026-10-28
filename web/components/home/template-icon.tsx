@@ -10,10 +10,12 @@ import {
   Heart,
   House,
   Key,
+  Layers,
   LayoutTemplate,
   Package,
   PenLine,
   Repeat,
+  Smartphone,
   ShoppingBag,
   ShoppingCart,
   Truck,
@@ -33,6 +35,10 @@ export function TemplateIcon({ name, className }: { name: string; className?: st
       return <Repeat aria-hidden="true" className={className} />;
     case "cpu":
       return <Cpu aria-hidden="true" className={className} />;
+    case "smartphone":
+      return <Smartphone aria-hidden="true" className={className} />;
+    case "layers":
+      return <Layers aria-hidden="true" className={className} />;
     case "truck":
       return <Truck aria-hidden="true" className={className} />;
     case "shopping-cart":

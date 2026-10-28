@@ -1,6 +1,5 @@
 "use client";
 
-import { Smartphone } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { TemplateIcon } from "@/components/home/template-icon";
 import type { BlueprintKind, TemplateCategory } from "@/lib/api/templates";
@@ -10,7 +9,7 @@ import { CATEGORY_COPY } from "@/lib/category-copy";
  * Step one of "Start from a template": what are you building? A bottom sheet that lists the
  * categories (the list comes from the server). Choosing one reports it, and the home screen then
  * opens the template list of that category. Nothing is pre-selected or ticked, so one tap on a
- * category is enough. App is shown as coming soon and cannot be chosen.
+ * category is enough.
  */
 export function CategoryPicker({
   open,
@@ -51,19 +50,6 @@ export function CategoryPicker({
                 </li>
               );
             })}
-            <li>
-              <div
-                aria-disabled="true"
-                className="flex min-h-16 w-full items-center gap-3 rounded-xl border px-3.5 text-left opacity-50"
-              >
-                <Smartphone aria-hidden="true" className="size-[22px] shrink-0" />
-                <span className="flex min-w-0 flex-1 flex-col gap-0.5">
-                  <span className="text-[15px] font-bold">App</span>
-                  <span className="text-xs text-muted-foreground">Mobile app on React Native</span>
-                </span>
-                <span className="rounded-lg border px-2 py-1 text-[9.5px] font-bold tracking-wider text-muted-foreground">SOON</span>
-              </div>
-            </li>
           </ul>
 
           <Dialog.Close asChild>
