@@ -1,30 +1,36 @@
 "use client";
 
-import { Globe, Lock, Mic, Square } from "lucide-react";
+import { Camera, Lock, Mic, Square } from "lucide-react";
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TemplateIcon } from "@/components/home/template-icon";
-import { VoiceLanguageDialog } from "@/components/home/voice-language-dialog";
 import { Button } from "@/components/ui/button";
 import { useVoiceInput } from "@/hooks/use-voice-input";
 import type { Template } from "@/lib/api/templates";
 import { APP_LINKS } from "@/lib/app-links";
 import type { CategoryCopy } from "@/lib/category-copy";
 import { useVoiceStore } from "@/lib/stores/voice-store";
-import { voiceLanguageLabel } from "@/lib/voice-languages";
 import { cn } from "@/lib/utils";
 
 /** Must equal MAX_CUSTOM_PROMPT_CHARS in backend/src/config/template-types.ts. The server enforces it. */
 export const MAX_PROMPT_CHARS = 1000;
 
+/** The counter only shows from here on, so an ordinary short prompt has no number beside it. */
+const COUNTER_FROM_CHARS = 800;
+
+const PLACEHOLDER = "Describe what you want to build";
+
 /**
- * The prompt area, ported from frontend/components/promptWorkbench.tsx:
- *   a describe-your-own template  a text box that grows to fill the screen, with the counter, the
- *                                 voice buttons at the bottom of it (no divider line)
+ * The prompt area:
+ *   a describe-your-own template  a small black box that starts at two lines and grows with the
+ *                                 text until it has used all the free height, then scrolls inside.
+ *                                 Inside it, at the bottom: the model chip (left), the counter (only
+ *                                 near the limit), the camera and the microphone (right).
  *   the same, on a tier without it  a locked card (never a box that cannot be submitted)
  *   a fixed template              a summary card with a Change button
- * Voice input (the browser's speech recognition, hidden where it does not exist) sits in the text
- * box. The Generate button and the example chips live in the home screen and its template sheet.
+ * Voice input (the browser's speech recognition, hidden where it does not exist) sits in the box.
+ * The voice language is chosen in the main menu. The Generate button and the example chips live in
+ * the home screen and its template sheet. The model chip is passed in as modelSlot.
  */
 export function PromptCard({
   copy,
@@ -33,6 +39,7 @@ export function PromptCard({
   onChangePrompt,
   canUseFreeform,
   onChangeTemplate,
+  modelSlot = null,
   isGenerating = false,
 }: {
   copy: CategoryCopy;
@@ -41,19 +48,15 @@ export function PromptCard({
   onChangePrompt: (value: string) => void;
   canUseFreeform: boolean;
   onChangeTemplate: () => void;
+  modelSlot?: ReactNode;
   isGenerating?: boolean;
 }) {
   const isFreeform = template?.promptMode === "freeform";
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col gap-3">
+    <section className="flex min-h-0 shrink flex-col gap-3">
       {template !== null && isFreeform && canUseFreeform && (
-        <FreeformBox
-          copy={copy}
-          prompt={prompt}
-          onChangePrompt={onChangePrompt}
-          disabled={isGenerating}
-        />
+        <FreeformBox prompt={prompt} onChangePrompt={onChangePrompt} disabled={isGenerating} modelSlot={modelSlot} />
       )}
       {template !== null && isFreeform && canUseFreeform && prompt === "" && (
         <div className="hidden shrink-0 md:block">
@@ -75,30 +78,26 @@ export function PromptCard({
       )}
       {template !== null && isFreeform && !canUseFreeform && <LockedCustom />}
       {template !== null && !isFreeform && (
-        <FixedTemplateCard
-          template={template}
-          canUseFreeform={canUseFreeform}
-          onChange={onChangeTemplate}
-        />
+        <FixedTemplateCard template={template} canUseFreeform={canUseFreeform} onChange={onChangeTemplate} />
       )}
     </section>
   );
 }
 
 function FreeformBox({
-  copy,
   prompt,
   onChangePrompt,
   disabled,
+  modelSlot,
 }: {
-  copy: CategoryCopy;
   prompt: string;
   onChangePrompt: (value: string) => void;
   disabled: boolean;
+  modelSlot: ReactNode;
 }) {
   const language = useVoiceStore((state) => state.language);
-  const setLanguage = useVoiceStore((state) => state.setLanguage);
-  const [languageOpen, setLanguageOpen] = useState(false);
+  const areaRef = useRef<HTMLTextAreaElement>(null);
+  const [notice, setNotice] = useState<string | null>(null);
 
   const voice = useVoiceInput({
     language,
@@ -110,82 +109,84 @@ function FreeformBox({
     },
   });
 
-  const chooseLanguage = (value: string) => {
-    setLanguage(value);
-    setLanguageOpen(false);
-    if (voice.listening) voice.stop();
+  // The box is as tall as its text. When the free height runs out the parent shrinks the box and
+  // the text scrolls inside it (the textarea has min-h-0 and overflow-y-auto).
+  useEffect(() => {
+    const area = areaRef.current;
+    if (area === null) return;
+    area.style.height = "auto";
+    area.style.height = `${area.scrollHeight}px`;
+  }, [prompt]);
+
+  const showCounter = !voice.listening && prompt.length >= COUNTER_FROM_CHARS;
+
+  const onCameraPress = () => {
+    // The picture upload itself is built in a later step. Until then the button says so.
+    setNotice("Adding a photo is coming soon.");
+    window.setTimeout(() => setNotice(null), 3000);
   };
 
   return (
-    <>
-      <div className="flex min-h-0 flex-1 flex-col rounded-xl border bg-card md:flex-none">
-        <label htmlFor="prompt" className="sr-only">
-          {copy.placeholder}
-        </label>
-        <textarea
-          id="prompt"
-          value={prompt}
-          maxLength={MAX_PROMPT_CHARS}
-          placeholder={copy.placeholder}
-          disabled={disabled}
-          onChange={(event) => onChangePrompt(event.target.value)}
-          className="min-h-24 w-full flex-1 resize-none md:min-h-52 bg-transparent p-4 text-base leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60"
-        />
-        {voice.problem !== null && (
-          <p role="status" className="px-4 pb-2 text-sm text-muted-foreground">
-            {voice.problem}
-          </p>
-        )}
-        <div className="flex items-center justify-end gap-2 px-3 pb-3 pt-1 text-xs">
-          <div className="flex shrink-0 items-center gap-1.5">
-            {voice.listening ? (
-              <span aria-live="polite" className="text-brand">
-                Listening…
-              </span>
-            ) : (
-              <span className={prompt.length >= MAX_PROMPT_CHARS ? "text-destructive" : "text-muted-foreground"}>
-                {prompt.length}/{MAX_PROMPT_CHARS}
-              </span>
-            )}
-            {voice.supported && (
-              <>
-                <button
-                  type="button"
-                  onClick={() => setLanguageOpen(true)}
-                  aria-label={`Voice language: ${voiceLanguageLabel(language)}`}
-                  title={voiceLanguageLabel(language)}
-                  className="flex size-9 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-                >
-                  <Globe aria-hidden="true" className="size-4" />
-                </button>
-                <button
-                  type="button"
-                  onClick={voice.toggle}
-                  disabled={disabled}
-                  aria-pressed={voice.listening}
-                  aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
-                  className={cn(
-                    "flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
-                    voice.listening ? "bg-primary text-primary-foreground" : "bg-accent hover:bg-accent/70",
-                  )}
-                >
-                  {voice.listening ? <Square aria-hidden="true" className="size-[18px]" /> : <Mic aria-hidden="true" className="size-[18px]" />}
-                </button>
-              </>
-            )}
-          </div>
+    <div className="flex min-h-0 shrink flex-col rounded-2xl border bg-card">
+      <label htmlFor="prompt" className="sr-only">
+        {PLACEHOLDER}
+      </label>
+      <textarea
+        ref={areaRef}
+        id="prompt"
+        rows={2}
+        value={prompt}
+        maxLength={MAX_PROMPT_CHARS}
+        placeholder={PLACEHOLDER}
+        disabled={disabled}
+        onChange={(event) => onChangePrompt(event.target.value)}
+        className="min-h-0 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-base leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60 md:max-h-80 md:min-h-24"
+      />
+      {(voice.problem !== null || notice !== null) && (
+        <p role="status" className="px-4 pb-1 text-sm text-muted-foreground">
+          {voice.problem ?? notice}
+        </p>
+      )}
+      <div className="flex shrink-0 items-center gap-1.5 px-2.5 pt-1 pb-2.5">
+        {modelSlot}
+        <div className="ml-auto flex shrink-0 items-center gap-1 text-xs">
+          {voice.listening && (
+            <span aria-live="polite" className="mr-1 text-brand">
+              Listening…
+            </span>
+          )}
+          {showCounter && (
+            <span className={cn("mr-1", prompt.length >= MAX_PROMPT_CHARS ? "text-destructive" : "text-muted-foreground")}>
+              {prompt.length}/{MAX_PROMPT_CHARS}
+            </span>
+          )}
+          <button
+            type="button"
+            onClick={onCameraPress}
+            disabled={disabled}
+            aria-label="Add a photo"
+            className="flex size-10 items-center justify-center rounded-full text-muted-foreground outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50"
+          >
+            <Camera aria-hidden="true" className="size-5" />
+          </button>
+          {voice.supported && (
+            <button
+              type="button"
+              onClick={voice.toggle}
+              disabled={disabled}
+              aria-pressed={voice.listening}
+              aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
+              className={cn(
+                "flex size-10 shrink-0 items-center justify-center rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-50",
+                voice.listening ? "bg-primary text-primary-foreground" : "bg-accent hover:bg-accent/70",
+              )}
+            >
+              {voice.listening ? <Square aria-hidden="true" className="size-[18px]" /> : <Mic aria-hidden="true" className="size-[18px]" />}
+            </button>
+          )}
         </div>
       </div>
-
-      {voice.supported && (
-        <VoiceLanguageDialog
-          open={languageOpen}
-          value={language}
-          onSelect={chooseLanguage}
-          onClose={() => setLanguageOpen(false)}
-        />
-      )}
-    </>
+    </div>
   );
 }
 
