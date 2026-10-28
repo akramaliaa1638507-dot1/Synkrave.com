@@ -6,7 +6,7 @@ import type { PublicPlan } from "@/lib/api/types";
  * backend/src/config/template-types.ts. Keep in step with them. Nothing here is validated at run
  * time yet. The server decides which templates are locked for the signed-in tier.
  */
-export type BlueprintKind = "website" | "automation" | "agent";
+export type BlueprintKind = "website" | "automation" | "agent" | "app" | "website_app";
 
 export interface TemplateDomain {
   id: string;
