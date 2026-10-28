@@ -20,12 +20,14 @@ import { HttpError } from "../lib/http";
  *   AUTH_EMAIL_LIMIT     sign-in requests per email per 15 minutes, default 10
  *   GENERATE_LIMIT       generations per signed-in user per 5 minutes, default 12
  *   GENERATE_STATUS_LIMIT  generation status polls per signed-in user per 5 minutes, default 300
+ *   READ_IMAGES_LIMIT    photo reads per signed-in user per hour, default 8 (each one costs money)
  *   RATE_LIMIT_DISABLED  "true" switches all of it off (emergency use)
  * Under test (NODE_ENV=test) limiting is off unless RATE_LIMIT_IN_TESTS=true.
  */
 
 const WINDOW_AUTH_MS = 15 * 60 * 1000;
 const WINDOW_GENERATE_MS = 5 * 60 * 1000;
+const WINDOW_READ_IMAGES_MS = 60 * 60 * 1000;
 
 function intFromEnv(name: string, fallback: number): number {
   const value = Number(process.env[name]);
@@ -124,6 +126,17 @@ export const generateStatusLimiter = buildLimiter({
   name: "generate-status",
   windowMs: WINDOW_GENERATE_MS,
   limit: () => intFromEnv("GENERATE_STATUS_LIMIT", 300),
+  key: (req) => req.auth?.user.id ?? ipKey(req),
+});
+
+/**
+ * Reading photos. Each read is a paid AI call with large inputs, so this is tight. Credits cap the
+ * total spend, this stops bursts. Mount it AFTER requireAuth.
+ */
+export const readImagesLimiter = buildLimiter({
+  name: "read-images",
+  windowMs: WINDOW_READ_IMAGES_MS,
+  limit: () => intFromEnv("READ_IMAGES_LIMIT", 8),
   key: (req) => req.auth?.user.id ?? ipKey(req),
 });
 
