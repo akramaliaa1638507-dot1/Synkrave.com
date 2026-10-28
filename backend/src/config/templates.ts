@@ -1,7 +1,9 @@
 import { FREE_TEMPLATE_ID, type MembershipTier } from "../db/schema";
 import { tierAtLeast } from "./plans";
 import { AGENT_TEMPLATES } from "./template-data/agent-templates";
+import { APP_TEMPLATES } from "./template-data/app-templates";
 import { AUTOMATION_TEMPLATES } from "./template-data/automation-templates";
+import { WEBSITE_APP_TEMPLATES } from "./template-data/website-app-templates";
 import { WEBSITE_TEMPLATES } from "./template-data/website-templates";
 import {
   MAX_CUSTOM_PROMPT_CHARS,
@@ -29,7 +31,7 @@ import {
  *   "requires_upgrade" branch and the frontend lock UI still work and will light up again
  *   if any template's minTier is raised above "free".
  * - `category` says which kind of blueprint a template produces (website, automation,
- *   agent). Tags use lowercase kebab-case terms so they can drive search and filters.
+ *   agent, app, website_app). Tags use lowercase kebab-case terms so they can drive search and filters.
  */
 
 export { MAX_CUSTOM_PROMPT_CHARS, TEMPLATE_CATEGORIES, TEMPLATE_DOMAINS };
@@ -39,6 +41,8 @@ export const TEMPLATES: readonly TemplateDefinition[] = [
   ...WEBSITE_TEMPLATES,
   ...AUTOMATION_TEMPLATES,
   ...AGENT_TEMPLATES,
+  ...APP_TEMPLATES,
+  ...WEBSITE_APP_TEMPLATES,
 ];
 
 /* -------------------------------------------------------------------------- */
