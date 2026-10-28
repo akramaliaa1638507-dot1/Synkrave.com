@@ -1,13 +1,15 @@
 import { z } from "zod/v4";
 import { BLUEPRINT_KINDS, BLUEPRINT_V2_SCHEMA_VERSION, type BlueprintKind } from "../db/schema/blueprint-common";
 import { agentBlueprintSchema } from "../db/schema/agent-blueprint";
+import { appBlueprintSchema } from "../db/schema/app-blueprint";
 import { automationBlueprintSchema } from "../db/schema/automation-blueprint";
 import { KIND_COLLECTIONS } from "../db/schema/blueprint-kinds";
+import { websiteAppBlueprintSchema } from "../db/schema/website-app-blueprint";
 import { websiteBlueprintSchema } from "../db/schema/website-blueprint";
 import { KIND_SYSTEM_PROMPTS, KIND_TOOL_NAMES } from "./kind-prompts";
 
 /**
- * Tool definitions for the three blueprint kinds.
+ * Tool definitions for the blueprint kinds.
  *
  * The tool's input_schema is derived from the zod schema in db/schema, not copied by hand,
  * so the schema the model fills in cannot drift from the schema we validate against. (The
@@ -42,6 +44,8 @@ const REQUIRED_TOP_LEVEL: Record<BlueprintKind, readonly string[]> = {
   website: ["app_name", "pages", "sections"],
   automation: ["app_name", "triggers", "steps"],
   agent: ["app_name", "profile", "tools", "guardrails"],
+  app: ["app_name", "screens", "blocks"],
+  website_app: ["app_name", "pages", "sections", "screens", "blocks"],
 };
 
 const TOOL_DESCRIPTIONS: Record<BlueprintKind, string> = {
@@ -51,12 +55,18 @@ const TOOL_DESCRIPTIONS: Record<BlueprintKind, string> = {
     "Emit the finished automation blueprint. Call this exactly once, after choosing every id and checking that every step reference exists and every step is reachable.",
   agent:
     "Emit the finished AI agent blueprint. Call this exactly once, after choosing every id and checking that every tool reference exists.",
+  app:
+    "Emit the finished mobile app blueprint. Call this exactly once, after choosing every id and checking that every screen and model reference exists.",
+  website_app:
+    "Emit the finished website and app blueprint. Call this exactly once, after choosing every id and checking that every page, screen and model reference exists.",
 };
 
 const SCHEMAS: Record<BlueprintKind, z.ZodType> = {
   website: websiteBlueprintSchema,
   automation: automationBlueprintSchema,
   agent: agentBlueprintSchema,
+  app: appBlueprintSchema,
+  website_app: websiteAppBlueprintSchema,
 };
 
 /** Closes every object to unknown keys, drops $schema and defaults. Mutates `node`. */
@@ -158,7 +168,7 @@ export function getKindGeneration(kind: BlueprintKind): KindGeneration {
   return generation;
 }
 
-/** Call once at boot. Builds all three kinds and throws on the first inconsistency. */
+/** Call once at boot. Builds every kind and throws on the first inconsistency. */
 export function assertKindGenerationReady(): void {
   for (const kind of BLUEPRINT_KINDS) {
     getKindGeneration(kind);

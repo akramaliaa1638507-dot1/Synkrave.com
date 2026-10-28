@@ -1,8 +1,11 @@
 import type { AgentBlueprint } from "../db/schema/agent-blueprint";
+import type { AppBlueprint } from "../db/schema/app-blueprint";
+import type { WebsiteAppBlueprint } from "../db/schema/website-app-blueprint";
 import type { AutomationBlueprint } from "../db/schema/automation-blueprint";
 import type { Blueprint } from "../db/schema/blueprint";
 import type { WebsiteBlueprint } from "../db/schema/website-blueprint";
 import { agentDocs } from "./export-docs-agent";
+import { appDocs, websiteAppDocs } from "./export-docs-app";
 import { automationDocs } from "./export-docs-automation";
 import { legacyDocs } from "./export-docs-legacy";
 import { websiteDocs } from "./export-docs-website";
@@ -35,6 +38,10 @@ function extraFiles(kind: ExportKind, doc: Record<string, unknown>): ExportFile[
       return automationDocs(doc as unknown as AutomationBlueprint);
     case "agent":
       return agentDocs(doc as unknown as AgentBlueprint);
+    case "app":
+      return appDocs(doc as unknown as AppBlueprint);
+    case "website_app":
+      return websiteAppDocs(doc as unknown as WebsiteAppBlueprint);
     case "legacy":
       return legacyDocs(doc as unknown as Blueprint);
   }

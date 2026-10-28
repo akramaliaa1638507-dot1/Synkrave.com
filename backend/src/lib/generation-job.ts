@@ -1,7 +1,7 @@
 import { and, eq } from "drizzle-orm";
 import { z } from "zod/v4";
 import { getRunnableModel } from "../config/models";
-import { db, generationHistory, isUsableBlueprint } from "../db";
+import { BLUEPRINT_KINDS, db, generationHistory, isUsableBlueprint } from "../db";
 import { generateBlueprint, generateKindBlueprint } from "./anthropic";
 import { failureDetail } from "./failure-detail";
 import { HttpError } from "./http";
@@ -24,7 +24,7 @@ export const generationJobSchema = z.object({
   modelId: z.string().min(1).max(100),
   schemaVersion: z.literal(2).optional(),
   /** Required when schemaVersion is 2. */
-  kind: z.enum(["website", "automation", "agent"]).optional(),
+  kind: z.enum(BLUEPRINT_KINDS).optional(),
 });
 
 export type GenerationJobData = z.infer<typeof generationJobSchema>;

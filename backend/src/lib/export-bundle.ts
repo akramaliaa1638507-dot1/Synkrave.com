@@ -68,6 +68,8 @@ const KIND_LABELS: Record<ExportKind, string> = {
   website: "Website Blueprint",
   automation: "AI Automation Blueprint",
   agent: "AI Agent Blueprint",
+  app: "Mobile App Blueprint",
+  website_app: "Website + App Blueprint",
   legacy: "App Blueprint (v1)",
 };
 

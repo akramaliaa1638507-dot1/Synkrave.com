@@ -1,7 +1,9 @@
 import type { AgentBlueprint } from "../db/schema/agent-blueprint";
+import type { AppBlueprint } from "../db/schema/app-blueprint";
 import { findUnreachableSteps, type AutomationBlueprint } from "../db/schema/automation-blueprint";
 import type { BlueprintKind } from "../db/schema/blueprint-common";
 import { KIND_COLLECTIONS, KIND_OBJECT_FIELDS, type KindBlueprint } from "../db/schema/blueprint-kinds";
+import type { WebsiteAppBlueprint } from "../db/schema/website-app-blueprint";
 import type { WebsiteBlueprint } from "../db/schema/website-blueprint";
 
 /**
@@ -148,6 +150,93 @@ function templateRefs(text: string): string[] {
 /* -------------------------------------------------------------------------- */
 /* Website                                                                    */
 /* -------------------------------------------------------------------------- */
+
+function checkApp(doc: AppBlueprint, out: Collector): void {
+  const { screens, blocks, models, endpoints } = doc;
+
+  if (screens.length === 0) {
+    out.add({
+      code: "no_screens",
+      severity: "error",
+      collection: "screens",
+      itemId: null,
+      message: "The app has no screens.",
+      fix: "The app has no screens: add a home screen with route / and the other screens this app needs.",
+    });
+    return;
+  }
+
+  if (blocks.length === 0) {
+    out.add({
+      code: "no_blocks",
+      severity: "error",
+      collection: "blocks",
+      itemId: null,
+      message: "No screen has any blocks, so the app has no content.",
+      fix: "No screen has blocks: add two or three blocks to the home screen that fit the app's purpose.",
+    });
+  }
+
+  if (!screens.some((screen) => screen.nav === "tab")) {
+    out.add({
+      code: "no_tabs",
+      severity: "warning",
+      collection: "screens",
+      itemId: null,
+      message: "No screen is in the bottom tab bar.",
+      fix: "No screen is in the tab bar: set nav to tab on the three to five main screens.",
+    });
+  }
+
+  const screensWithBlocks = new Set(blocks.map((block) => block.screen_id));
+  for (const screen of screens) {
+    if (blocks.length > 0 && !screensWithBlocks.has(screen.id)) {
+      out.add({
+        code: "screen_no_blocks",
+        severity: "warning",
+        collection: "screens",
+        itemId: screen.id,
+        message: `The screen "${short(screen.name)}" has no blocks.`,
+        fix: `Screen ${screen.id} has no blocks: add blocks to it that fit its purpose.`,
+      });
+    }
+  }
+
+  const usedModels = new Set<string>();
+  for (const block of blocks) {
+    if (block.data_model !== "") {
+      usedModels.add(block.data_model);
+    }
+  }
+  for (const endpoint of endpoints) {
+    if (endpoint.model_id !== "") {
+      usedModels.add(endpoint.model_id);
+    }
+  }
+  for (const model of models) {
+    if (!usedModels.has(model.id)) {
+      out.add({
+        code: "model_unused",
+        severity: "warning",
+        collection: "models",
+        itemId: model.id,
+        message: `The data model "${short(model.name)}" is not used by any block or endpoint.`,
+        fix: `Model ${model.id} is not used: connect it to a block through data_model and to an endpoint through model_id, or remove it.`,
+      });
+    }
+  }
+
+  if (models.length > 0 && endpoints.length === 0) {
+    out.add({
+      code: "no_endpoints",
+      severity: "warning",
+      collection: "endpoints",
+      itemId: null,
+      message: "The app has data models but no API endpoints.",
+      fix: "The app has models but no endpoints: add the API routes the screens need to read and change that data.",
+    });
+  }
+}
 
 function checkWebsite(doc: WebsiteBlueprint, out: Collector): void {
   const { pages, sections, forms } = doc;
@@ -796,6 +885,13 @@ export function checkBlueprintHealth(data: KindBlueprint): BlueprintHealthReport
       break;
     case "agent":
       checkAgent(data as AgentBlueprint, out);
+      break;
+    case "app":
+      checkApp(data as AppBlueprint, out);
+      break;
+    case "website_app":
+      checkWebsite(data as unknown as WebsiteBlueprint, out);
+      checkApp(data as unknown as AppBlueprint, out);
       break;
   }
   checkPlaceholders(kind, data, out);
