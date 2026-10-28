@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="26 October 2026"
+      updated="28 October 2026"
       note="Synkrave turns a written description into a database blueprint you can export. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
       other={{ href: "/terms", label: "Terms of Service" }}
     >
@@ -34,6 +34,13 @@ export default function Page() {
           <li>
             <strong>Your content:</strong> the descriptions (prompts) you submit, the blueprints and projects generated from them,
             edit and export history, and how many generation credits you have used.
+          </li>
+          <li>
+            <strong>Photos you attach:</strong> on paid plans you can attach up to three photos (for example a sketch of an app) so
+            the AI can read them into text. We use a photo only for that and do not store it: it exists in your browser and in the
+            request that carries it, and is gone once the AI has answered. Your browser shrinks each photo first, which also removes
+            hidden data such as where it was taken. We keep the text the AI wrote from the photos, like any other prompt, and a
+            record that a read happened (when, which plan, how many credits it cost), but never the photos themselves.
           </li>
           <li>
             <strong>Billing details:</strong> payments are handled by Lemon Squeezy. We receive your plan, subscription status and
@@ -67,7 +74,8 @@ export default function Page() {
         <p>We use these service providers to operate Synkrave. Each receives only what it needs for its job:</p>
         <List>
           <li>
-            <strong>Anthropic:</strong> the text of your prompts is sent to the AI model to produce your blueprint. We may add other
+            <strong>Anthropic:</strong> the text of your prompts, and any photos you attach, is sent to the AI model to produce your
+            blueprint or to read your photos. We may add other
             model providers in future and will update this page when we do.
           </li>
           <li>
@@ -102,6 +110,12 @@ export default function Page() {
           Anything you type into a prompt is sent to the AI provider to generate a response. Please do not include passwords, secret
           keys or other people&apos;s personal data in prompts. Providers handle data under their own policies, which we encourage
           you to read.
+        </p>
+        <p>
+          Attached photos are sent to the AI provider once, so it can read them into text. We do not save the photos on our
+          servers. The provider handles photos under its own policy, and we cannot promise how long it keeps them, so please do
+          not attach photos of people, ID documents, screens showing passwords or keys, or anything private. The text the AI reads
+          from your photos is shown to you first and is kept like any other prompt once you generate.
         </p>
       </Section>
 
