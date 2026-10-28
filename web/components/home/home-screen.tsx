@@ -191,7 +191,11 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             isGenerating={busy}
           />
 
-          <GenerationPanel state={generation.state} onDismiss={generation.reset} />
+          <GenerationPanel
+            state={generation.state}
+            onDismiss={generation.reset}
+            onRetrySave={() => void generation.retrySave()}
+          />
 
           {hint !== null && (
             <p role="status" className="shrink-0 text-center text-sm text-muted-foreground">
