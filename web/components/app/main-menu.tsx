@@ -1,6 +1,6 @@
 "use client";
 
-import { ChevronRight, CreditCard, Cpu, Globe, Languages, LifeBuoy, LoaderCircle, LogOut, Menu, Repeat, Search, Users, X } from "lucide-react";
+import { ChevronRight, CreditCard, Cpu, Globe, Languages, LifeBuoy, LoaderCircle, Layers, LogOut, Menu, Repeat, Search, Smartphone, Users, X } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { useRef, useState } from "react";
@@ -36,6 +36,10 @@ function KindIcon({ kind }: { kind: ProjectSummary["kind"] }) {
       return <Repeat aria-hidden="true" className={className} />;
     case "agent":
       return <Cpu aria-hidden="true" className={className} />;
+    case "app":
+      return <Smartphone aria-hidden="true" className={className} />;
+    case "website_app":
+      return <Layers aria-hidden="true" className={className} />;
     default:
       return <Globe aria-hidden="true" className={className} />;
   }
