@@ -8,6 +8,8 @@ import { blueprintStats } from "@/lib/blueprint-view";
  *   website     one card per page: its sections, its forms and where its buttons lead; integrations
  *   automation  triggers, then the steps in order with their branches, then error handling
  *   agent       tools (and what uses them), guardrails, workflows (and the tool each step uses), handoffs
+ *   app         one card per screen (its blocks, the data they show, where buttons lead), then the data models and the API endpoints
+ *   website_app the website pages, then the app screens, models and endpoints (one shared backend)
  * Read only. The blueprint arrives as loose data, so every read is defensive and never throws.
  */
 type Rec = Record<string, unknown>;
@@ -78,7 +80,7 @@ function Connector() {
   return <div aria-hidden="true" className="mx-auto h-5 w-px bg-brand" />;
 }
 
-function WebsiteDiagram({ doc }: { doc: Rec }) {
+function WebsiteDiagram({ doc, withIntegrations = true }: { doc: Rec; withIntegrations?: boolean }) {
   const pages = list(doc, "pages");
   const sections = list(doc, "sections");
   const forms = list(doc, "forms");
@@ -99,6 +101,70 @@ function WebsiteDiagram({ doc }: { doc: Rec }) {
         }
         return <Card key={`${id}-${index}`} title={text(page["name"]) || "Page"} tag={text(page["path"])} rows={rows} />;
       })}
+      {withIntegrations && list(doc, "integrations").length > 0 && (
+        <Card
+          title="Integrations"
+          rows={list(doc, "integrations").map((item) => ({ text: parts([text(item["name"]), clip(text(item["purpose"]), 60)]) }))}
+        />
+      )}
+    </>
+  );
+}
+
+function AppDiagram({ doc }: { doc: Rec }) {
+  const screens = list(doc, "screens");
+  const blocks = list(doc, "blocks");
+  const models = list(doc, "models");
+  const endpoints = list(doc, "endpoints");
+  const screenNames = nameMap(screens);
+  const modelNames = nameMap(models);
+  return (
+    <>
+      {screens.map((screen, index) => {
+        const id = text(screen["id"]);
+        const rows: Row[] = [];
+        for (const block of blocks.filter((item) => text(item["screen_id"]) === id)) {
+          rows.push({ text: parts([clip(text(block["heading"]) || pretty(block["type"]), 40), pretty(block["type"])]) });
+          const source = modelNames.get(text(block["data_model"]));
+          if (source !== undefined && source !== "") rows.push({ text: `shows ${source}`, link: true });
+          const targetName = screenNames.get(text(block["action_target"]));
+          if (targetName !== undefined && targetName !== "") rows.push({ text: `${clip(text(block["action_label"]) || "button", 30)} to ${targetName}`, link: true });
+        }
+        return (
+          <Card
+            key={`${id}-${index}`}
+            title={text(screen["name"]) || "Screen"}
+            tag={parts([text(screen["route"]), pretty(screen["nav"])])}
+            rows={rows}
+          />
+        );
+      })}
+      {models.length > 0 && (
+        <>
+          <Heading>Data models</Heading>
+          {models.map((model, index) => (
+            <Card
+              key={`${text(model["id"])}-${index}`}
+              title={text(model["name"]) || "Model"}
+              rows={(Array.isArray(model["fields"]) ? model["fields"].filter(isRecord) : []).map((field) => ({
+                text: parts([text(field["name"]), pretty(field["type"]), field["required"] === false ? "optional" : ""]),
+              }))}
+            />
+          ))}
+        </>
+      )}
+      {endpoints.length > 0 && (
+        <>
+          <Heading>API endpoints (Express)</Heading>
+          <Card
+            title="Endpoints"
+            tag={`${endpoints.length}`}
+            rows={endpoints.map((endpoint) => ({
+              text: parts([`${text(endpoint["method"])} ${text(endpoint["path"])}`, pretty(endpoint["auth"])]),
+            }))}
+          />
+        </>
+      )}
       {list(doc, "integrations").length > 0 && (
         <Card
           title="Integrations"
@@ -239,6 +305,17 @@ function KindDiagram({ doc, kind }: { doc: Rec; kind: string }) {
       return <AutomationDiagram doc={doc} />;
     case "agent":
       return <AgentDiagram doc={doc} />;
+    case "app":
+      return <AppDiagram doc={doc} />;
+    case "website_app":
+      return (
+        <>
+          <Heading>Website (Next.js)</Heading>
+          <WebsiteDiagram doc={doc} withIntegrations={false} />
+          <Heading>Mobile app (React Native)</Heading>
+          <AppDiagram doc={doc} />
+        </>
+      );
     default:
       return null;
   }
