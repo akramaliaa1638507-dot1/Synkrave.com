@@ -30,3 +30,16 @@ export async function fetchProjects(status: ProjectStatus, signal?: AbortSignal)
 export async function updateProjectStatus(projectId: string, status: ProjectStatus): Promise<void> {
   await apiFetch<unknown>(`/api/projects/${encodeURIComponent(projectId)}`, { method: "PATCH", body: { status } });
 }
+
+/**
+ * Saves a finished generation as a project (POST /api/projects). Safe to repeat: when the run
+ * already has a project, the server answers with that one and creates nothing new.
+ */
+export async function createProjectFromGeneration(generationId: string, signal?: AbortSignal): Promise<{ id: string }> {
+  const data = await apiFetch<{ success: true; created: boolean; project: { id: string } }>("/api/projects", {
+    method: "POST",
+    body: { generationId },
+    signal,
+  });
+  return { id: data.project.id };
+}
