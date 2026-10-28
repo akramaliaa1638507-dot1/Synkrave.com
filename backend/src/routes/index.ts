@@ -13,6 +13,7 @@ import generate from "./generate";
 import generateAsync from "./generateAsync";
 import gitConnections from "./gitConnections";
 import helperChat from "./helper-chat";
+import readImages from "./readImages";
 import projectCheck from "./projectCheck";
 import projectEdit from "./projectEdit";
 import projectEditHistory from "./projectEditHistory";
@@ -43,6 +44,7 @@ import webhooks from "./webhooks";
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/generate/start, GET /api/generate/:id/status (async, Inngest job),
  *              POST /api/generate/detect-kind (what a prompt looks like, no credit, no AI),
+ *              POST /api/generate/read-images (paid plans: the AI reads up to 3 photos into text, costs credits),
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
  *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
  *              GET /api/projects/:id/check, POST /api/projects/:id/fix,
@@ -97,6 +99,7 @@ router.use("/generate", requireAuth);
 router.use(generate);
 router.use(generateAsync);
 router.use(detectKind);
+router.use(readImages);
 router.use(projects);
 router.use(projectCheck);
 router.use(projectEdit);
