@@ -40,6 +40,12 @@ export interface ModelDefinition {
    * Copy the numbers from the provider's official pricing page.
    */
   readonly rates?: ModelRates;
+  /**
+   * True when the model can read pictures sent with a request (used by POST
+   * /api/generate/read-images). Missing means false. The web app greys out the camera for a
+   * model without it, and the server checks it again (getImageReadModel).
+   */
+  readonly supportsImages?: boolean;
 }
 
 /**
@@ -60,6 +66,7 @@ export const MODELS: readonly ModelDefinition[] = [
     // Official API prices, confirmed by the owner on 2026-10-11: $10 per million input tokens,
     // $50 per million output tokens.
     rates: { inputUsdPerMTok: 10, outputUsdPerMTok: 50 },
+    supportsImages: true,
   },
   {
     id: "gemini-3-5-pro",
@@ -104,6 +111,15 @@ export function getRunnableModel(id: unknown): RunnableModel | undefined {
     return undefined;
   }
   return model as RunnableModel;
+}
+
+/**
+ * Like getRunnableModel, but the model must also be able to read pictures. Everything else
+ * (unknown id, coming soon, no rates, no engine) is rejected the same way.
+ */
+export function getImageReadModel(id: unknown): RunnableModel | undefined {
+  const model = getRunnableModel(id);
+  return model !== undefined && model.supportsImages === true ? model : undefined;
 }
 
 /** The configured API rates for an exact provider model string, or undefined if there are none. */
