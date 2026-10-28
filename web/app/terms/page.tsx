@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="10 October 2026"
+      updated="28 October 2026"
       note="By creating an account or using Synkrave, you agree to these terms. If you do not agree, please do not use the service."
       other={{ href: "/privacy", label: "Privacy Policy" }}
     >
@@ -49,6 +49,11 @@ export default function Page() {
             paid purchase expire 365 days after they are issued.
           </li>
           <li>
+            Reading attached photos (paid plans only) uses credits, based on the real cost of the read and at least one credit. The
+            credits are used when the AI has read the photos, and nothing is charged if the read fails. Generating the blueprint
+            afterwards uses credits as usual.
+          </li>
+          <li>
             Prices are shown at checkout. Payments, subscriptions and taxes are handled by Lemon Squeezy, which acts as our merchant
             of record.
           </li>
@@ -66,8 +71,8 @@ export default function Page() {
       <Section title="5. Your content and the output">
         <p>
           You keep ownership of the descriptions you submit and, as between you and us, the blueprints and files generated for you.
-          You give us permission to store and process your content, and to send your prompts to our AI provider, only as needed to
-          run the service for you.
+          You give us permission to store and process your content, and to send your prompts and any photos you attach to our AI provider,
+          only as needed to run the service for you.
         </p>
         <p>
           Output from AI can be wrong, incomplete, or similar to output produced for other people. Always review it before using it
@@ -84,7 +89,8 @@ export default function Page() {
           <li>
             attack, overload, scrape or reverse engineer the service, or probe it for weaknesses without our written permission;
           </li>
-          <li>submit other people&apos;s personal data, secrets or credentials in prompts without the right to do so;</li>
+          <li>submit other people&apos;s personal data, secrets or credentials in prompts or photos without the right to do so;</li>
+          <li>attach photos you have no right to use, or photos that show other people&apos;s private information;</li>
           <li>use the service to build malware or to harm others.</li>
         </List>
       </Section>
