@@ -5,6 +5,7 @@ import Image from "next/image";
 import { useState } from "react";
 import { CategoryPicker } from "@/components/home/category-picker";
 import { GenerationPanel } from "@/components/home/generation-panel";
+import { KindLine, type KindLineMode } from "@/components/home/kind-line";
 import { ModelPicker } from "@/components/home/model-picker";
 import { PromptCard } from "@/components/home/prompt-card";
 import { TemplateSheet } from "@/components/home/template-sheet";
@@ -12,8 +13,10 @@ import { Button } from "@/components/ui/button";
 import { useGeneration } from "@/hooks/use-generation";
 import { useGreeting } from "@/hooks/use-greeting";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
+import { useKindDetection } from "@/hooks/use-kind-detection";
 import { useModels } from "@/hooks/use-models";
 import { useTemplates } from "@/hooks/use-templates";
+import { detectKindRequest } from "@/lib/api/detect-kind";
 import type { AuthUser } from "@/lib/api/types";
 import type { BlueprintKind, Template } from "@/lib/api/templates";
 import { APP_LINKS } from "@/lib/app-links";
@@ -29,8 +32,11 @@ import { CATEGORY_COPY } from "@/lib/category-copy";
  * Website, Automation, AI Agent), then opens that category's template list and example prompts in a
  * bottom sheet (components/home/template-sheet.tsx). Credits show as one chip in the header.
  *
- * There is no category pill any more. A typed prompt is a Website until the automatic detection
- * step is built; a template always sets its own category.
+ * There is no category pill. What a typed prompt is (website, app, website and app, automation or
+ * AI agent) is detected by the server a moment after the person stops typing and shown under the
+ * box as "Looks like X . Change" (components/home/kind-line.tsx). When the server is not sure, the
+ * person is asked and Generate waits, so no credit is spent on a wrong guess. A template always
+ * sets its own category.
  *
  * Nothing here syncs state in an effect. What is selected is worked out while rendering from the
  * catalog plus two small choices (the category and the template the person tapped).
@@ -50,16 +56,28 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const [pickerOpen, setPickerOpen] = useState(false);
   const [sheetOpen, setSheetOpen] = useState(false);
   const [hint, setHint] = useState<string | null>(null);
+  // The kind the person chose (Change, the category sheet or an example). It wins over detection.
+  const [chosenKind, setChosenKind] = useState<BlueprintKind | null>(null);
+  // The five-kinds question under the box: closed, opened by Change, or opened because it was not sure.
+  const [chooser, setChooser] = useState<"closed" | "change" | "unsure">("closed");
+  const [checkingKind, setCheckingKind] = useState(false);
 
   const catalog = templates.data;
   const categories = catalog?.categories ?? [];
   const firstCategory = categories[0];
-  const category: BlueprintKind | null =
-    firstCategory === undefined
-      ? null
-      : categories.some((item) => item.id === categoryChoice)
-        ? categoryChoice
-        : firstCategory.id;
+  const knownKind = (kind: BlueprintKind | null): kind is BlueprintKind =>
+    kind !== null && categories.some((item) => item.id === kind);
+
+  // The category the template sheet works in (set by the category sheet).
+  const sheetCategory: BlueprintKind | null =
+    firstCategory === undefined ? null : knownKind(categoryChoice) ? categoryChoice : firstCategory.id;
+
+  // While nothing fixed is picked, the box holds the person's own prompt, and its kind is the one
+  // the person chose, else the one the server detected, else the sheet's category.
+  const ownPrompt = selectedId === null;
+  const detection = useKindDetection(prompt, ownPrompt);
+  const promptKind = ownPrompt ? (chosenKind ?? detection.kind) : null;
+  const category: BlueprintKind | null = knownKind(promptKind) ? promptKind : sheetCategory;
 
   const inView: readonly Template[] =
     catalog === undefined
@@ -67,6 +85,12 @@ export function HomeScreen({ user }: { user: AuthUser }) {
       : category === null
         ? catalog.templates
         : catalog.templates.filter((template) => template.category === category);
+  const sheetView: readonly Template[] =
+    catalog === undefined
+      ? []
+      : sheetCategory === null
+        ? catalog.templates
+        : catalog.templates.filter((template) => template.category === sheetCategory);
 
   // Each category has one describe-your-own template. Finding it by promptMode, not by id, keeps
   // this working for custom, custom-automation and custom-agent.
@@ -74,8 +98,12 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const selected = inView.find((template) => template.id === selectedId) ?? freeform;
   // Whether this tier can use the free-text prompt, from the server's own flag on the freeform template.
   const canUseFreeform = freeform !== null && !freeform.locked;
+  // The box itself always belongs to the sheet's category, so it does not change shape while the
+  // detected kind changes under the person's fingers.
+  const sheetFreeform = sheetView.find((template) => template.promptMode === "freeform") ?? null;
+  const sheetCanUseFreeform = sheetFreeform !== null && !sheetFreeform.locked;
 
-  const copy = CATEGORY_COPY[category ?? "website"];
+  const copy = CATEGORY_COPY[(ownPrompt ? sheetCategory : category) ?? "website"];
   // The model chip is always shown once the list has loaded, so the person sees which model runs,
   // even while only one model is active. Coming-soon models stay locked in the sheet.
   const hasModels = modelList.length > 0;
@@ -83,6 +111,8 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const changeCategory = (next: BlueprintKind) => {
     setCategoryChoice(next);
     setSelectedId(null);
+    setChosenKind(next);
+    setChooser("closed");
   };
 
   // Tapping the selected card again goes back to the free-text box of the category.
@@ -94,26 +124,63 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const changePrompt = (value: string) => {
     setPrompt(value);
     setHint(null);
+    if (value.trim() === "") {
+      setChosenKind(null);
+      setChooser("closed");
+    }
   };
 
   // Generate stays tappable. An empty prompt gets a short message instead of a greyed-out button.
-  const submit = () => {
-    if (selected === null || busy) return;
-    if (selected.promptMode === "freeform") {
-      if (!canUseFreeform) {
-        openPlans();
-        return;
-      }
-      if (prompt.trim() === "") {
-        setHint("Describe what you want to build first.");
-        return;
+  // For the person's own prompt the kind is settled first, before any credit is used: the chosen
+  // one, else the detected one, else the server is asked now, else the person is asked.
+  const submit = async () => {
+    if (selected === null || busy || checkingKind) return;
+    if (selected.promptMode !== "freeform") {
+      setHint(null);
+      void generation.start({
+        templateId: selected.id,
+        prompt: undefined,
+        kind: category,
+        model: modelChoice ?? undefined,
+      });
+      return;
+    }
+    if (prompt.trim() === "") {
+      setHint("Describe what you want to build first.");
+      return;
+    }
+
+    let kind: BlueprintKind | null = chosenKind ?? (detection.settled ? detection.kind : null);
+    if (kind === null && !detection.settled) {
+      setCheckingKind(true);
+      try {
+        kind = await detectKindRequest(prompt.trim());
+      } catch {
+        kind = null;
+      } finally {
+        setCheckingKind(false);
       }
     }
+    if (!knownKind(kind)) {
+      setChooser("unsure");
+      return;
+    }
+
+    const target = catalog?.templates.find((item) => item.category === kind && item.promptMode === "freeform");
+    if (target === undefined) {
+      setChooser("unsure");
+      return;
+    }
+    if (target.locked) {
+      openPlans();
+      return;
+    }
+    setChosenKind(kind);
     setHint(null);
     void generation.start({
-      templateId: selected.id,
-      prompt: selected.promptMode === "freeform" ? prompt.trim() : undefined,
-      kind: category,
+      templateId: target.id,
+      prompt: prompt.trim(),
+      kind,
       model: modelChoice ?? undefined,
     });
   };
@@ -121,12 +188,30 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const pickExample = (example: string) => {
     setSelectedId(null);
     changePrompt(example);
+    // An example belongs to the category it was listed under, so there is nothing to detect.
+    setChosenKind(sheetCategory);
     setSheetOpen(false);
   };
 
   const openPlans = () => {
     window.open(APP_LINKS.plans, "_blank", "noopener,noreferrer");
   };
+
+  // The line under the box. It only exists for the person's own prompt: the question when it is
+  // open, otherwise once the prompt is long enough.
+  const shownKind = chosenKind ?? detection.kind;
+  const kindMode: KindLineMode | null = !ownPrompt
+    ? null
+    : chooser !== "closed"
+      ? "choose"
+      : !detection.active
+        ? null
+        : shownKind !== null
+          ? "sure"
+          : detection.settled
+            ? "choose"
+            : "checking";
+  const kindUnsure = kindMode === "choose" && chosenKind === null && (chooser === "unsure" || chooser === "closed");
 
   const modelSlot = hasModels ? (
     <ModelPicker
@@ -180,16 +265,31 @@ export function HomeScreen({ user }: { user: AuthUser }) {
 
           <PromptCard
             copy={copy}
-            template={selected}
+            template={ownPrompt ? sheetFreeform : selected}
             prompt={prompt}
             onChangePrompt={changePrompt}
-            canUseFreeform={canUseFreeform}
+            canUseFreeform={ownPrompt ? sheetCanUseFreeform : canUseFreeform}
             onChangeTemplate={() => {
               if (!busy) setSelectedId(null);
             }}
             modelSlot={modelSlot}
             isGenerating={busy}
           />
+
+          {kindMode !== null && (
+            <KindLine
+              mode={kindMode}
+              kind={chosenKind ?? detection.kind}
+              chosen={chosenKind !== null}
+              unsure={kindUnsure}
+              categories={categories}
+              onChange={() => setChooser("change")}
+              onChoose={(next) => {
+                setChosenKind(next);
+                setChooser("closed");
+              }}
+            />
+          )}
 
           <GenerationPanel
             state={generation.state}
@@ -205,12 +305,12 @@ export function HomeScreen({ user }: { user: AuthUser }) {
 
           <Button
             size="lg"
-            disabled={selected === null || busy}
-            onClick={submit}
-            aria-busy={busy}
+            disabled={selected === null || busy || checkingKind}
+            onClick={() => void submit()}
+            aria-busy={busy || checkingKind}
             className="h-12 w-full shrink-0 rounded-xl text-base"
           >
-            {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+            {(busy || checkingKind) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
             Generate Blueprint
           </Button>
 
@@ -242,14 +342,14 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             open={sheetOpen}
             onOpenChange={setSheetOpen}
             domains={catalog.domains}
-            templates={inView}
+            templates={sheetView}
             selectedTemplateId={selected?.id ?? null}
             onSelectTemplate={(template) => {
               selectTemplate(template);
               setSheetOpen(false);
             }}
             onLockedTemplatePress={openPlans}
-            examples={canUseFreeform ? copy.examples : []}
+            examples={sheetCanUseFreeform ? copy.examples : []}
             onPickExample={pickExample}
           />
         </>
