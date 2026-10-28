@@ -8,6 +8,7 @@ import { AUTH_LIMITED_PATHS, authEmailLimiter, authIpLimiter } from "./middlewar
 import { requestId } from "./middleware/requestId";
 import { assertKindGenerationReady } from "./lib/kind-tools";
 import { inngestHandler } from "./lib/inngest/serve";
+import { READ_IMAGES_BODY_LIMIT } from "./routes/readImages";
 
 /**
  * Build all three category tools once at startup. A schema, prompt or registry mismatch is
@@ -98,6 +99,13 @@ app.use((req, res, next) => {
   // those calls fail with 413.
   if (req.path === "/api/inngest" || req.path.startsWith("/api/inngest/")) {
     json({ limit: "4mb" })(req, res, next);
+    return;
+  }
+  // Photo reading carries up to three small pictures as base64. Only this exact path gets the
+  // larger limit. Every other route keeps the default 100 kb. Vercel itself refuses bodies above
+  // 4.5 MB, so this stays under that.
+  if (req.path === "/api/generate/read-images") {
+    json({ limit: READ_IMAGES_BODY_LIMIT })(req, res, next);
     return;
   }
   json()(req, res, next);
