@@ -1,5 +1,6 @@
 "use client";
 
+import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, CircleAlert, LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 import Image from "next/image";
 import { useState } from "react";
@@ -7,7 +8,7 @@ import { CategoryPicker } from "@/components/home/category-picker";
 import { GenerationPanel } from "@/components/home/generation-panel";
 import { KindLine, type KindLineMode } from "@/components/home/kind-line";
 import { ModelPicker } from "@/components/home/model-picker";
-import { PromptCard } from "@/components/home/prompt-card";
+import { MAX_PROMPT_CHARS, PromptCard } from "@/components/home/prompt-card";
 import { TemplateSheet } from "@/components/home/template-sheet";
 import { Button } from "@/components/ui/button";
 import { useGeneration } from "@/hooks/use-generation";
@@ -15,8 +16,12 @@ import { useGreeting } from "@/hooks/use-greeting";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { useKindDetection } from "@/hooks/use-kind-detection";
 import { useModels } from "@/hooks/use-models";
+import { usePhotoAttachments } from "@/hooks/use-photo-attachments";
+import { sessionQueryKey } from "@/hooks/use-session";
 import { useTemplates } from "@/hooks/use-templates";
+import { describeApiError } from "@/lib/api/describe-error";
 import { detectKindRequest } from "@/lib/api/detect-kind";
+import { readImagesRequest } from "@/lib/api/read-images";
 import type { AuthUser } from "@/lib/api/types";
 import type { BlueprintKind, Template } from "@/lib/api/templates";
 import { APP_LINKS } from "@/lib/app-links";
@@ -37,6 +42,12 @@ import { CATEGORY_COPY } from "@/lib/category-copy";
  * box as "Looks like X . Change" (components/home/kind-line.tsx). When the server is not sure, the
  * person is asked and Generate waits, so no credit is spent on a wrong guess. A template always
  * sets its own category.
+ *
+ * Photos: with pictures attached, Generate first has the AI read them (POST /api/generate/read-images,
+ * paid plans, uses credits), writes what it read into the box after "From your photos:", removes
+ * the pictures and stops. The person checks the text and presses Generate again. The pictures are
+ * never stored, and the reading is shown before the blueprint's credit is spent. A picture-only
+ * prompt (empty text) works the same way.
  *
  * Nothing here syncs state in an effect. What is selected is worked out while rendering from the
  * catalog plus two small choices (the category and the template the person tapped).
@@ -61,6 +72,10 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   // The five-kinds question under the box: closed, opened by Change, or opened because it was not sure.
   const [chooser, setChooser] = useState<"closed" | "change" | "unsure">("closed");
   const [checkingKind, setCheckingKind] = useState(false);
+  const photos = usePhotoAttachments();
+  const queryClient = useQueryClient();
+  const [reading, setReading] = useState(false);
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
 
   const catalog = templates.data;
   const categories = catalog?.categories ?? [];
@@ -108,6 +123,16 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   // even while only one model is active. Coming-soon models stay locked in the sheet.
   const hasModels = modelList.length > 0;
 
+  // The camera is off when the plan has no credits to spend on reading (free) or when the chosen
+  // model cannot read pictures. Before the model list loads the server decides.
+  const chosenModel = modelList.find((model) => model.id === modelChoice) ?? modelList.find((model) => model.recommended);
+  const cameraBlockedReason: string | null =
+    user.credits === null
+      ? "Reading photos is on paid plans. See plans to unlock it, or describe your idea in words."
+      : hasModels && chosenModel?.supportsImages !== true
+        ? "This model can't read photos. Pick a different model."
+        : null;
+
   const changeCategory = (next: BlueprintKind) => {
     setCategoryChoice(next);
     setSelectedId(null);
@@ -124,6 +149,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const changePrompt = (value: string) => {
     setPrompt(value);
     setHint(null);
+    setPhotoNotice(null);
     if (value.trim() === "") {
       setChosenKind(null);
       setChooser("closed");
@@ -133,8 +159,49 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   // Generate stays tappable. An empty prompt gets a short message instead of a greyed-out button.
   // For the person's own prompt the kind is settled first, before any credit is used: the chosen
   // one, else the detected one, else the server is asked now, else the person is asked.
+  // Pictures first: the AI reads them into the box and the person checks the text. Nothing is
+  // generated yet. On any failure the pictures stay, so the person can try again, and the server
+  // has charged nothing (it charges only after a successful read).
+  const readPhotos = async () => {
+    setReading(true);
+    setHint(null);
+    setPhotoNotice(null);
+    try {
+      const result = await readImagesRequest({
+        images: photos.payload(),
+        prompt,
+        model: modelChoice ?? undefined,
+      });
+      const label = "From your photos: ";
+      const typed = prompt.trim();
+      const joined = typed === "" ? `${label}${result.text}` : `${typed}\n\n${label}${result.text}`;
+      const cut = joined.length > MAX_PROMPT_CHARS;
+      setPrompt(cut ? joined.slice(0, MAX_PROMPT_CHARS) : joined);
+      // What the box says changed, so the kind is worked out again from the new text.
+      setChosenKind(null);
+      setChooser("closed");
+      photos.clear();
+      setPhotoNotice(
+        `${result.creditsCharged} ${result.creditsCharged === 1 ? "credit was" : "credits were"} used to read your photos. They are not saved. Check the text, then press Generate.${cut ? " The text was shortened to fit." : ""}`,
+      );
+      void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
+    } catch (error) {
+      setHint(describeApiError(error, "Couldn't read the photos. Nothing was charged. Try again."));
+    } finally {
+      setReading(false);
+    }
+  };
+
   const submit = async () => {
-    if (selected === null || busy || checkingKind) return;
+    if (selected === null || busy || checkingKind || reading || photos.preparing) return;
+    if (selected.promptMode === "freeform" && photos.items.length > 0) {
+      if (cameraBlockedReason !== null) {
+        setHint(cameraBlockedReason);
+        return;
+      }
+      await readPhotos();
+      return;
+    }
     if (selected.promptMode !== "freeform") {
       setHint(null);
       void generation.start({
@@ -273,7 +340,10 @@ export function HomeScreen({ user }: { user: AuthUser }) {
               if (!busy) setSelectedId(null);
             }}
             modelSlot={modelSlot}
-            isGenerating={busy}
+            isGenerating={busy || reading}
+            photos={photos}
+            cameraBlockedReason={cameraBlockedReason}
+            photoNotice={photoNotice}
           />
 
           {kindMode !== null && (
@@ -305,13 +375,13 @@ export function HomeScreen({ user }: { user: AuthUser }) {
 
           <Button
             size="lg"
-            disabled={selected === null || busy || checkingKind}
+            disabled={selected === null || busy || checkingKind || reading || photos.preparing}
             onClick={() => void submit()}
-            aria-busy={busy || checkingKind}
+            aria-busy={busy || checkingKind || reading}
             className="h-12 w-full shrink-0 rounded-xl text-base"
           >
-            {(busy || checkingKind) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-            Generate Blueprint
+            {(busy || checkingKind || reading) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
+            {reading ? "Reading your photos" : "Generate Blueprint"}
           </Button>
 
           {keyboardHeight === 0 && (
