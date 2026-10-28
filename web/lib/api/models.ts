@@ -11,6 +11,8 @@ export interface ModelDefinition {
   provider: "anthropic" | "google" | "openai" | "fable";
   status: "active" | "coming_soon";
   recommended: boolean;
+  /** Can read photos. Missing or false: the camera is switched off for this model. */
+  supportsImages?: boolean;
 }
 
 export interface ModelCatalog {
