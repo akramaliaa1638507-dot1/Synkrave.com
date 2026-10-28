@@ -7,6 +7,7 @@ import auth from "./auth";
 import billing from "./billing";
 import cron from "./cron";
 import database from "./database";
+import detectKind from "./detectKind";
 import feedback from "./feedback";
 import generate from "./generate";
 import generateAsync from "./generateAsync";
@@ -41,6 +42,7 @@ import webhooks from "./webhooks";
  *                 session-auth'd — see routes/cron.ts)
  *   signed in  everything else, including /api/generate, /api/templates, /api/models,
  *              POST /api/generate/start, GET /api/generate/:id/status (async, Inngest job),
+ *              POST /api/generate/detect-kind (what a prompt looks like, no credit, no AI),
  *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
  *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
  *              GET /api/projects/:id/check, POST /api/projects/:id/fix,
@@ -94,6 +96,7 @@ router.use(passwordReset);
 router.use("/generate", requireAuth);
 router.use(generate);
 router.use(generateAsync);
+router.use(detectKind);
 router.use(projects);
 router.use(projectCheck);
 router.use(projectEdit);
