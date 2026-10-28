@@ -1,6 +1,7 @@
 "use client";
 
 import { useQueryClient } from "@tanstack/react-query";
+import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { sessionQueryKey } from "@/hooks/use-session";
 import { ApiError, isTransient } from "@/lib/api/client";
@@ -10,6 +11,7 @@ import {
   startGeneration,
   type StartGenerationInput,
 } from "@/lib/api/generation";
+import { createProjectFromGeneration } from "@/lib/api/projects";
 import type { BlueprintKind } from "@/lib/api/templates";
 
 /**
@@ -18,14 +20,19 @@ import type { BlueprintKind } from "@/lib/api/templates";
  * been refunded by the server. Credits shown in the header are refreshed after the start and after
  * the end, because the server spends and refunds them.
  *
+ * When the run finishes with a usable blueprint, it is saved as a project (POST /api/projects) and
+ * the person is taken to that project's page. If saving fails the state stays "completed" with
+ * projectId null, and retrySave tries again (the server does not create a second project).
+ *
  * There is no cancel: the server has no cancel route. Leaving the page stops the waiting, not the run.
  */
 export type GenerationState =
   | { phase: "idle" }
   | { phase: "starting" }
   | { phase: "running"; generationId: string }
+  | { phase: "saving"; generationId: string }
   | { phase: "failed"; message: string; generationId?: string }
-  | { phase: "completed"; generationId: string; kind: BlueprintKind | null; usable: boolean };
+  | { phase: "completed"; generationId: string; kind: BlueprintKind | null; usable: boolean; projectId: string | null };
 
 const GIVE_UP_AFTER_MS = 6 * 60 * 1000;
 const MAX_POLL_FAILURES = 3;
@@ -68,7 +75,7 @@ async function waitForOutcome(generationId: string, pollAfterMs: number, signal:
       const status = await fetchGenerationStatus(generationId, signal);
       failures = 0;
       if (status.status === "completed") {
-        return { phase: "completed", generationId, kind: status.kind ?? null, usable: status.usable };
+        return { phase: "completed", generationId, kind: status.kind ?? null, usable: status.usable, projectId: null };
       }
       if (status.status === "failed") {
         return { phase: "failed", message: status.message, generationId };
@@ -89,6 +96,7 @@ async function waitForOutcome(generationId: string, pollAfterMs: number, signal:
 
 export function useGeneration() {
   const queryClient = useQueryClient();
+  const router = useRouter();
   const [state, setState] = useState<GenerationState>({ phase: "idle" });
   const controllerRef = useRef<AbortController | null>(null);
 
@@ -103,6 +111,32 @@ export function useGeneration() {
   const refreshCredits = useCallback(() => {
     void queryClient.invalidateQueries({ queryKey: sessionQueryKey });
   }, [queryClient]);
+
+  /**
+   * Saves the finished run as a project and opens it. A blueprint that failed the server's checks is
+   * not saved. On a failure the state stays "completed" with projectId null so the panel can offer
+   * another try.
+   */
+  const saveAndOpen = useCallback(
+    async (outcome: Extract<GenerationState, { phase: "completed" }>, signal: AbortSignal) => {
+      if (!outcome.usable) {
+        setState(outcome);
+        return;
+      }
+      setState({ phase: "saving", generationId: outcome.generationId });
+      try {
+        const project = await createProjectFromGeneration(outcome.generationId, signal);
+        if (signal.aborted) return;
+        void queryClient.invalidateQueries({ queryKey: ["projects"] });
+        setState({ ...outcome, projectId: project.id });
+        router.push(`/project/${encodeURIComponent(project.id)}`);
+      } catch {
+        if (signal.aborted) return;
+        setState(outcome);
+      }
+    },
+    [queryClient, router],
+  );
 
   const start = useCallback(
     async (input: StartGenerationInput) => {
@@ -119,7 +153,11 @@ export function useGeneration() {
         const outcome = await waitForOutcome(started.generationId, started.pollAfterMs, signal);
         if (signal.aborted) return;
         refreshCredits();
-        setState(outcome);
+        if (outcome.phase === "completed") {
+          await saveAndOpen(outcome, signal);
+        } else {
+          setState(outcome);
+        }
       } catch (error) {
         if (signal.aborted) return;
         refreshCredits();
@@ -128,14 +166,26 @@ export function useGeneration() {
         if (controllerRef.current === controller) controllerRef.current = null;
       }
     },
-    [refreshCredits],
+    [refreshCredits, saveAndOpen],
   );
+
+  /** Tries again to save a finished run whose project could not be saved. */
+  const retrySave = useCallback(async () => {
+    if (controllerRef.current !== null || state.phase !== "completed") return;
+    const controller = new AbortController();
+    controllerRef.current = controller;
+    try {
+      await saveAndOpen(state, controller.signal);
+    } finally {
+      if (controllerRef.current === controller) controllerRef.current = null;
+    }
+  }, [saveAndOpen, state]);
 
   const reset = useCallback(() => {
     if (controllerRef.current === null) setState({ phase: "idle" });
   }, []);
 
-  const isBusy = state.phase === "starting" || state.phase === "running";
+  const isBusy = state.phase === "starting" || state.phase === "running" || state.phase === "saving";
 
-  return { state, start, reset, isBusy };
+  return { state, start, retrySave, reset, isBusy };
 }
