@@ -7,6 +7,7 @@ import type { ReactNode } from "react";
 import { BottomTabs, TopNav } from "@/components/app/bottom-tabs";
 import { BrandMark } from "@/components/app/brand-mark";
 import { MainMenu } from "@/components/app/main-menu";
+import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
 import { APP_LINKS } from "@/lib/app-links";
 import type { AuthUser } from "@/lib/api/types";
 import { upgradeLabel } from "@/lib/plan-cta";
@@ -67,12 +68,17 @@ function CreditsChip({ user }: { user: AuthUser }) {
 export function AppShell({ user, children, layout = "page" }: { user: AuthUser; children: ReactNode; layout?: ShellLayout }) {
   const pathname = usePathname();
   const fixed = layout !== "page";
+  // While the phone keyboard is open, the screens that fill the display take the height that is left
+  // above it and the bottom tabs go away, so the prompt box and the Generate button stay in view.
+  const keyboardHeight = useKeyboardHeight();
+  const keyboardOpen = fixed && keyboardHeight > 0;
 
   return (
     <div
+      style={keyboardOpen ? { height: keyboardHeight } : undefined}
       className={cn(
         "mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-3xl md:px-6",
-        fixed ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh",
+        fixed ? (keyboardOpen ? "md:h-auto md:min-h-dvh" : "h-dvh md:h-auto md:min-h-dvh") : "min-h-dvh",
       )}
     >
       <header className="flex h-14 shrink-0 items-center gap-2 md:h-16">
@@ -99,7 +105,7 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
       >
         {children}
       </main>
-      {fixed && <BottomTabs />}
+      {fixed && !keyboardOpen && <BottomTabs />}
     </div>
   );
 }
