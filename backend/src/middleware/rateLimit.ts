@@ -24,6 +24,9 @@ import { HttpError } from "../lib/http";
  *   EDIT_PREVIEW_LIMIT   edit previews per signed-in user per 10 minutes, default 10 (each one costs money,
  *                        and a rejected preview is not charged to the person)
  *   EDIT_ESTIMATE_LIMIT  edit estimates per signed-in user per 5 minutes, default 120 (no model call)
+ *   PROVIDER_ACTION_LIMIT  connect, push and deploy requests per signed-in user per 10 minutes, default 30
+ *                        (each one calls GitHub, Bitbucket or Vercel from our server)
+ *   PROVIDER_STATUS_LIMIT  deploy status checks per signed-in user per 5 minutes, default 300
  *   RATE_LIMIT_DISABLED  "true" switches all of it off (emergency use)
  * Under test (NODE_ENV=test) limiting is off unless RATE_LIMIT_IN_TESTS=true.
  */
@@ -160,6 +163,27 @@ export const editEstimateLimiter = buildLimiter({
   name: "edit-estimate",
   windowMs: WINDOW_GENERATE_MS,
   limit: () => intFromEnv("EDIT_ESTIMATE_LIMIT", 120),
+  key: (req) => req.auth?.user.id ?? ipKey(req),
+});
+
+/**
+ * Routes that send a person's token to GitHub, Bitbucket or Vercel, or push and deploy with it. Without
+ * a cap, the connect routes would let any account test stolen tokens against those services from
+ * our server (and get our address blocked), and a loop could flood a person's own repositories.
+ * Mount it AFTER requireAuth.
+ */
+export const providerActionLimiter = buildLimiter({
+  name: "provider-action",
+  windowMs: WINDOW_EDIT_PREVIEW_MS,
+  limit: () => intFromEnv("PROVIDER_ACTION_LIMIT", 30),
+  key: (req) => req.auth?.user.id ?? ipKey(req),
+});
+
+/** The deploy status check the web app makes every 2 seconds while a Vercel preview builds. */
+export const providerStatusLimiter = buildLimiter({
+  name: "provider-status",
+  windowMs: WINDOW_GENERATE_MS,
+  limit: () => intFromEnv("PROVIDER_STATUS_LIMIT", 300),
   key: (req) => req.auth?.user.id ?? ipKey(req),
 });
 
