@@ -21,6 +21,9 @@ import { HttpError } from "../lib/http";
  *   GENERATE_LIMIT       generations per signed-in user per 5 minutes, default 12
  *   GENERATE_STATUS_LIMIT  generation status polls per signed-in user per 5 minutes, default 300
  *   READ_IMAGES_LIMIT    photo reads per signed-in user per hour, default 8 (each one costs money)
+ *   EDIT_PREVIEW_LIMIT   edit previews per signed-in user per 10 minutes, default 10 (each one costs money,
+ *                        and a rejected preview is not charged to the person)
+ *   EDIT_ESTIMATE_LIMIT  edit estimates per signed-in user per 5 minutes, default 120 (no model call)
  *   RATE_LIMIT_DISABLED  "true" switches all of it off (emergency use)
  * Under test (NODE_ENV=test) limiting is off unless RATE_LIMIT_IN_TESTS=true.
  */
@@ -28,6 +31,7 @@ import { HttpError } from "../lib/http";
 const WINDOW_AUTH_MS = 15 * 60 * 1000;
 const WINDOW_GENERATE_MS = 5 * 60 * 1000;
 const WINDOW_READ_IMAGES_MS = 60 * 60 * 1000;
+const WINDOW_EDIT_PREVIEW_MS = 10 * 60 * 1000;
 
 function intFromEnv(name: string, fallback: number): number {
   const value = Number(process.env[name]);
@@ -137,6 +141,25 @@ export const readImagesLimiter = buildLimiter({
   name: "read-images",
   windowMs: WINDOW_READ_IMAGES_MS,
   limit: () => intFromEnv("READ_IMAGES_LIMIT", 8),
+  key: (req) => req.auth?.user.id ?? ipKey(req),
+});
+
+/**
+ * Edit previews run the AI model but charge the person nothing until Accept, so a rejected preview
+ * costs us money. This keeps bursts and loops in check. Mount it AFTER requireAuth.
+ */
+export const editPreviewLimiter = buildLimiter({
+  name: "edit-preview",
+  windowMs: WINDOW_EDIT_PREVIEW_MS,
+  limit: () => intFromEnv("EDIT_PREVIEW_LIMIT", 10),
+  key: (req) => req.auth?.user.id ?? ipKey(req),
+});
+
+/** The credit estimate under the edit box. No model call, but it is asked for while the person types. */
+export const editEstimateLimiter = buildLimiter({
+  name: "edit-estimate",
+  windowMs: WINDOW_GENERATE_MS,
+  limit: () => intFromEnv("EDIT_ESTIMATE_LIMIT", 120),
   key: (req) => req.auth?.user.id ?? ipKey(req),
 });
 
