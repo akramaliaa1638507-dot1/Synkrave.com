@@ -86,6 +86,18 @@ export function AdminStatsScreen({ userId }: { userId: string }) {
             <Fact label="Pending" value={String(stats.generations.pending30)} />
             <Fact label="AI cost, 7 days" value={usd(stats.generations.costUsd7)} />
             <Fact label="AI cost, 30 days" value={usd(stats.generations.costUsd30)} />
+            {stats.generations.discardedPreviews !== undefined && (
+              <>
+                <Fact
+                  label="Discarded previews, 30 days"
+                  value={`${stats.generations.discardedPreviews.last30} previews, ${usd(stats.generations.discardedPreviews.costUsd30)}`}
+                />
+                <Fact
+                  label="Total AI cost, 30 days"
+                  value={usd(stats.generations.costUsd30 + stats.generations.discardedPreviews.costUsd30)}
+                />
+              </>
+            )}
             <SubHeading text="Top models" />
             {stats.generations.topModels.length === 0 ? (
               <p className="text-[13px] text-muted-foreground">No generations yet.</p>
