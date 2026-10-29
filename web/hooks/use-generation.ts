@@ -16,7 +16,7 @@ import type { BlueprintKind } from "@/lib/api/templates";
 
 /**
  * One generation at a time: start it, then ask for the answer every couple of seconds. The same
- * rules as Test 6 on the diagnostics page: give up after 6 minutes, and a failed run has already
+ * rules as the old diagnostics page had: give up after 6 minutes, and a failed run has already
  * been refunded by the server. Credits shown in the header are refreshed after the start and after
  * the end, because the server spends and refunds them.
  *
