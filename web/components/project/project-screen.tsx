@@ -1,16 +1,18 @@
 "use client";
 
-import { ArrowLeft, Download, LoaderCircle, Rocket } from "lucide-react";
+import { ArrowLeft, Download, GitBranch, LoaderCircle, Rocket } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { BlueprintCard } from "@/components/project/blueprint-card";
 import { CheckPanel } from "@/components/project/check-panel";
 import { DiagramView } from "@/components/project/diagram-view";
 import { EditBar, EditChat, type ChatTurn } from "@/components/project/edit-chat";
+import { GitSheet } from "@/components/project/git-sheet";
 import { HistoryPanel } from "@/components/project/history-panel";
 import { VercelSheet } from "@/components/project/vercel-sheet";
 import { TAB_PANEL_ID, TabBar, tabDomId, type TabItem } from "@/components/project/project-tabs";
 import { Button } from "@/components/ui/button";
+import { useGitPush } from "@/hooks/use-git-push";
 import { usePreviewFix, useProjectCheck } from "@/hooks/use-project-check";
 import { useAcceptEdit, usePreviewEdit, useRejectEdit } from "@/hooks/use-project-edit";
 import { useVercelPreview } from "@/hooks/use-vercel-preview";
@@ -24,7 +26,7 @@ import { slugify } from "@/lib/blueprint-view";
 import { diffBlueprints } from "@/lib/blueprint-diff";
 
 /**
- * One saved project. Header: back arrow, name, version badge, Preview (website projects only), Export (ZIP). Five tabs:
+ * One saved project. Header: back arrow, name, version badge, Preview (website projects only), Git, Export (ZIP). Five tabs:
  *   Diagram  the blueprint as cards (components/project/diagram-view.tsx)
  *   Details  the local schema check, the JSON, Download and Copy (components/project/blueprint-card.tsx)
  *   History  the chat edits saved so far (components/project/history-panel.tsx)
@@ -38,8 +40,9 @@ import { diffBlueprints } from "@/lib/blueprint-diff";
  * "Run again". Check and fix uses the same two steps: "Fix with AI" opens the Changes tab with a
  * preview card, and Accept saves it, after which the check runs again. Preview opens a sheet
  * (components/project/vercel-sheet.tsx) that connects Vercel and deploys the saved blueprint. The
- * deploy state lives here, so it keeps being checked while the sheet is closed. NOT built yet: the
- * Git push sheet.
+ * deploy state lives here, so it keeps being checked while the sheet is closed. Git opens a sheet
+ * (components/project/git-sheet.tsx) that connects GitHub or Bitbucket and pushes the saved
+ * blueprint to a repository. Its state lives here too. Nothing from the plan is left to build.
  */
 type Tab = "diagram" | "details" | "history" | "check" | "changes";
 
@@ -82,6 +85,8 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
   const previewFix = usePreviewFix(userId, projectId);
   const [vercelOpen, setVercelOpen] = useState(false);
   const vercel = useVercelPreview(userId, projectId, vercelOpen);
+  const [gitOpen, setGitOpen] = useState(false);
+  const git = useGitPush(userId, projectId, gitOpen);
   const [zipBusy, setZipBusy] = useState(false);
   const [zipError, setZipError] = useState<string | null>(null);
   const [tabChoice, setTabChoice] = useState<Tab>("diagram");
@@ -260,6 +265,12 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
           </Button>
         )}
         {data !== undefined && (
+          <Button variant="outline" size="sm" onClick={() => setGitOpen(true)} aria-label="Push to Git">
+            {git.pushing !== null ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <GitBranch aria-hidden="true" className="size-4" />}
+            <span className="max-sm:sr-only">Git</span>
+          </Button>
+        )}
+        {data !== undefined && (
           <Button variant="outline" size="sm" onClick={() => void downloadZip()} disabled={zipBusy} aria-label="Download project as ZIP">
             {zipBusy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}
             <span className="max-sm:sr-only">Export</span>
@@ -339,6 +350,7 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
 
       <EditBar userId={userId} projectId={projectId} onSend={send} busy={busy} disabledReason={editBlockedReason} />
 
+      {data !== undefined && <GitSheet open={gitOpen} onOpenChange={setGitOpen} projectName={data.name} git={git} />}
       {data !== undefined && data.kind === "website" && <VercelSheet open={vercelOpen} onOpenChange={setVercelOpen} vercel={vercel} />}
     </div>
   );
