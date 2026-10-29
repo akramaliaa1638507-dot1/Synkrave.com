@@ -408,12 +408,47 @@ CREATE TABLE helper_chat_usage (
 
 CREATE INDEX helper_chat_usage_day_idx ON helper_chat_usage (day);
 
+/* -------------------------------------------------------------------------- */
+/* edit_proposals                                                             */
+/* -------------------------------------------------------------------------- */
+
+CREATE TABLE edit_proposals (
+  id             uuid PRIMARY KEY DEFAULT gen_random_uuid(),
+  user_id        uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  project_id     uuid NOT NULL REFERENCES projects(id) ON DELETE CASCADE,
+  base_revision  integer NOT NULL,
+  revision       integer NOT NULL,
+  instruction    text NOT NULL,
+  model          text NOT NULL,
+  kind           text NOT NULL,
+  blueprint      jsonb NOT NULL,
+  summary        text NOT NULL DEFAULT '',
+  applied        integer NOT NULL DEFAULT 0,
+  input_tokens   integer NOT NULL,
+  output_tokens  integer NOT NULL,
+  cost_micro_usd bigint NOT NULL,
+  credits        integer NOT NULL,
+  status         text NOT NULL DEFAULT 'open',
+  generation_id  uuid REFERENCES generation_history(id) ON DELETE SET NULL,
+  claimed_at     timestamptz,
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  expires_at     timestamptz NOT NULL,
+  decided_at     timestamptz,
+  CONSTRAINT edit_proposals_status_valid CHECK (status IN ('open', 'accepting', 'accepted', 'rejected', 'stale', 'expired')),
+  CONSTRAINT edit_proposals_revisions_positive CHECK (base_revision > 0 AND revision > 0),
+  CONSTRAINT edit_proposals_usage_non_negative CHECK (input_tokens >= 0 AND output_tokens >= 0 AND cost_micro_usd >= 0 AND credits >= 0),
+  CONSTRAINT edit_proposals_instruction_length CHECK (char_length(btrim(instruction)) BETWEEN 1 AND 4000)
+);
+
+CREATE UNIQUE INDEX edit_proposals_one_active_per_project_uidx ON edit_proposals (project_id) WHERE status IN ('open', 'accepting');
+CREATE INDEX edit_proposals_user_created_idx ON edit_proposals (user_id, created_at);
+
 COMMIT;
 
 /* -------------------------------------------------------------------------- */
 /* Post-run sanity checks (run separately)                                    */
 /* -------------------------------------------------------------------------- */
--- Expect 15 tables:
+-- Expect 16 tables:
 -- SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
 -- Expect 0 rows (the removed constraint must not exist):
 -- SELECT conname FROM pg_constraint WHERE conname = 'generation_history_free_tier_template_only';
