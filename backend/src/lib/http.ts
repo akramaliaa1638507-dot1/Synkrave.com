@@ -174,6 +174,22 @@ export const errorHandler: ErrorRequestHandler = async (error: unknown, req, res
     return;
   }
 
+  // Body problems that are the caller's fault, not ours: no 500, no log line, no Sentry event.
+  if (bodyParserType === "encoding.unsupported") {
+    res.status(415).json({ error: { code: "unsupported_encoding", message: "Compressed request bodies are not accepted." } });
+    return;
+  }
+
+  if (bodyParserType === "charset.unsupported") {
+    res.status(415).json({ error: { code: "unsupported_charset", message: "Send the request body as UTF-8." } });
+    return;
+  }
+
+  if (bodyParserType === "request.aborted" || bodyParserType === "request.size.invalid") {
+    res.status(400).json({ error: { code: "invalid_request", message: "The request body could not be read." } });
+    return;
+  }
+
   const errorId = requestIdOf(req);
   logUnexpected(errorId, error, req);
   await captureServerError(error, { requestId: errorId, method: req.method, path: req.path, status: 500 });
