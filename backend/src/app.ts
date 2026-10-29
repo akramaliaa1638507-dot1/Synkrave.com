@@ -6,6 +6,8 @@ import { errorHandler, notFoundHandler } from "./lib/http";
 import { corsAllowsOrigin, isKnownOrigin, warnIfLocalhostTrusted } from "./lib/allowedOrigins";
 import { AUTH_LIMITED_PATHS, authEmailLimiter, authIpLimiter } from "./middleware/rateLimit";
 import { requestId } from "./middleware/requestId";
+import { apiSecurityHeaders } from "./middleware/securityHeaders";
+import { requireAuth } from "./middleware/auth";
 import { assertKindGenerationReady } from "./lib/kind-tools";
 import { inngestHandler } from "./lib/inngest/serve";
 import { READ_IMAGES_BODY_LIMIT } from "./routes/readImages";
@@ -44,6 +46,7 @@ const trustProxyHops = trustProxyRaw ? Number(trustProxyRaw) : Number.NaN;
 app.set("trust proxy", Number.isInteger(trustProxyHops) && trustProxyHops >= 0 ? trustProxyHops : 1);
 
 app.use(requestId);
+app.use("/api", apiSecurityHeaders);
 
 /**
  * CORS
@@ -90,9 +93,19 @@ app.use(
  * others. This must run before json() and must be checked by exact path, not prefix,
  * so no other /api route is affected.
  */
+/**
+ * Compressed request bodies are refused (inflate: false) everywhere except /api/inngest.
+ * CVE-2026-111181 (published 28 Oct 2026): in body-parser 1.20.8 and earlier, one gzip request with
+ * extra bytes after the compressed data crashes the whole process, and it works before any sign-in
+ * check. Fixed in body-parser 1.20.9 (backend/package.json "overrides" pulls that in). Our own
+ * clients and Lemon Squeezy send plain JSON, so refusing compression costs nothing and closes the hole
+ * even if the lock file is behind. Inngest is left as it was, because I could not confirm how its
+ * servers send bodies. It relies on the patched body-parser. When body-parser is at 1.20.9 or newer
+ * everywhere, inflate: false can stay: it is still the safer setting.
+ */
 app.use((req, res, next) => {
   if (req.path === "/api/webhooks/lemonsqueezy") {
-    express.raw({ type: "application/json" })(req, res, next);
+    express.raw({ type: "application/json", inflate: false })(req, res, next);
     return;
   }
   // Inngest sends function state with each call, up to 4 MB. The default 100 kb limit would make
@@ -103,12 +116,20 @@ app.use((req, res, next) => {
   }
   // Photo reading carries up to three small pictures as base64. Only this exact path gets the
   // larger limit. Every other route keeps the default 100 kb. Vercel itself refuses bodies above
-  // 4.5 MB, so this stays under that.
+  // 4.5 MB, so this stays under that. The person must be signed in BEFORE the large body is read
+  // (requireAuth does not look at the body), so a stranger cannot make the server read and parse
+  // 3.5 MB per request. The route checks the session again, which is one cheap lookup.
   if (req.path === "/api/generate/read-images") {
-    json({ limit: READ_IMAGES_BODY_LIMIT })(req, res, next);
+    requireAuth(req, res, (error?: unknown) => {
+      if (error !== undefined) {
+        next(error);
+        return;
+      }
+      json({ limit: READ_IMAGES_BODY_LIMIT, inflate: false })(req, res, next);
+    });
     return;
   }
-  json()(req, res, next);
+  json({ inflate: false })(req, res, next);
 });
 
 // Rate limits for sign-in and password reset. Mounted after the body is parsed, because the
