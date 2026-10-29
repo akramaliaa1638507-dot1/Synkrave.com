@@ -10,6 +10,7 @@ import { pushToGitHub } from "../lib/github-push";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { assertSecretBoxConfigured } from "../lib/secret-box";
 import { getAuth, requireAuth } from "../middleware/auth";
+import { providerActionLimiter } from "../middleware/rateLimit";
 
 /**
  * POST /api/projects/:projectId/export/github   { repo?, visibility? }
@@ -53,6 +54,7 @@ const router = Router();
 router.post(
   "/projects/:projectId/export/github",
   requireAuth,
+  providerActionLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const parsedId = projectIdSchema.safeParse(req.params["projectId"]);

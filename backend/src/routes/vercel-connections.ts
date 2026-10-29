@@ -5,6 +5,7 @@ import { assertSecretBoxConfigured } from "../lib/secret-box";
 import { deleteVercelConnection, getVercelConnection, saveVercelConnection } from "../lib/vercel-connections";
 import { verifyVercelToken, type VercelAuth } from "../lib/vercel-api";
 import { getAuth, requireAuth } from "../middleware/auth";
+import { providerActionLimiter } from "../middleware/rateLimit";
 
 /**
  * The saved Vercel connection, used to deploy a website preview.
@@ -56,6 +57,7 @@ router.get(
 router.put(
   "/vercel/connection",
   requireAuth,
+  providerActionLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
 

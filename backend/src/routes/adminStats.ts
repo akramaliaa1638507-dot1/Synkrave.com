@@ -1,6 +1,6 @@
 import { desc, gt, sql } from "drizzle-orm";
 import { Router } from "express";
-import { db, feedback, generationHistory, projects, users } from "../db";
+import { db, editProposals, feedback, generationHistory, projects, users } from "../db";
 import { asyncHandler } from "../lib/http";
 
 /**
@@ -12,6 +12,14 @@ import { asyncHandler } from "../lib/http";
  * No revenue: that waits until Lemon Squeezy is live. "active7" counts people whose last sign-in
  * was in the last 7 days, so someone who stays signed in is undercounted. Cost is the sum of the
  * cost recorded on each generation, so a run with no recorded cost counts as zero.
+ *
+ * Previews: a chat edit or a fix runs the model BEFORE the person decides, and only an accepted one
+ * becomes a generation_history row (with its cost). A preview that is rejected, goes stale or
+ * expires still cost us the provider's price, so it is counted separately in
+ * generations.discardedPreviews (from edit_proposals.cost_micro_usd). An "open" preview past its
+ * expiry time counts as discarded too, because the row is only marked expired when someone touches it.
+ * An accepted one is NOT counted there (its cost is already in costUsd7 and costUsd30), so the two
+ * can be added together without counting anything twice.
  */
 
 const router = Router();
@@ -27,7 +35,8 @@ router.get(
   asyncHandler(async (_req, res) => {
     const last30 = gt(generationHistory.createdAt, sql`now() - interval '30 days'`);
 
-    const [userRows, tierRows, genRows, modelRows, projectRows, feedbackRows] = await Promise.all([
+    const discarded = sql`(${editProposals.status} in ('rejected', 'stale', 'expired') or (${editProposals.status} = 'open' and ${editProposals.expiresAt} < now()))`;
+    const [userRows, tierRows, genRows, modelRows, projectRows, feedbackRows, previewRows] = await Promise.all([
       db
         .select({
           total: sql<number>`count(*)::int`,
@@ -82,12 +91,23 @@ router.get(
           average: sql<number>`coalesce(avg(${feedback.rating}), 0)::float8`,
         })
         .from(feedback),
+
+      db
+        .select({
+          last7: sql<number>`(count(*) filter (where ${discarded} and ${editProposals.createdAt} > now() - interval '7 days'))::int`,
+          last30: sql<number>`(count(*) filter (where ${discarded}))::int`,
+          cost7Micro: sql<number>`coalesce(sum(${editProposals.costMicroUsd}) filter (where ${discarded} and ${editProposals.createdAt} > now() - interval '7 days'), 0)::float8`,
+          cost30Micro: sql<number>`coalesce(sum(${editProposals.costMicroUsd}) filter (where ${discarded}), 0)::float8`,
+        })
+        .from(editProposals)
+        .where(gt(editProposals.createdAt, sql`now() - interval '30 days'`)),
     ]);
 
     const userRow = userRows[0];
     const genRow = genRows[0];
     const projectRow = projectRows[0];
     const feedbackRow = feedbackRows[0];
+    const previewRow = previewRows[0];
 
     const byTier: Record<string, number> = {};
     for (const row of tierRows) {
@@ -113,6 +133,12 @@ router.get(
         pending30: genRow?.pending30 ?? 0,
         costUsd7: microToUsd(genRow?.cost7Micro),
         costUsd30: microToUsd(genRow?.cost30Micro),
+        discardedPreviews: {
+          last7: previewRow?.last7 ?? 0,
+          last30: previewRow?.last30 ?? 0,
+          costUsd7: microToUsd(previewRow?.cost7Micro),
+          costUsd30: microToUsd(previewRow?.cost30Micro),
+        },
         topModels: modelRows.map((row: any) => ({
           model: row.model,
           count: row.count,

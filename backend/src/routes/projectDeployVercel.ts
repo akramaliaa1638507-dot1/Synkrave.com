@@ -8,6 +8,7 @@ import { assertSecretBoxConfigured } from "../lib/secret-box";
 import { deployPreviewToVercel, getVercelDeployment, vercelProjectName } from "../lib/vercel-api";
 import { loadVercelCredential, markVercelConnectionUsed } from "../lib/vercel-connections";
 import { getAuth, requireAuth } from "../middleware/auth";
+import { providerActionLimiter, providerStatusLimiter } from "../middleware/rateLimit";
 
 /**
  * Deploys a website project's preview to the signed-in person's own Vercel account.
@@ -55,6 +56,7 @@ function readProjectId(req: Request): string {
 router.post(
   "/projects/:projectId/deploy/vercel",
   requireAuth,
+  providerActionLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const projectId = readProjectId(req);
@@ -101,6 +103,7 @@ router.post(
 router.get(
   "/projects/:projectId/deploy/vercel/:deploymentId",
   requireAuth,
+  providerStatusLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const projectId = readProjectId(req);

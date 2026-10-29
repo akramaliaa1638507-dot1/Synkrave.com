@@ -6,6 +6,7 @@ import { verifyGitCredential, type GitCredential } from "../lib/git-providers";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { assertSecretBoxConfigured } from "../lib/secret-box";
 import { getAuth, requireAuth } from "../middleware/auth";
+import { providerActionLimiter } from "../middleware/rateLimit";
 
 /**
  * Saved GitHub / Bitbucket connections, used later to push an export to a repository.
@@ -21,6 +22,8 @@ import { getAuth, requireAuth } from "../middleware/auth";
  * The token is never returned, logged or echoed in an error. A token the provider refuses is a
  * 422 and nothing is saved. Without GIT_TOKEN_SECRET production answers 503 before any
  * provider call is made (see lib/secret-box.ts).
+ *
+ * Rate limited per person (providerActionLimiter on PUT), because each PUT sends a token to the provider.
  *
  * Errors: 404 unknown_provider / connection_not_found, 400 invalid_request / email_required,
  * 422 invalid_git_token / git_token_missing_permission, 429 git_provider_rate_limited,
@@ -61,6 +64,7 @@ router.get(
 router.put(
   "/git/connections/:provider",
   requireAuth,
+  providerActionLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const provider = readProvider(req);
