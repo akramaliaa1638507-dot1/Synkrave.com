@@ -107,18 +107,18 @@ export function sendRevisionConflict(res: Response, currentRevision: number): vo
   });
 }
 
-function clampRunCost(credits: number): number {
+export function clampRunCost(credits: number): number {
   return Math.min(MAX_RUN_COST_ROW, Math.max(MIN_RUN_COST_ROW, credits));
 }
 
 /** The summary as stored: trimmed, capped to the column's CHECK limit, null when empty. */
-function summaryOrNull(summary: string): string | null {
+export function summaryOrNull(summary: string): string | null {
   const trimmed = summary.trim();
   return trimmed.length === 0 ? null : trimmed.slice(0, MAX_EDIT_SUMMARY_CHARS);
 }
 
 /** Provider cost in micro-USD for the history row. Never throws: logging must not hide the real error. */
-function costMicroUsdOrNull(apiModelId: string, usage: EditTokenUsage | undefined): number | null {
+export function costMicroUsdOrNull(apiModelId: string, usage: EditTokenUsage | undefined): number | null {
   if (usage === undefined) {
     return null;
   }
@@ -130,7 +130,7 @@ function costMicroUsdOrNull(apiModelId: string, usage: EditTokenUsage | undefine
 }
 
 /** Marks the pending row failed. Swallows its own errors so the original failure is the one the caller sees. */
-async function markFailed(
+export async function markFailed(
   generationId: string,
   apiModelId: string,
   message: string,
@@ -159,7 +159,7 @@ async function markFailed(
   }
 }
 
-async function safeRefund(generationId: string): Promise<void> {
+export async function safeRefund(generationId: string): Promise<void> {
   try {
     await refundGeneration(generationId);
   } catch (error) {
@@ -168,7 +168,7 @@ async function safeRefund(generationId: string): Promise<void> {
   }
 }
 
-async function readCurrentRevision(projectId: string, userId: string): Promise<number> {
+export async function readCurrentRevision(projectId: string, userId: string): Promise<number> {
   const [row] = await db
     .select({ revision: sql<number | null>`(${projects.latestBlueprint} ->> 'revision')::int` })
     .from(projects)
