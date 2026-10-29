@@ -191,11 +191,19 @@ async function recordPreviewHistory(args: {
 export async function createEditPreview(input: {
   user: EditUser;
   projectId: string;
+  /** What the model is told to do. */
   instruction: string;
+  /**
+   * Optional short label stored instead of `instruction` (edit_proposals.instruction, the audit
+   * row, and so the history prompt written on Accept). Check & fix uses it so the history reads
+   * "Check & fix: N issues (...)" while the model gets the long fix instruction.
+   */
+  historyPrompt?: string | undefined;
   baseRevision: number;
   model?: string | undefined;
 }): Promise<EditPreviewResult> {
   const { user, projectId, instruction, baseRevision } = input;
+  const storedInstruction = input.historyPrompt ?? instruction;
 
   // 1. Gates that cost nothing.
   const { latestBlueprint, editable } = await loadEditableProject(projectId, user.id);
@@ -240,7 +248,7 @@ export async function createEditPreview(input: {
     await recordPreviewHistory({
       user,
       projectId,
-      instruction,
+      instruction: storedInstruction,
       modelId: runnable.id,
       apiModelId,
       usage: error instanceof BlueprintEditError ? error.usage : undefined,
@@ -262,7 +270,7 @@ export async function createEditPreview(input: {
     await recordPreviewHistory({
       user,
       projectId,
-      instruction,
+      instruction: storedInstruction,
       modelId: runnable.id,
       apiModelId,
       usage: outcome.usage,
@@ -316,7 +324,7 @@ export async function createEditPreview(input: {
           projectId,
           baseRevision,
           revision: outcome.revision,
-          instruction,
+          instruction: storedInstruction,
           model: runnable.id,
           kind: outcome.kind,
           blueprint: outcome.blueprint as unknown as Record<string, unknown>,
