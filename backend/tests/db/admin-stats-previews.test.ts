@@ -45,7 +45,7 @@ describe("admin stats: discarded previews", () => {
     const makeProject = async (name: string) => {
       const [row] = await db
         .insert(projects)
-        .values({ userId: admin.id, name, status: "active", latestBlueprint: { kind: "website" } as never })
+        .values({ userId: admin.id, name, status: "active", latestBlueprint: { kind: "website", app_name: name, schema_version: 2 } as never })
         .returning({ id: projects.id });
       if (row === undefined) throw new Error("project insert returned no row");
       return row.id;
