@@ -53,6 +53,8 @@ export interface AdminStats {
     pending30: number;
     costUsd7: number;
     costUsd30: number;
+    /** Previews that were rejected, went stale or expired: the provider cost is ours. Not in costUsd7/30. Missing on an older backend. */
+    discardedPreviews?: { last7: number; last30: number; costUsd7: number; costUsd30: number };
     topModels: { model: string; count: number; costUsd: number }[];
   };
   projects: { total: number; new7: number };
