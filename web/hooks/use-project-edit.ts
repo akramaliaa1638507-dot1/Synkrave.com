@@ -13,6 +13,7 @@ import {
   type EditHistoryItem,
   type EditInput,
 } from "@/lib/api/project-edit";
+import { projectCheckQueryKey } from "@/hooks/use-project-check";
 import { sessionQueryKey } from "@/hooks/use-session";
 
 const ESTIMATE_PAUSE_MS = 700;
@@ -57,7 +58,8 @@ export function usePreviewEdit(userId: string, projectId: string) {
 
 /**
  * Step two: Accept. The server saves the change and takes the credits. Afterwards the project, the
- * project list, the history and the credits are asked for again.
+ * project list, the history, the health check and the credits are asked for again. The same hook
+ * accepts the previews made by Check and fix.
  */
 export function useAcceptEdit(userId: string, projectId: string) {
   const queryClient = useQueryClient();
@@ -68,6 +70,7 @@ export function useAcceptEdit(userId: string, projectId: string) {
         queryClient.invalidateQueries({ queryKey: ["project", userId, projectId] }),
         queryClient.invalidateQueries({ queryKey: ["projects", userId] }),
         queryClient.invalidateQueries({ queryKey: ["project-edits", userId, projectId] }),
+        queryClient.invalidateQueries({ queryKey: projectCheckQueryKey(userId, projectId) }),
         queryClient.invalidateQueries({ queryKey: sessionQueryKey }),
       ]);
     },
