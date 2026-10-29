@@ -10,7 +10,7 @@ import { EditBar, EditChat, type ChatTurn } from "@/components/project/edit-chat
 import { HistoryPanel } from "@/components/project/history-panel";
 import { TAB_PANEL_ID, TabBar, tabDomId, type TabItem } from "@/components/project/project-tabs";
 import { Button } from "@/components/ui/button";
-import { useEditProject } from "@/hooks/use-project-edit";
+import { useAcceptEdit, usePreviewEdit, useRejectEdit } from "@/hooks/use-project-edit";
 import { useProject, useRestoreProject } from "@/hooks/use-project";
 import { ApiError, isTransient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describe-error";
@@ -26,16 +26,20 @@ import { diffBlueprints } from "@/lib/blueprint-diff";
  *   Check    the schema check as a list (components/project/check-panel.tsx)
  *   Changes  this visit's chat edits and what each one changed (components/project/edit-chat.tsx)
  * At the bottom: "Ask for a change". Sending one opens the Changes tab, and the tab can be opened
- * again later. The server applies a chat edit and charges for it straight away (there is no preview
- * and no Accept/Reject on the server yet), so the answer shows what changed, the saved version and
- * the credits used. NOT built yet: Check and fix, Preview on Vercel, and the Git push sheet.
+ * again later. A change is two steps. First a preview: the model runs, the answer shows what would
+ * change and the price, and nothing is saved or charged. Then Accept (saves, takes the credits) or
+ * Reject (drops it). While a preview waits, the bar asks the person to decide first. If the project
+ * moved to a newer version in the meantime, or the preview expired, the answer says so and offers
+ * "Run again". NOT built yet: Check and fix, Preview on Vercel, and the Git push sheet.
  */
 type Tab = "diagram" | "details" | "history" | "check" | "changes";
 
 export function ProjectScreen({ userId, projectId }: { userId: string; projectId: string }) {
   const project = useProject(userId, projectId);
   const restore = useRestoreProject(userId, projectId);
-  const edit = useEditProject(userId, projectId);
+  const preview = usePreviewEdit(userId, projectId);
+  const accept = useAcceptEdit(userId, projectId);
+  const reject = useRejectEdit();
   const [zipBusy, setZipBusy] = useState(false);
   const [zipError, setZipError] = useState<string | null>(null);
   const [tabChoice, setTabChoice] = useState<Tab>("diagram");
@@ -60,44 +64,89 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
     }
   };
 
+  const busy = preview.isPending || accept.isPending || reject.isPending;
+  const waitingTurn = turns.find((turn) => turn.status === "preview" || turn.status === "saving");
+
+  const patchTurn = (id: number, patch: Partial<ChatTurn>) =>
+    setTurns((current) => current.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)));
+
   const send = (instruction: string) => {
-    if (data === undefined || data.revision === null || edit.isPending) return;
+    if (data === undefined || data.revision === null || busy || waitingTurn !== undefined) return;
     const id = nextTurnId.current;
     nextTurnId.current += 1;
     const before = data.blueprint;
     const fromRevision = data.revision;
     setTurns((current) => [...current, { id, instruction, status: "pending" }]);
     setTabChoice("changes");
-    edit.mutate(
+    preview.mutate(
       { instruction, baseRevision: fromRevision },
       {
         onSuccess: (result) =>
-          setTurns((current) =>
-            current.map((turn) =>
-              turn.id === id
-                ? {
-                    ...turn,
-                    status: "done",
-                    summary: result.summary,
-                    changed: result.changed,
-                    lines: result.changed ? diffBlueprints(before, result.blueprint) : [],
-                    fromRevision,
-                    revision: result.revision,
-                    credits: result.creditsCharged,
-                  }
-                : turn,
-            ),
+          patchTurn(
+            id,
+            result.changed && result.proposalId !== null
+              ? {
+                  status: "preview",
+                  proposalId: result.proposalId,
+                  summary: result.summary,
+                  lines: diffBlueprints(before, result.blueprint),
+                  fromRevision,
+                  revision: result.revision,
+                  credits: result.credits,
+                }
+              : { status: "unchanged" },
           ),
         onError: (error) =>
-          setTurns((current) =>
-            current.map((turn) =>
-              turn.id === id
-                ? { ...turn, status: "error", error: describeApiError(error), needsUpgrade: error instanceof ApiError && error.code === "upgrade_required" }
-                : turn,
-            ),
+          patchTurn(
+            id,
+            error instanceof ApiError && error.code === "revision_conflict"
+              ? { status: "stale" }
+              : {
+                  status: "error",
+                  error: describeApiError(error),
+                  needsUpgrade: error instanceof ApiError && (error.code === "upgrade_required" || error.code === "plan_limit_reached"),
+                },
           ),
       },
     );
+  };
+
+  const acceptTurn = (id: number) => {
+    const turn = turns.find((item) => item.id === id);
+    if (turn === undefined || turn.status !== "preview" || turn.proposalId === undefined || busy) return;
+    patchTurn(id, { status: "saving", notice: undefined });
+    accept.mutate(turn.proposalId, {
+      onSuccess: (result) => patchTurn(id, { status: "saved", revision: result.revision, credits: result.creditsCharged }),
+      onError: (error) => {
+        if (error instanceof ApiError) {
+          if (error.code === "revision_conflict") return patchTurn(id, { status: "stale" });
+          if (error.code === "proposal_expired") return patchTurn(id, { status: "expired" });
+          if (error.code === "proposal_rejected" || error.code === "proposal_not_found" || error.code === "proposal_already_accepted") {
+            return patchTurn(id, { status: "error", error: error.message });
+          }
+        }
+        // The server put the preview back to open, so the person can press Accept again.
+        patchTurn(id, {
+          status: "preview",
+          notice: describeApiError(error),
+          needsUpgrade: error instanceof ApiError && error.code === "plan_limit_reached",
+        });
+      },
+    });
+  };
+
+  const rejectTurn = (id: number) => {
+    const turn = turns.find((item) => item.id === id);
+    if (turn === undefined || turn.status !== "preview" || turn.proposalId === undefined || busy) return;
+    reject.mutate(turn.proposalId, {
+      onSuccess: () => patchTurn(id, { status: "rejected", notice: undefined }),
+      onError: (error) => patchTurn(id, { notice: describeApiError(error) }),
+    });
+  };
+
+  const runAgain = (id: number) => {
+    const turn = turns.find((item) => item.id === id);
+    if (turn !== undefined) send(turn.instruction);
   };
 
   const notFound = project.error instanceof ApiError && project.error.status === 404;
@@ -109,7 +158,9 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
         ? "Restore the project to ask for changes."
         : data.kind === null || data.revision === null
           ? "Projects in the older format can't be changed by chat."
-          : null;
+          : waitingTurn !== undefined
+            ? "Accept or reject the preview first."
+            : null;
 
   const tabs: TabItem<Tab>[] = [
     { id: "diagram", label: "Diagram", disabled: data !== undefined && data.kind === null },
@@ -198,13 +249,20 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
             ) : tab === "check" ? (
               <CheckPanel blueprint={data.blueprint} kind={data.kind} />
             ) : (
-              <EditChat turns={turns} />
+              <EditChat
+                turns={turns}
+                onAccept={acceptTurn}
+                onReject={rejectTurn}
+                onRunAgain={runAgain}
+                locked={busy || project.isFetching}
+                latestRevision={data.revision}
+              />
             )}
           </div>
         </>
       )}
 
-      <EditBar onSend={send} busy={edit.isPending} disabledReason={editBlockedReason} />
+      <EditBar userId={userId} projectId={projectId} onSend={send} busy={busy} disabledReason={editBlockedReason} />
     </div>
   );
 }

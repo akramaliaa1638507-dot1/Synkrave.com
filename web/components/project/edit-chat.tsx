@@ -3,22 +3,42 @@
 import { ArrowUp, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
+import { Button } from "@/components/ui/button";
+import { useEditEstimate } from "@/hooks/use-project-edit";
 import type { DiffLine } from "@/lib/blueprint-diff";
 import { APP_LINKS } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
+
+/**
+ * Where one change request is:
+ *   pending    the model is working on the preview
+ *   preview    the result is shown and waits for Accept or Reject (nothing saved, nothing charged)
+ *   saving     Accept was pressed and the server is saving
+ *   saved      saved as a new version, credits taken
+ *   rejected   dropped by the person
+ *   unchanged  the model found nothing to change
+ *   stale      the project moved to a newer version first, nothing saved or charged
+ *   expired    the preview waited too long, nothing saved or charged
+ *   error      something else went wrong
+ */
+export type TurnStatus = "pending" | "preview" | "saving" | "saved" | "rejected" | "unchanged" | "stale" | "expired" | "error";
 
 /** One question and its answer in the edit chat. Kept in the screen's state, so a reload starts clean (History keeps the saved ones). */
 export interface ChatTurn {
   id: number;
   instruction: string;
-  status: "pending" | "done" | "error";
+  status: TurnStatus;
+  /** The server's id of the preview, needed for Accept and Reject. */
+  proposalId?: string;
   summary?: string;
-  changed?: boolean;
   lines?: DiffLine[];
   fromRevision?: number;
   revision?: number;
+  /** The price shown with the preview, then the amount taken once saved. */
   credits?: number;
   error?: string;
+  /** A problem with the last Accept or Reject. The preview stays open so the person can try again. */
+  notice?: string;
   needsUpgrade?: boolean;
 }
 
@@ -31,6 +51,10 @@ const MAX_FIELD_HEIGHT_PX = 76;
 function fitHeight(field: HTMLTextAreaElement) {
   field.style.height = "auto";
   field.style.height = `${Math.min(field.scrollHeight, MAX_FIELD_HEIGHT_PX)}px`;
+}
+
+function creditsText(amount: number): string {
+  return `${amount.toLocaleString("en-US")} ${amount === 1 ? "credit" : "credits"}`;
 }
 
 function DiffCard({ turn }: { turn: ChatTurn }) {
@@ -55,7 +79,23 @@ function DiffCard({ turn }: { turn: ChatTurn }) {
   );
 }
 
-function Answer({ turn }: { turn: ChatTurn }) {
+interface AnswerActions {
+  onAccept: (turnId: number) => void;
+  onReject: (turnId: number) => void;
+  onRunAgain: (turnId: number) => void;
+  /** True while a request is running, so a second press does nothing. */
+  locked: boolean;
+  /** The version the project is at now, for the "Run again" label. */
+  latestRevision: number | null;
+}
+
+function Answer({ turn, actions }: { turn: ChatTurn; actions: AnswerActions }) {
+  const runAgain = (
+    <Button variant="outline" size="sm" className="self-start" onClick={() => actions.onRunAgain(turn.id)} disabled={actions.locked}>
+      {actions.latestRevision === null ? "Run again" : `Run again on v${actions.latestRevision}`}
+    </Button>
+  );
+
   switch (turn.status) {
     case "pending":
       return (
@@ -63,6 +103,78 @@ function Answer({ turn }: { turn: ChatTurn }) {
           <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
           Working on it
         </p>
+      );
+    case "preview":
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm leading-6">{turn.summary === undefined || turn.summary === "" ? "Here is the change." : turn.summary}</p>
+          <DiffCard turn={turn} />
+          <div className="flex items-center justify-between gap-3 text-xs text-muted-foreground">
+            <span>Preview only. Not saved yet.</span>
+            {turn.credits !== undefined && <span className="text-foreground">{creditsText(turn.credits)}</span>}
+          </div>
+          {turn.notice !== undefined && (
+            <div className="flex flex-col gap-1">
+              <p role="status" className="text-sm text-destructive">
+                {turn.notice}
+              </p>
+              {turn.needsUpgrade === true && (
+                <Link href={APP_LINKS.plans} className="text-sm text-brand underline-offset-4 hover:underline">
+                  See plans
+                </Link>
+              )}
+            </div>
+          )}
+          <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => actions.onReject(turn.id)} disabled={actions.locked}>
+              Reject
+            </Button>
+            <Button size="sm" onClick={() => actions.onAccept(turn.id)} disabled={actions.locked}>
+              Accept and save
+            </Button>
+          </div>
+        </div>
+      );
+    case "saving":
+      return (
+        <div className="flex flex-col gap-3" aria-busy="true">
+          <p className="text-sm leading-6">{turn.summary ?? "Done."}</p>
+          <DiffCard turn={turn} />
+          <p className="flex items-center gap-2 text-xs text-muted-foreground">
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+            Saving
+          </p>
+        </div>
+      );
+    case "saved":
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm leading-6">{turn.summary ?? "Done."}</p>
+          <DiffCard turn={turn} />
+          <p className="text-xs text-muted-foreground">
+            Saved as v{turn.revision}
+            {turn.credits !== undefined ? ` · ${creditsText(turn.credits)}` : ""}
+          </p>
+        </div>
+      );
+    case "rejected":
+      return <p className="text-sm text-muted-foreground">Rejected. Nothing was saved and no credits were used.</p>;
+    case "unchanged":
+      return <p className="text-sm leading-6">Nothing needed to change, so nothing was saved and no credits were used.</p>;
+    case "stale":
+      return (
+        <div className="flex flex-col gap-3 rounded-xl border border-warning p-3">
+          <p className="text-sm text-warning">This project changed somewhere else</p>
+          <p className="text-xs text-muted-foreground">This preview was made from an older version. Nothing was saved and no credits were used.</p>
+          {runAgain}
+        </div>
+      );
+    case "expired":
+      return (
+        <div className="flex flex-col gap-3">
+          <p className="text-sm text-muted-foreground">This preview expired. Nothing was saved and no credits were used.</p>
+          {runAgain}
+        </div>
       );
     case "error":
       return (
@@ -77,26 +189,13 @@ function Answer({ turn }: { turn: ChatTurn }) {
           )}
         </div>
       );
-    case "done":
-      return (
-        <div className="flex flex-col gap-3">
-          <p className="text-sm leading-6">{turn.changed === false ? "Nothing needed to change, so nothing was saved and no credits were used." : (turn.summary ?? "Done.")}</p>
-          <DiffCard turn={turn} />
-          {turn.changed !== false && turn.revision !== undefined && (
-            <p className="text-xs text-muted-foreground">
-              Saved as v{turn.revision}
-              {turn.credits !== undefined ? ` · ${turn.credits.toLocaleString("en-US")} ${turn.credits === 1 ? "credit" : "credits"}` : ""}
-            </p>
-          )}
-        </div>
-      );
     default:
       return null;
   }
 }
 
 /** The conversation (the Changes tab): each question on the right in an outline, the answer under it. */
-export function EditChat({ turns }: { turns: readonly ChatTurn[] }) {
+export function EditChat({ turns, ...actions }: { turns: readonly ChatTurn[] } & AnswerActions) {
   if (turns.length === 0) {
     return <p className="rounded-xl border p-4 text-sm text-muted-foreground">Changes you ask for show up here. Saved ones from earlier are in History.</p>;
   }
@@ -105,7 +204,7 @@ export function EditChat({ turns }: { turns: readonly ChatTurn[] }) {
       {turns.map((turn) => (
         <li key={turn.id} className="flex flex-col gap-3">
           <p className="max-w-[85%] self-end rounded-2xl border px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap">{turn.instruction}</p>
-          <Answer turn={turn} />
+          <Answer turn={turn} actions={actions} />
         </li>
       ))}
     </ul>
@@ -114,13 +213,27 @@ export function EditChat({ turns }: { turns: readonly ChatTurn[] }) {
 
 /**
  * The "Ask for a change" bar at the bottom of the project screen. A text area that grows to three
- * lines: Enter sends, Shift+Enter starts a new line. It tells the person up front that a change uses
- * credits (the exact amount is only known after the edit; it is shown with the answer).
+ * lines: Enter sends, Shift+Enter starts a new line. Under it, once something is typed, the most
+ * the change could cost (the exact price comes with the preview).
  */
-export function EditBar({ onSend, busy, disabledReason }: { onSend: (instruction: string) => void; busy: boolean; disabledReason: string | null }) {
+export function EditBar({
+  userId,
+  projectId,
+  onSend,
+  busy,
+  disabledReason,
+}: {
+  userId: string;
+  projectId: string;
+  onSend: (instruction: string) => void;
+  busy: boolean;
+  disabledReason: string | null;
+}) {
   const [value, setValue] = useState("");
   const fieldRef = useRef<HTMLTextAreaElement>(null);
   const blocked = busy || disabledReason !== null;
+  const estimate = useEditEstimate(userId, projectId, value, disabledReason === null);
+  const estimateData = value.trim() === "" ? undefined : estimate.data;
 
   const submit = () => {
     const instruction = value.trim();
@@ -167,10 +280,18 @@ export function EditBar({ onSend, busy, disabledReason }: { onSend: (instruction
           {busy ? <LoaderCircle aria-hidden="true" className="size-[18px] animate-spin" /> : <ArrowUp aria-hidden="true" className="size-[18px]" />}
         </button>
       </div>
-      <div className="mt-1.5 flex items-center justify-between px-4 text-[11px] text-muted-foreground">
-        <span>Uses credits</span>
+      <div className="mt-1.5 flex items-center justify-between gap-3 px-4 text-[11px] text-muted-foreground">
+        {estimateData === undefined ? (
+          <span>Uses credits only if you accept</span>
+        ) : estimateData.enough ? (
+          <span>Uses up to {creditsText(estimateData.maxCredits)} if you accept</span>
+        ) : (
+          <span className="text-warning">
+            Could need up to {creditsText(estimateData.maxCredits)}. You have {estimateData.balance.toLocaleString("en-US")}.
+          </span>
+        )}
         {value.length >= SHOW_COUNT_AT && (
-          <span className={cn(value.length >= MAX_INSTRUCTION_CHARS && "text-warning")}>
+          <span className={cn("shrink-0", value.length >= MAX_INSTRUCTION_CHARS && "text-warning")}>
             {value.length.toLocaleString("en-US")} / {MAX_INSTRUCTION_CHARS.toLocaleString("en-US")}
           </span>
         )}
