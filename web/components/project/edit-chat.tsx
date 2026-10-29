@@ -26,7 +26,10 @@ export type TurnStatus = "pending" | "preview" | "saving" | "saved" | "rejected"
 /** One question and its answer in the edit chat. Kept in the screen's state, so a reload starts clean (History keeps the saved ones). */
 export interface ChatTurn {
   id: number;
+  /** What the person asked. For Check and fix, the label "Check & fix: N issues". */
   instruction: string;
+  /** True for a turn made by Check and fix. "Run again" then asks for a new fix, not a chat edit. */
+  isFix?: boolean;
   status: TurnStatus;
   /** The server's id of the preview, needed for Accept and Reject. */
   proposalId?: string;
