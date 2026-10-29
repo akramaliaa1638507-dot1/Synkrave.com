@@ -10,6 +10,9 @@ export const sessionQueryKey = ["auth", "me"] as const;
  * Who is signed in. Client-side only: there is no middleware that reads the cookie, because
  * gating on it causes redirect loops (an expired cookie bounces between a page and /login).
  *
+ * app/page.tsx reads the cookie on the server only as a render hint (landing page or app first).
+ * It never redirects, so it cannot loop. This hook stays the only real answer.
+ *
  * Three states a screen must tell apart:
  *   isPending                  still asking
  *   data === null              answered 401: signed out

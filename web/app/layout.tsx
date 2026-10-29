@@ -1,14 +1,30 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
+import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
 
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 
 export const metadata: Metadata = {
-  title: "Synkrave",
-  description: "Turn a prompt into a blueprint for a website, an automation or an AI agent.",
+  metadataBase: new URL(SITE_URL),
+  title: { default: "Synkrave", template: "%s | Synkrave" },
+  description: SITE_DESCRIPTION,
+  openGraph: {
+    type: "website",
+    siteName: "Synkrave",
+    title: "Synkrave",
+    description: SITE_DESCRIPTION,
+    url: "/",
+    images: [{ url: "/og-image.png", width: 1200, height: 630, alt: "Synkrave" }],
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "Synkrave",
+    description: SITE_DESCRIPTION,
+    images: ["/og-image.png"],
+  },
 };
 
 export const viewport: Viewport = {

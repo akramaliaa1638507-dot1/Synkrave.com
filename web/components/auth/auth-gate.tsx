@@ -32,11 +32,14 @@ export function AuthGate({
   bare = false,
   layout = "page",
   tabs = false,
+  signedOutView,
 }: {
   renderSignedIn?: (user: AuthUser) => ReactNode;
   bare?: boolean;
   layout?: ShellLayout;
   tabs?: boolean;
+  /** Shown instead of the sign-in form when signed out. The home page passes the landing page. */
+  signedOutView?: ReactNode;
 }) {
   const session = useSession();
   const user = session.data;
@@ -49,7 +52,7 @@ export function AuthGate({
   }
 
   if (user === null) {
-    return <AuthScreen />;
+    return signedOutView ?? <AuthScreen />;
   }
 
   const content = renderSignedIn !== undefined ? renderSignedIn(user) : <HomeScreen user={user} />;
