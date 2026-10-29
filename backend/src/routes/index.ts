@@ -19,6 +19,7 @@ import projectEdit from "./projectEdit";
 import projectEditPreview from "./projectEditPreview";
 import projectEditHistory from "./projectEditHistory";
 import projectFix from "./projectFix";
+import projectFixPreview from "./projectFixPreview";
 import projectExport from "./projectExport";
 import projectExportBitbucket from "./projectExportBitbucket";
 import projectDeployVercel from "./projectDeployVercel";
@@ -51,6 +52,7 @@ import webhooks from "./webhooks";
  *              POST /api/projects/:id/edit/estimate, POST /api/projects/:id/edit/preview,
  *              POST /api/edit-proposals/:id/accept, POST /api/edit-proposals/:id/reject,
  *              GET /api/projects/:id/check, POST /api/projects/:id/fix,
+ *              POST /api/projects/:id/fix/preview,
  *              POST /api/projects/:id/export/github, POST /api/projects/:id/export/bitbucket,
  *              POST /api/projects/:id/deploy/vercel, GET /api/projects/:id/deploy/vercel/:deploymentId,
  *              GET/PUT/DELETE /api/git/connections,
@@ -109,6 +111,7 @@ router.use(projectEdit);
 router.use(projectEditPreview);
 router.use(projectEditHistory);
 router.use(projectFix);
+router.use(projectFixPreview);
 router.use(projectExport);
 router.use(projectExportBitbucket);
 router.use(projectExportGithub);
