@@ -49,11 +49,11 @@ const STEPS = [
 ] as const;
 
 const KINDS = [
-  { icon: Globe, title: "Website", text: "Pages, sections, forms and a content plan for a public website." },
-  { icon: Smartphone, title: "Mobile app", text: "Screens, data and API routes for a React Native (Expo) app with a Node.js Express backend." },
-  { icon: Layers, title: "Website and app", text: "A Next.js website and a React Native app that share one Node.js Express backend." },
-  { icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },
-  { icon: Cpu, title: "AI agent", text: "Role, tools, guardrails and handoffs for an AI assistant." },
+  { boxes: 1, icon: Globe, title: "Website", text: "Pages, sections, forms and a content plan for a public website." },
+  { boxes: 2, icon: Smartphone, title: "Mobile app", text: "Screens, data and API routes for a React Native (Expo) app with a Node.js Express backend." },
+  { boxes: 3, icon: Layers, title: "Website and app", text: "A Next.js website and a React Native app that share one Node.js Express backend." },
+  { boxes: 3, icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },
+  { boxes: 1, icon: Cpu, title: "AI agent", text: "Role, tools, guardrails and handoffs for an AI assistant." },
 ] as const;
 
 const FEATURES = [
@@ -94,6 +94,86 @@ const FAQ = [
     a: `Write to ${BRAND.supportEmail}.`,
   },
 ] as const;
+
+const GRID_BG = {
+  backgroundImage:
+    "linear-gradient(rgba(34,211,238,.07) 1px, transparent 1px), linear-gradient(90deg, rgba(34,211,238,.07) 1px, transparent 1px)",
+  backgroundSize: "36px 36px",
+} as const;
+
+const HERO_BADGES = ["Voice input", "Urdu, Hindi and English", "ZIP, GitHub and Bitbucket"] as const;
+
+/** A drawn example of what a blueprint holds. Illustration only: the names are made up. */
+function BlueprintDiagram() {
+  return (
+    <div className="rounded-2xl border bg-card p-3.5">
+      <div className="flex items-center justify-between px-1 pb-2.5 font-mono text-xs tracking-[0.12em] text-muted-foreground">
+        <span>BLUEPRINT / SALON BOOKING</span>
+        <span className="text-brand">EXAMPLE</span>
+      </div>
+      <svg viewBox="0 0 520 330" role="img" aria-label="Example blueprint: three screens, data tables, API routes and a stack" className="h-auto w-full">
+        <g fill="none" stroke="#2a3a42" strokeWidth="1.5">
+          <rect x="10" y="16" width="100" height="170" rx="14" />
+          <rect x="130" y="16" width="100" height="170" rx="14" />
+          <rect x="250" y="16" width="100" height="170" rx="14" />
+        </g>
+        <g fill="#1d2a30">
+          <rect x="22" y="34" width="76" height="10" rx="5" />
+          <rect x="22" y="56" width="76" height="34" rx="8" />
+          <rect x="22" y="98" width="76" height="34" rx="8" />
+          <rect x="142" y="34" width="76" height="10" rx="5" />
+          <rect x="142" y="56" width="76" height="60" rx="8" />
+          <rect x="262" y="34" width="76" height="10" rx="5" />
+          <rect x="262" y="56" width="76" height="34" rx="8" />
+        </g>
+        <g fill="#22d3ee">
+          <rect x="22" y="146" width="76" height="26" rx="8" />
+          <rect x="142" y="146" width="76" height="26" rx="8" />
+          <rect x="262" y="146" width="76" height="26" rx="8" />
+        </g>
+        <g fontFamily="ui-monospace, monospace" fontSize="10" fill="#8a979e">
+          <text x="10" y="205">HOME</text>
+          <text x="130" y="205">BOOK</text>
+          <text x="250" y="205">PAY</text>
+        </g>
+        <path d="M60 215v30M180 215v30M300 215v30" stroke="#22d3ee" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
+        <g fill="#0d1316" stroke="#2a3a42">
+          <rect x="10" y="245" width="130" height="64" rx="10" />
+          <rect x="160" y="245" width="130" height="64" rx="10" />
+          <rect x="370" y="60" width="140" height="120" rx="10" />
+        </g>
+        <g fontFamily="ui-monospace, monospace" fontSize="10" fill="#c4ccd0">
+          <text x="20" y="266">users</text>
+          <text x="20" y="282">bookings</text>
+          <text x="20" y="298">services</text>
+          <text x="170" y="266">POST /bookings</text>
+          <text x="170" y="282">GET /slots</text>
+          <text x="170" y="298">POST /pay</text>
+          <text x="380" y="82" fill="#22d3ee">STACK</text>
+          <text x="380" y="102">Expo app</text>
+          <text x="380" y="118">Node.js API</text>
+          <text x="380" y="134">PostgreSQL</text>
+          <text x="380" y="164" fill="#22d3ee">EXPORT: ZIP</text>
+        </g>
+      </svg>
+    </div>
+  );
+}
+
+/** Tiny wireframe shown on each kind card. Purely decorative. */
+function Wireframe({ boxes }: { boxes: number }) {
+  return (
+    <div aria-hidden="true" className="flex h-24 items-end gap-2">
+      {Array.from({ length: boxes }, (_, index) => (
+        <div key={index} className="flex-1 rounded-lg border bg-background p-2">
+          <div className="mb-1.5 h-1.5 w-3/5 rounded-full bg-brand" />
+          <div className="mb-1.5 h-1.5 rounded-full bg-accent" />
+          <div className="h-1.5 rounded-full bg-accent" />
+        </div>
+      ))}
+    </div>
+  );
+}
 
 const JSON_LD = {
   "@context": "https://schema.org",
@@ -151,24 +231,36 @@ export function Landing() {
       </header>
 
       <main>
-        <section className="mx-auto w-full max-w-5xl px-5 pt-14 pb-16 sm:pt-24 sm:pb-24">
-          <h1 className="max-w-3xl text-[34px] leading-[1.1] font-semibold tracking-tight text-balance sm:text-6xl">
-            Describe it. Get a blueprint you can build from.
-          </h1>
-          <p className="mt-5 max-w-2xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-            Synkrave turns a short prompt into a blueprint for a website, a mobile app, an automation or an AI agent.
-            Review it, change it, then download it or push it to your own repository.
-          </p>
-          <div className="mt-8 flex flex-col gap-3 sm:flex-row">
-            <Link href="/signin" className={PRIMARY_BUTTON}>
-              Start free
-              <ArrowRight aria-hidden="true" className="size-4" />
-            </Link>
-            <a href="#pricing" className={OUTLINE_BUTTON}>
-              See pricing
-            </a>
+        <section className="border-b" style={GRID_BG}>
+          <div className="mx-auto grid w-full max-w-5xl items-center gap-8 px-5 pt-10 pb-12 lg:grid-cols-[1fr_1.05fr] lg:py-20">
+            <div>
+              <p className="font-mono text-xs tracking-[0.12em] text-brand">AI BLUEPRINT PLANNER</p>
+              <h1 className="mt-3 text-[34px] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
+                Turn a rough idea into a build-ready plan.
+              </h1>
+              <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
+                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a
+                website, mobile app, automation or AI agent. Change it, then download it or push it to your own repository.
+              </p>
+              <div className="mt-6 flex flex-col gap-3 sm:flex-row">
+                <Link href="/signin" className={PRIMARY_BUTTON}>
+                  Plan my idea free
+                  <ArrowRight aria-hidden="true" className="size-4" />
+                </Link>
+                <a href="#how-it-works" className={OUTLINE_BUTTON}>
+                  See how it works
+                </a>
+              </div>
+              <ul className="mt-5 flex flex-wrap gap-2">
+                {HERO_BADGES.map((badge) => (
+                  <li key={badge} className="rounded-full border bg-card px-3 py-1.5 text-[13px] text-muted-foreground">
+                    {badge}
+                  </li>
+                ))}
+              </ul>
+            </div>
+            <BlueprintDiagram />
           </div>
-          <p className="mt-4 text-sm text-muted-foreground">Your first blueprint is free.</p>
         </section>
 
         <section id="how-it-works" className="scroll-mt-16 border-t">
@@ -192,8 +284,9 @@ export function Landing() {
             <p className="mt-3 max-w-2xl text-muted-foreground">Five kinds of blueprint, each with ready-made templates to start from.</p>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {KINDS.map((kind) => (
-                <li key={kind.title} className="rounded-xl border p-5">
-                  <span className="inline-flex size-9 items-center justify-center rounded-lg bg-accent">
+                <li key={kind.title} className="rounded-2xl border p-5">
+                  <Wireframe boxes={kind.boxes} />
+                  <span className="mt-4 inline-flex size-9 items-center justify-center rounded-lg bg-accent">
                     <kind.icon aria-hidden="true" className="size-4" />
                   </span>
                   <h3 className="mt-3 text-base font-semibold tracking-tight">{kind.title}</h3>
@@ -269,14 +362,15 @@ export function Landing() {
           </div>
         </section>
 
-        <section className="border-t">
+        <section className="border-t" style={GRID_BG}>
           <div className="mx-auto w-full max-w-5xl px-5 py-20 text-center">
             <h2 className="mx-auto max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Try your first blueprint for free.
+              Your idea needs a plan.
             </h2>
+            <p className="mt-3 text-muted-foreground">Your first blueprint is free.</p>
             <div className="mt-8 flex justify-center">
               <Link href="/signin" className={PRIMARY_BUTTON}>
-                Get started
+                Plan my idea free
                 <ArrowRight aria-hidden="true" className="size-4" />
               </Link>
             </div>

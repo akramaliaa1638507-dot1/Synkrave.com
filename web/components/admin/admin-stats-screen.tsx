@@ -2,6 +2,7 @@
 
 import { LoaderCircle } from "lucide-react";
 import type { ReactNode } from "react";
+import { AdminAiBalanceCard } from "@/components/admin/admin-ai-balance-card";
 import { AdminHeader } from "@/components/admin/admin-parts";
 import { useAdminStats } from "@/hooks/use-admin";
 import { describeApiError } from "@/lib/api/describe-error";
@@ -63,6 +64,8 @@ export function AdminStatsScreen({ userId }: { userId: string }) {
           Couldn&apos;t load stats. {describeApiError(query.error)}
         </p>
       )}
+
+      <AdminAiBalanceCard userId={userId} />
 
       {stats !== undefined && (
         <>

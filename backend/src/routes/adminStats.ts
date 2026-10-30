@@ -1,13 +1,17 @@
 import { desc, gt, sql } from "drizzle-orm";
 import { Router } from "express";
-import { db, editProposals, feedback, generationHistory, projects, users } from "../db";
-import { asyncHandler } from "../lib/http";
+import { z } from "zod/v4";
+import { aiBalanceTopups, db, editProposals, feedback, generationHistory, projects, users } from "../db";
+import { getAiBalance } from "../lib/ai-balance";
+import { asyncHandler, HttpError } from "../lib/http";
 
 /**
  * Admin usage numbers. Mounted behind requireRole("admin") in src/routes/index.ts (the
  * "/admin" prefix is protected there, so this file adds no auth of its own).
  *
- *   GET /admin/stats  -> users, generations (last 30 days), projects, feedback
+ *   GET /admin/stats        -> users, generations (last 30 days), projects, feedback
+ *   GET /admin/ai-balance   -> estimated AI provider balance and days left
+ *   POST /admin/ai-balance  -> record a top-up { amountUsd, toppedUpAt? }
  *
  * No revenue: that waits until Lemon Squeezy is live. "active7" counts people whose last sign-in
  * was in the last 7 days, so someone who stays signed in is undercounted. Cost is the sum of the
@@ -155,6 +159,52 @@ router.get(
         averageRating: Math.round((feedbackRow?.average ?? 0) * 100) / 100,
       },
     });
+  }),
+);
+
+/**
+ * Estimated AI provider balance. The provider has no balance API, so this is:
+ *   latest top-up amount minus the cost we recorded since that top-up
+ * Cost is accepted generations (generation_history) plus discarded edit previews, the same
+ * two sources as /stats, so nothing is counted twice. It does not include anything the provider
+ * charges that we never recorded (for example helper chat), so it can read high: compare it
+ * with the provider's own balance now and then and enter a fresh top-up to reset it.
+ * Days left = remaining / average daily cost over the last 7 days (null when that is zero).
+ */
+const topupBody = z.object({
+  amountUsd: z.number().positive().max(100_000),
+  toppedUpAt: z.iso.datetime().optional(),
+  note: z.string().trim().max(200).optional(),
+});
+
+router.get(
+  "/ai-balance",
+  asyncHandler(async (_req, res) => {
+    const balance = await getAiBalance();
+    res.setHeader("Cache-Control", "private, no-store");
+    if (!balance.configured) {
+      res.json(balance);
+      return;
+    }
+    const { topUpId: _id, lowAlertSentAt: _sent, ...visible } = balance;
+    res.json(visible);
+  }),
+);
+
+router.post(
+  "/ai-balance",
+  asyncHandler(async (req, res) => {
+    const parsed = topupBody.safeParse(req.body);
+    if (!parsed.success) {
+      throw new HttpError(400, "invalid_body", "Enter an amount in dollars, more than 0.", parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+    }
+    const { amountUsd, toppedUpAt, note } = parsed.data;
+    await db.insert(aiBalanceTopups).values({
+      amountMicroUsd: Math.round(amountUsd * 1_000_000),
+      toppedUpAt: toppedUpAt ? new Date(toppedUpAt) : new Date(),
+      note: note && note.length > 0 ? note : null,
+    });
+    res.status(201).json({ ok: true });
   }),
 );
 

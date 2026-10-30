@@ -2,6 +2,8 @@
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
+  addAdminAiTopup,
+  fetchAdminAiBalance,
   fetchAdminAudit,
   fetchAdminUser,
   grantAdminCredits,
@@ -14,6 +16,7 @@ import {
   fetchAdminUsers,
   updateFeedbackStatus,
   type AdminAuditAction,
+  type AdminAiBalance,
   type AdminStats,
   type FeedbackStatus,
 } from "@/lib/api/admin";
@@ -38,6 +41,23 @@ export function useAdminStats(userId: string) {
     queryKey: ["admin", "stats", userId],
     queryFn: ({ signal }) => fetchAdminStats(signal),
     staleTime: 0,
+  });
+}
+
+export function useAdminAiBalance(userId: string) {
+  return useQuery<AdminAiBalance>({
+    queryKey: ["admin", "ai-balance", userId],
+    queryFn: ({ signal }) => fetchAdminAiBalance(signal),
+    staleTime: 0,
+  });
+}
+
+/** Records a new top-up as the starting balance, then asks for the balance again. Never retried. */
+export function useAddAiTopup(userId: string) {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { amountUsd: number; note?: string }) => addAdminAiTopup(input),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["admin", "ai-balance", userId] }),
   });
 }
 

@@ -65,6 +65,28 @@ export async function fetchAdminStats(signal?: AbortSignal): Promise<AdminStats>
   return apiFetch<AdminStats>("/api/admin/stats", { signal });
 }
 
+/** Estimated AI provider balance. GET /api/admin/ai-balance (routes/adminStats.ts). Entered by hand, so it is an estimate. */
+export interface AdminAiBalance {
+  configured: boolean;
+  topUpUsd?: number;
+  toppedUpAt?: string;
+  note?: string | null;
+  spentSinceUsd?: number;
+  remainingUsd?: number;
+  spent7Usd: number;
+  dailyRateUsd: number;
+  /** Whole days at the 7-day average rate. null when nothing was spent in 7 days. */
+  daysLeft?: number | null;
+}
+
+export async function fetchAdminAiBalance(signal?: AbortSignal): Promise<AdminAiBalance> {
+  return apiFetch<AdminAiBalance>("/api/admin/ai-balance", { signal });
+}
+
+export async function addAdminAiTopup(input: { amountUsd: number; note?: string }): Promise<void> {
+  await apiFetch<unknown>("/api/admin/ai-balance", { method: "POST", body: input });
+}
+
 /** Failed generation runs. GET /api/admin/failures?cursor= (routes/adminFailures.ts), newest first. */
 export interface AdminFailure {
   id: string;
