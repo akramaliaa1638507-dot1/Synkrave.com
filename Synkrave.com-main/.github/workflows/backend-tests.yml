@@ -62,3 +62,52 @@ jobs:
       # Enforced. tsconfig.json has "strict": true, so this is the full strict check. Any new type
       # error, including a strict one, fails the build.
       - run: npm run typecheck
+
+  # Reports known security problems in production dependencies (high and critical only).
+  # NOT blocking yet: continue-on-error keeps the run green, but open this job's log to read
+  # the result. When it has been clean for a while, remove continue-on-error to make it blocking.
+  audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: npm audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
+
+  # Lint (backend/eslint.config.mjs). NOT blocking yet: it has never run on this code, so the first
+  # runs only show how many findings there are. Open this job's log to read them. When the count is
+  # small or zero, remove continue-on-error to make it blocking.
+  # It waits for the test job, because that job refreshes package-lock.json first.
+  lint:
+    needs: test
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - run: npm ci --no-audit --no-fund
+
+      - run: npm run lint

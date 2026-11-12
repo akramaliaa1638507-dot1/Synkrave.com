@@ -67,6 +67,32 @@ jobs:
 
       - run: npm run typecheck
 
+      # Unit tests for plain functions (tests/*.test.ts), run with Vitest.
+      - run: npm test
+
       # Enforced. Also type-checks every route and compiles the Tailwind CSS. No env vars needed:
       # BACKEND_URL has a default.
       - run: npm run build
+
+  # Reports known security problems in production dependencies (high and critical only).
+  # NOT blocking yet: continue-on-error keeps the run green, but open this job's log to read
+  # the result. When it has been clean for a while, remove continue-on-error to make it blocking.
+  audit:
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    permissions:
+      contents: read
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: npm audit (production dependencies)
+        run: npm audit --omit=dev --audit-level=high
