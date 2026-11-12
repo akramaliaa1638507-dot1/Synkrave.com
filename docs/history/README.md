@@ -1,22 +1,25 @@
 # History
 
-One file per phase: `phase-<number>-<short-name>.md`.
-Keep it short and factual. After each step add a line under "Steps". Template:
+One file per STEP: `phase-<P>-step-<S>-<short-name>.md`.
 
+## Where files live
+- The newest finished step: `docs/LATEST-STEP.md` (outside this folder, so it is read first).
+- All older steps: this folder.
+- Phase 0 has one combined file (phase-0-planning.md). Phase 1 has an index (phase-1-safety-net.md).
+
+## When a new step starts
+1. Move the content of `docs/LATEST-STEP.md` into `docs/history/phase-<P>-step-<S>-<name>.md`.
+2. Write a new `docs/LATEST-STEP.md` for the new step.
+3. Update the progress tracker in docs/ROADMAP.md and the phase index if there is one.
+
+## Template
 ```
-# Phase N: Name
-Status: In progress / Done (date)
+# Phase P, step S: Name
+Status: Done (date) / In progress
 
-## Steps
-- Step 1 (date): what was done. Files: paths. Verified: ran / typechecked / read only. CI: green or red (run number).
-- Step 2 ...
-
+## What was done
+## Files (new or changed)
+## Verified (ran / typechecked / read only, CI result)
 ## Decisions
-- date: decision and the reason
-
-## Problems and fixes
-- what went wrong, how it was fixed
-
 ## Left over
-- anything postponed, and where it moved to
 ```

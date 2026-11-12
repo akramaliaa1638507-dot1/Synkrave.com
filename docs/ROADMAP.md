@@ -41,16 +41,16 @@ Status values: [Pending] [In progress] [Done]
 | Phase | Name                                   | Steps | Done | Status        |
 |-------|----------------------------------------|-------|------|---------------|
 | 0     | Planning documents                     | 2     | 2    | [Done]        |
-| 1     | Safety net (CI and security checks)    | 6     | 4    | [In progress] |
+| 1     | Safety net (CI and security checks)    | 7     | 5    | [In progress] |
 | 2     | Express 4 to Express 5 (backend)       | 6     | 0    | [Pending]     |
 | 3     | Folder rename                          | 5     | 0    | [Pending]     |
 | 4     | Schema system upgrade                  | 6     | 0    | [Pending]     |
 | 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
-|       | Total                                  | 39    | 6    |               |
+|       | Total                                  | 40    | 7    |               |
 
 "Done" counts only steps the owner has committed. A step that is delivered but not yet committed is not counted.
-Step counts can change if a step is split, then update this table and say so in docs/history.
+Step counts can change if a step is added or split. Then update this table and say so in docs/history. (Phase 1 went from 6 to 7 steps on 2026-11-12.)
 
 ## Phase 0: Planning documents
 
@@ -65,10 +65,11 @@ no tests. Mobile has no CI. Nothing checks dependencies for known security probl
 
 1. [Done] Add Dependabot config (.github/dependabot.yml) for backend, web, mobile. GitHub reads it only from `main`, so it starts working at the Phase 6 merge. Mobile gets security updates only (Expo packages must match the SDK).
 2. [Done] Add `npm audit` (high severity, production deps) as a separate non-blocking job in backend and web CI. Later we make it blocking.
-3. [Done] Add mobile CI workflow `.github/workflows/mobile-tests.yml` (typecheck only for now). First run may be red because mobile type errors were never checked. Fixing them is part of step 6.
+3. [Done] Add mobile CI workflow `.github/workflows/mobile-tests.yml` (typecheck only for now). First run may be red because mobile type errors were never checked. Fixing them is part of step 7.
 4. [Done] Add Vitest to web and a first set of 49 tests for pure functions (blueprint-diff, blueprint-check, blueprint-view, plan-cta). `npm test` runs in web CI. React components are not tested yet.
-5. [Delivered, waiting for commit] Add backend lint (ESLint with typescript-eslint, focus on forgotten and misused promises) as a separate NON-blocking CI job. It has never run on this code, so the first run only shows the number of findings. Decision later: fix and make blocking, or keep as a warning.
-6. [Pending] Verify: all CI runs green on `next-migration` (backend, web, mobile). Fix mobile type errors if the first mobile run is red. Read the `audit` job results and the backend `lint` job result.
+5. [Done] Add backend lint (ESLint with typescript-eslint, focus on forgotten and misused promises) as a separate NON-blocking CI job. It has never run on this code, so the first run only shows the number of findings. Decision later: fix and make blocking, or keep as a warning.
+6. [Pending] (new step) Rebuild branch `next-migration` from current `main`. Reason: GitHub shows next-migration is 5 commits ahead and 1541 commits behind main, and it holds a stale workflow `frontend-tests` that is not in the project ZIP. A later merge into main would conflict. Owner steps (needs approval, it deletes a branch): delete next-migration, create it again from main, upload the files that differ from main (list in docs/LATEST-STEP.md after this step), delete the stray MANIFEST file at the repo root.
+7. [Pending] Verify: all CI runs green on `next-migration` (backend, web, mobile). Fix mobile type errors if the first mobile run is red. Read the `audit` job results and the backend `lint` job result.
 
 ## Phase 2: Express 4 to Express 5 (backend)
 
@@ -140,4 +141,4 @@ Mobile must match web in features, but with a mobile-friendly layout.
 3. Check the unverified items list (helper chat, mic, edit by chat, Check and fix, Preview, Git push).
 4. Anthropic funds step, real generation test per kind.
 5. Go live checklist (env variables, Sentry, Inngest keys, Neon production, Lemon Squeezy).
-6. Merge gate: owner approves, merge `next-migration` into `main`, verify production.
+6. Merge gate: next-migration must be up to date with `main` (see Phase 1 step 6). Owner approves, merge `next-migration` into `main`, verify production.

@@ -23,7 +23,7 @@ After Phase 3: `web` becomes `web-frontend`, `frontend` becomes `mobile-app`.
 
 ## Where we are
 
-Read docs/ROADMAP.md, "Progress tracker". The tracker and docs/history/ are the source of truth.
+Read docs/LATEST-STEP.md first (the newest finished step), then docs/ROADMAP.md, "Progress tracker". The tracker and docs/history/ are the source of truth.
 Do not trust a summary from a chat. Verify against the ZIP (the owner learned this the hard way).
 
 ## Working rules (from the owner)
@@ -51,7 +51,7 @@ Do not trust a summary from a chat. Verify against the ZIP (the owner learned th
 10. Challenge ideas before agreeing. One question at a time. Never guess Vercel or Neon settings.
 11. File size: if a file passes 200 to 250 lines, split only if it is safe (no circular imports), otherwise say so.
 12. Lint rules in web: no component chosen into a variable (use switch), no setState in effect, no apostrophes in JSX.
-13. After every step, update the progress tracker in docs/ROADMAP.md and add a file in docs/history/.
+13. After every step, update the progress tracker in docs/ROADMAP.md and keep history PER STEP: the newest step in docs/LATEST-STEP.md (outside the folder), older steps in docs/history/. When a new step starts, move LATEST-STEP.md into docs/history/ and write a new one (see docs/history/README.md).
 
 ## Facts that matter
 
