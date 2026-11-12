@@ -1,0 +1,111 @@
+import { Router } from "express";
+import { requireAuth, requireRole } from "../middleware/auth";
+import admin from "./admin";
+import adminFailures from "./adminFailures";
+import adminStats from "./adminStats";
+import auth from "./auth";
+import billing from "./billing";
+import cron from "./cron";
+import database from "./database";
+import feedback from "./feedback";
+import generate from "./generate";
+import gitConnections from "./gitConnections";
+import helperChat from "./helper-chat";
+import projectCheck from "./projectCheck";
+import projectEdit from "./projectEdit";
+import projectEditHistory from "./projectEditHistory";
+import projectFix from "./projectFix";
+import projectExport from "./projectExport";
+import projectExportBitbucket from "./projectExportBitbucket";
+import projectDeployVercel from "./projectDeployVercel";
+import projectExportGithub from "./projectExportGithub";
+import projects from "./projects";
+import health from "./health";
+import models from "./model";
+import passwordReset from "./passwordReset";
+import templates from "./templates";
+import vercelConnections from "./vercel-connections";
+import webhooks from "./webhooks";
+
+/**
+ * Route map.
+ *
+ *   public   GET  /api/health
+ *            POST /api/auth/register, /api/auth/login, /api/auth/google
+ *            POST /api/auth/forgot-password, /api/auth/reset-password
+ *            GET  /api/billing/plans
+ *            POST /api/webhooks/lemonsqueezy (signature-verified, not session-auth'd —
+ *                 see routes/webhooks.ts and the raw-body exception in app.ts)
+ *            GET  /api/cron/subscription-sweep (Vercel Cron, bearer CRON_SECRET, not
+ *                 session-auth'd — see routes/cron.ts)
+ *   signed in  everything else, including /api/generate, /api/templates, /api/models,
+ *              POST /api/billing/checkout, GET /api/projects/:id/export.zip,
+ *              POST /api/projects/:id/edit, GET /api/projects/:id/edits,
+ *              GET /api/projects/:id/check, POST /api/projects/:id/fix,
+ *              POST /api/projects/:id/export/github, POST /api/projects/:id/export/bitbucket,
+ *              POST /api/projects/:id/deploy/vercel, GET /api/projects/:id/deploy/vercel/:deploymentId,
+ *              GET/PUT/DELETE /api/git/connections,
+ *              GET/PUT/DELETE /api/vercel/connection,
+ *              POST /api/feedback,
+ *              GET /api/helper-chat/status, POST /api/helper-chat (free helper chatbot, daily limit)
+ *   admin    GET  /api/health/database
+ *            GET  /api/admin/users, PATCH /api/admin/users/:id
+ *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
+ *            GET  /api/admin/stats
+ *            GET  /api/admin/failures
+ *
+ * There is no ambient auth middleware here or in app.ts — every non-public route applies
+ * requireAuth itself (see the route file). Mounting a router below does not imply it's
+ * protected; check the file.
+ *
+ * /api/generate dispatches by model (src/config/models.ts), rejects a coming_soon model
+ * before calling any provider, enforces plan/tier limits via assertWithinPlanLimit, and
+ * spends tokens via consumeTokens for every paid tier (src/lib/generationQuota.ts,
+ * src/lib/tokenWallet.ts) before calling the provider. failStalePendingRuns also refunds
+ * any tokens a timed-out run had already drawn.
+ *
+ * /api/webhooks/lemonsqueezy (via lib/billing-sync.ts) is the only place a subscriber's tier is
+ * set and the only place tier_allotment token grants are minted, once per paid invoice.
+ * routes/admin.ts never grants tokens on a tier edit and refuses tier edits for users with
+ * an active subscription.
+ */
+
+const router = Router();
+
+router.use(health);
+
+router.use("/health/database", ...requireRole("admin"));
+router.use(database);
+
+router.use("/admin", ...requireRole("admin"));
+router.use("/admin", admin);
+router.use("/admin", adminStats);
+router.use("/admin", adminFailures);
+
+router.use(billing);
+router.use(webhooks);
+router.use(cron);
+
+router.use(auth);
+router.use(passwordReset);
+
+router.use("/generate", requireAuth);
+router.use(generate);
+router.use(projects);
+router.use(projectCheck);
+router.use(projectEdit);
+router.use(projectEditHistory);
+router.use(projectFix);
+router.use(projectExport);
+router.use(projectExportBitbucket);
+router.use(projectExportGithub);
+router.use(projectDeployVercel);
+router.use(gitConnections);
+router.use(vercelConnections);
+router.use(feedback);
+router.use(helperChat);
+
+router.use(models);
+router.use(templates);
+
+export default router;

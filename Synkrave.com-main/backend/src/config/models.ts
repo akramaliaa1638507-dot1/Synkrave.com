@@ -1,0 +1,133 @@
+/**
+ * Model catalog for the "Choose a model" picker. The server is the only source of truth for
+ * which models exist, which one is recommended, and which are gated as "coming soon" — the
+ * client only draws whatever this returns.
+ *
+ * `id` values are also used as-is by /api/generate to decide which engine actually runs a
+ * request (see src/routes/generate.ts) — keep the two in sync.
+ *
+ * Pricing: every model that can run carries its own API `rates` here (USD per million tokens).
+ * The credit charge for any run is computed from the tokens it used and these rates (see
+ * src/lib/edit-pricing.ts), so the same markup applies to every model automatically. A model
+ * with no `rates`, or whose provider has no engine in this backend yet, is NOT runnable
+ * (getRunnableModel returns undefined), so a config mistake fails closed instead of running
+ * at a guessed price or on the wrong engine.
+ */
+
+export type ModelProvider = "fable" | "anthropic" | "google" | "openai";
+export type ModelStatus = "active" | "coming_soon";
+
+/** Official API prices in USD per 1,000,000 tokens. */
+export interface ModelRates {
+  readonly inputUsdPerMTok: number;
+  readonly outputUsdPerMTok: number;
+}
+
+export interface ModelDefinition {
+  readonly id: string;
+  readonly label: string;
+  readonly provider: ModelProvider;
+  readonly status: ModelStatus;
+  readonly recommended: boolean;
+  /**
+   * The exact model string passed to the provider's API for this entry. Only present on models
+   * this backend can actually call today — never send this to the client (see
+   * `listPublicModels`), it's an implementation detail, not something the picker needs.
+   */
+  readonly apiModelId?: string;
+  /**
+   * API prices for this model. Required for a model to be runnable. Never sent to the client.
+   * Copy the numbers from the provider's official pricing page.
+   */
+  readonly rates?: ModelRates;
+  /**
+   * True when the model can read pictures sent with a request (used by POST
+   * /api/generate/read-images). Missing means false. The web app greys out the camera for a
+   * model without it, and the server checks it again (getImageReadModel).
+   */
+  readonly supportsImages?: boolean;
+}
+
+/**
+ * Providers this backend has an engine for today. lib/anthropic.ts and lib/blueprint-edit.ts
+ * call the Anthropic SDK only, so a model of any other provider must not run, even if it is
+ * marked active and has an apiModelId. Add a provider here only together with its engine.
+ */
+export const IMPLEMENTED_PROVIDERS: readonly ModelProvider[] = ["fable", "anthropic"];
+
+export const MODELS: readonly ModelDefinition[] = [
+  {
+    id: "claude-fable-5.1",
+    label: "Claude Fable 5.1",
+    provider: "fable",
+    status: "active",
+    recommended: true,
+    apiModelId: "claude-fable-5-1",
+    // Official API prices, confirmed by the owner on 2026-10-11: $10 per million input tokens,
+    // $50 per million output tokens.
+    rates: { inputUsdPerMTok: 10, outputUsdPerMTok: 50 },
+    supportsImages: true,
+  },
+  {
+    id: "gemini-3-5-pro",
+    label: "Gemini 3.5 Pro",
+    provider: "google",
+    status: "coming_soon",
+    recommended: false,
+  },
+  {
+    id: "gpt-6-astra",
+    label: "GPT-6 Astra",
+    provider: "openai",
+    status: "coming_soon",
+    recommended: false,
+  },
+];
+
+const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(
+  MODELS.map((model) => [model.id, model]),
+);
+
+/** The model /api/generate uses when the client doesn't specify one. */
+export const DEFAULT_MODEL_ID: string = MODELS.find((model) => model.recommended)?.id ?? MODELS[0].id;
+
+export type RunnableModel = ModelDefinition & { apiModelId: string; rates: ModelRates };
+
+/**
+ * The only function that decides whether /api/generate may actually call a given model id.
+ * Unknown ids, `coming_soon` entries, entries missing `apiModelId` or `rates`, and entries whose
+ * provider has no engine yet are all rejected, so a config mistake fails closed instead of
+ * quietly calling the wrong engine or charging at a guessed price.
+ */
+export function getRunnableModel(id: unknown): RunnableModel | undefined {
+  if (typeof id !== "string") {
+    return undefined;
+  }
+  const model = MODEL_BY_ID.get(id);
+  if (model === undefined || model.status !== "active" || !model.apiModelId || !model.rates) {
+    return undefined;
+  }
+  if (!IMPLEMENTED_PROVIDERS.includes(model.provider)) {
+    return undefined;
+  }
+  return model as RunnableModel;
+}
+
+/**
+ * Like getRunnableModel, but the model must also be able to read pictures. Everything else
+ * (unknown id, coming soon, no rates, no engine) is rejected the same way.
+ */
+export function getImageReadModel(id: unknown): RunnableModel | undefined {
+  const model = getRunnableModel(id);
+  return model !== undefined && model.supportsImages === true ? model : undefined;
+}
+
+/** The configured API rates for an exact provider model string, or undefined if there are none. */
+export function getRatesByApiModelId(apiModelId: string): ModelRates | undefined {
+  return MODELS.find((model) => model.apiModelId === apiModelId)?.rates;
+}
+
+/** Plain copy safe to send to a client. Strips apiModelId and rates — the client never needs them. */
+export function listPublicModels(): Omit<ModelDefinition, "apiModelId" | "rates">[] {
+  return MODELS.map(({ apiModelId: _apiModelId, rates: _rates, ...rest }) => rest);
+}
