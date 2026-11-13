@@ -43,7 +43,7 @@ Status values: [Pending] [In progress] [Done]
 | 0     | Planning documents                     | 2     | 2    | [Done]        |
 | 1     | Safety net (CI and security checks)    | 7     | 6    | [Done] (step 6 postponed to Phase 6) |
 | 2     | Express 4 to Express 5 (backend)       | 6     | 5    | [Done] (step 4 leftovers before Phase 6) |
-| 3     | Folder rename                          | 5     | 0    | [In progress] |
+| 3     | Folder rename                          | 5     | 0    | [In progress] (delivered, waiting for the owner) |
 | 4     | Schema system upgrade                  | 6     | 0    | [Pending]     |
 | 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
@@ -92,8 +92,8 @@ Why a separate phase: a rename touches Vercel settings and CI paths. One big cha
 
 1. [Delivered, waiting for the owner] Rename `web` to `web-frontend` (files move; ZIP method). Update web CI paths, web README and .github/dependabot.yml directories. Mobile CI paths too (mobile-tests.yml).
 2. Owner changes Vercel project synkrave-web: Root Directory to `web-frontend`.
-3. Rename `frontend` to `mobile-app`. Update its vercel.json notes and any docs.
-4. Update .github workflows (paths and working-directory).
+3. [Delivered, waiting for the owner] Rename `frontend` to `mobile-app`. Update its vercel.json notes and any docs.
+4. [Delivered inside steps 1 and 3] Update .github workflows (paths and working-directory).
 5. Verify: CI green, preview deploy works, www.synkrave.com unaffected (still on main).
 
 ## Phase 4: Schema system upgrade

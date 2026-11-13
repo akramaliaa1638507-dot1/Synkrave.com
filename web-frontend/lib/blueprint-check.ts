@@ -1,6 +1,6 @@
 /**
  * A local, instant check of a saved blueprint. It runs in the browser, costs nothing and never
- * changes the blueprint. Ported from frontend/lib/blueprintCheck.ts and frontend/lib/kindChecks.ts.
+ * changes the blueprint. Ported from mobile-app/lib/blueprintCheck.ts and mobile-app/lib/kindChecks.ts.
  *
  * Errors mean the blueprint is not usable. Warnings are suggestions. The blueprint arrives as loose
  * data, so every read is defensive and nothing here throws.

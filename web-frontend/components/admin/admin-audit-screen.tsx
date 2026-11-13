@@ -83,7 +83,7 @@ function AuditCard({ entry }: { entry: AdminAuditEntry }) {
 }
 
 /**
- * Admin audit log, ported from frontend/app/admin/audit.tsx: every change an admin made, newest
+ * Admin audit log, ported from mobile-app/app/admin/audit.tsx: every change an admin made, newest
  * first, 25 per page. Search by the admin's email, the affected user's email or the reason text,
  * and filter by kind of action. Emails are snapshots saved with each entry, so entries stay
  * searchable after an account is deleted. The affected user opens from the "On" line.

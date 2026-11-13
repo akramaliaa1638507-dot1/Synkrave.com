@@ -1,7 +1,7 @@
 import { ApiError, apiFetch } from "@/lib/api/client";
 
 /**
- * The free helper chatbot (backend routes/helper-chat.ts), ported from frontend/lib/helperChatApi.ts.
+ * The free helper chatbot (backend routes/helper-chat.ts), ported from mobile-app/lib/helperChatApi.ts.
  *
  *   GET  /api/helper-chat/status                  -> { limit, used, remaining }  (today, UTC)
  *   POST /api/helper-chat  { message, history? }  -> { success, reply, remaining }

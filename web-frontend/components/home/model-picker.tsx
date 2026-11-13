@@ -7,7 +7,7 @@ import type { ModelDefinition } from "@/lib/api/models";
 import { cn } from "@/lib/utils";
 
 /**
- * The model chooser, ported from frontend/components/ModelPicker.tsx: a small pill that shows the
+ * The model chooser, ported from mobile-app/components/ModelPicker.tsx: a small pill that shows the
  * chosen model and opens a bottom sheet with every model. Models marked "coming soon" cannot be
  * picked. Until the person picks one, the recommended model is shown (it is also the server's default).
  */

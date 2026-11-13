@@ -3,7 +3,7 @@ import type { BlueprintKind } from "@/lib/api/templates";
 /**
  * Words the app shows per blueprint category. The server owns which categories exist and what
  * their templates are. This file only holds the short tab labels and the prompt hints.
- * Ported from frontend/constants/categoryCopy.ts. The Agent tab is now called "AI Agent".
+ * Ported from mobile-app/constants/categoryCopy.ts. The Agent tab is now called "AI Agent".
  */
 export interface CategoryCopy {
   tab: string;

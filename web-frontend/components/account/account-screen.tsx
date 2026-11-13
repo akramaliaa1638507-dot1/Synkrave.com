@@ -20,7 +20,7 @@ import { cn } from "@/lib/utils";
 const CONFIRM_WINDOW_MS = 4000;
 
 /**
- * The Account page, ported from frontend/app/account.tsx: who is signed in, the plan, the routine
+ * The Account page, ported from mobile-app/app/account.tsx: who is signed in, the plan, the routine
  * actions, and Delete account at the very bottom.
  *
  * Differences from the old screen: feedback and delete are panels on the page, not pop-ups. The

@@ -2,7 +2,7 @@
  * Plain helpers for showing a blueprint. No React, no network. The blueprint arrives as loose data
  * (its shape depends on kind), so every read here is defensive and never throws.
  *
- * Counts match the chips on the old result card (frontend/lib/kindChecks.ts). The on-device schema
+ * Counts match the chips on the old result card (mobile-app/lib/kindChecks.ts). The on-device schema
  * check that sits next to them there is NOT ported yet.
  */
 export interface BlueprintStat {

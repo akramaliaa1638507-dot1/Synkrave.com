@@ -5,7 +5,7 @@ import { LoaderCircle } from "lucide-react";
 
 /**
  * "Continue with Google" using Google Identity Services (no redirect, no second window).
- * Ported from frontend/components/GoogleSignInButton.tsx.
+ * Ported from mobile-app/components/GoogleSignInButton.tsx.
  *
  * The person sees OUR button. Google's own button is drawn on top of it, almost invisible and
  * stretched to the same size, so a tap goes straight to Google. Google's button is not shown

@@ -13,7 +13,7 @@ import { describeAuditChange } from "@/lib/admin-audit-text";
 import { cn } from "@/lib/utils";
 
 /**
- * One user, ported from frontend/app/admin/user.tsx: facts, usage, subscription, the things an
+ * One user, ported from mobile-app/app/admin/user.tsx: facts, usage, subscription, the things an
  * admin can change (plan, access, role, credits) and the last admin actions. Every change asks
  * for a reason first, which the server stores in the audit log. The server also refuses to edit
  * your own account, to remove the last active admin, and to change the plan of someone with an

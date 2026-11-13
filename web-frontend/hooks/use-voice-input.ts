@@ -4,7 +4,7 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
 
 /**
  * Voice input with the browser's own speech recognition, ported from the logic in
- * frontend/components/promptWorkbench.tsx. One short phrase per tap (continuous = false), final
+ * mobile-app/components/promptWorkbench.tsx. One short phrase per tap (continuous = false), final
  * results only. The text is handed to onTranscript; the caller decides how to add it to the box.
  *
  * `supported` is false on the server and on browsers without the API (Firefox), so the page

@@ -5,7 +5,7 @@ import { APP_LINKS } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
 /**
- * Credit notice for paid plans, ported from frontend/components/LowCreditsBanner.tsx. Drawn only
+ * Credit notice for paid plans, ported from mobile-app/components/LowCreditsBanner.tsx. Drawn only
  * when the server says the wallet is low (10% or less of the monthly allowance left) or empty, and
  * never on Free (credits is null there). The level comes from the server (user.credits.level), and
  * the session refreshes in the background, so this appears and disappears by itself. Tapping it

@@ -36,7 +36,7 @@ function SubHeading({ text }: { text: string }) {
 }
 
 /**
- * Admin usage numbers, ported from frontend/app/admin/stats.tsx: users, generations over the last
+ * Admin usage numbers, ported from mobile-app/app/admin/stats.tsx: users, generations over the last
  * 30 days, projects and feedback. No revenue yet. "Signed in (7 days)" counts last sign-ins, so
  * someone who stays signed in is undercounted. AI cost only includes runs that recorded one.
  */

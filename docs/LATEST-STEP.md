@@ -1,27 +1,28 @@
 # LATEST STEP (read this first)
 
-Phase 3, step 1: rename the folder `web` to `web-frontend`.
-Status: Delivered 2026-11-13, waiting for the owner.
+Phase 3, steps 1, 3 and 4 in one ZIP: `web` is now `web-frontend`, `frontend` is now `mobile-app`, CI and dependabot use the new names.
+Status: Delivered 2026-11-13, waiting for the owner. Steps 2 and 5 are owner steps (Vercel and checking).
 Phase 2 is finished except the step 4 leftovers (see ROADMAP).
-When the next step starts, this file moves into docs/history/ as `phase-3-step-1-rename-web.md`.
+When the next step starts, this file moves into docs/history/ as `phase-3-steps-3-5-rename-mobile.md`.
 
 ## What changed
-- All 169 files of `web/` now live in `web-frontend/`. Content is unchanged, except web-frontend/README.md (Vercel Root Directory line).
-- .github/workflows/web-tests.yml: paths, both working-directory lines and cache-dependency-path now say web-frontend. The workflow name stays `web-tests`, so run history stays together.
-- .github/dependabot.yml: directory `/web-frontend`.
-- backend/src/middleware/securityHeaders.ts: comment only (path of next.config.ts).
-- docs: PROJECT-BRIEF (folder list), ROADMAP, history index files.
-- The ZIP has NO package-lock.json. The old web/package-lock.json goes away with the old folder. The CI step "Refresh package-lock.json" creates web-frontend/package-lock.json and commits it. It resolves versions inside the package.json ranges, so some versions can be newer than before. The CI run will show if that breaks anything.
-- mobile-tests.yml is NOT changed: the mobile folder is still `frontend` (it is renamed in step 3).
-- The Vercel project keeps its name `synkrave-web`. Do not rename the project (backend CORS trusts preview URLs by project name).
+- `web/` (169 files) is now `web-frontend/`. `frontend/` is now `mobile-app/`. Content is the same, except comments and web-frontend/README.md.
+- 27 comment lines in web-frontend and 6 in mobile-app now say `mobile-app/...` instead of `frontend/...` ("ported from ..."). Comments only.
+- .github/workflows/web-tests.yml and mobile-tests.yml: paths, working-directory, cache path use the new folders. Workflow names stay, so run history stays together.
+- .github/dependabot.yml: `/web-frontend` and `/mobile-app`.
+- backend/src/middleware/securityHeaders.ts: comment only.
+- docs: PROJECT-BRIEF, ROADMAP, history files.
+- Lockfiles: web-frontend has none in the ZIP (CI creates it). mobile-app/package-lock.json IS in the ZIP, because mobile-tests runs `npm ci` and nothing creates a lockfile for it. It is the same file that was in the project ZIP, and mobile has not changed since.
+- The Vercel project names stay (`synkrave-web` for the website). Do not rename them.
 
 ## Verified
-- A search of the whole project found no other place that points to `web/` (code, tests, workflows, dependabot).
+- Two searches of the whole project: the only remaining mentions of the old names are notes in docs, history files, the npm package name `synkrave-frontend`, and two generic words in backend comments. The second search found the mobile-tests cache path, which is fixed.
 - NOT run: install, typecheck, tests, build (no network, no node_modules).
 
 ## Owner steps (in this order)
-1. Upload the files listed in the manifest (all of web-frontend/ plus the 10 other files) in one commit to next-migration.
-2. Delete the old `web` folder on GitHub (folder menu, "Delete directory") or in Termux: `git rm -r web`. Second commit.
-3. web-tests starts by itself and creates the new lockfile. Check that it turns green.
-4. Until step 2 of Phase 3 is done, the Vercel preview of next-migration fails. That is expected. Production (main) is not touched.
-5. Vercel, project synkrave-web: Settings, General, Root Directory: change `web` to `web-frontend`, save, then redeploy the next-migration preview. Only do this AFTER step 1 of this list.
+1. Upload everything in the manifest in ONE commit to next-migration (both new folders and the changed files).
+2. web-tests and mobile-tests start. Wait for both to turn green. web-tests will add web-frontend/package-lock.json by itself.
+3. Delete the two OLD folders on GitHub, one commit: `web/` and `frontend/` (folder menu, "Delete directory", or Termux: `git rm -r web frontend`). This does not start any workflow.
+4. Vercel: for the project that builds the website (synkrave-web) set Root Directory to `web-frontend`. If another Vercel project builds the mobile app, set its Root Directory to `mobile-app`. Save, then redeploy the next-migration preview. Do this AFTER step 3.
+5. WARNING about Vercel: Root Directory is one setting for the whole project, not per branch. `main` still has the old folders. So after step 4, a new production deploy from `main` would fail. Until the final merge: do not push to main and do not press "Redeploy" on production. The live site keeps running as it is.
+6. Check the preview of next-migration (health and email sign in, like before).

@@ -52,7 +52,7 @@ function UserRow({ user }: { user: AdminUserRow }) {
 }
 
 /**
- * Admin users list, ported from frontend/app/admin/index.tsx: search by email or name, newest
+ * Admin users list, ported from mobile-app/app/admin/index.tsx: search by email or name, newest
  * first, 25 per page. Each row opens /admin/user?id=<uuid> (plan, access, role, credits).
  */
 export function AdminUsersScreen({ userId }: { userId: string }) {

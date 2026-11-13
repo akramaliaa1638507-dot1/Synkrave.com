@@ -8,7 +8,7 @@ import { checkBlueprint } from "@/lib/blueprint-check";
 import { blueprintStats, KIND_LABEL, slugify } from "@/lib/blueprint-view";
 
 /**
- * The read-only blueprint view, ported in part from frontend/components/outputWorkspace.tsx:
+ * The read-only blueprint view, ported in part from mobile-app/components/outputWorkspace.tsx:
  * name, counts, the schema check, the blueprint as JSON, Download JSON and Copy. NOT ported yet:
  * the GitHub and Bitbucket buttons.
  */

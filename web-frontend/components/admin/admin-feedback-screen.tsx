@@ -65,7 +65,7 @@ function FeedbackCard({
 }
 
 /**
- * Admin feedback inbox, ported from frontend/app/admin/feedback.tsx: what people sent from the
+ * Admin feedback inbox, ported from mobile-app/app/admin/feedback.tsx: what people sent from the
  * Account page, newest first, 25 per page. Filter by status (starts on "new") and move each
  * message between new, reviewed and archived. Each status change is saved in the audit log by the
  * server. The sender's email is empty when the sender has since deleted their account.

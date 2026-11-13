@@ -10,7 +10,7 @@ import type { ProjectStatus, ProjectSummary } from "@/lib/api/projects";
 import { cn } from "@/lib/utils";
 
 /**
- * The person's saved projects, ported from frontend/app/projects.tsx. Active and Archived are two
+ * The person's saved projects, ported from mobile-app/app/projects.tsx. Active and Archived are two
  * tabs. Archiving hides a project from the Active tab and blocks edits until it is restored.
  * A row opens the project screen (app/project/[id]).
  */

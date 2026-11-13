@@ -7,7 +7,7 @@ import type { AuthUser } from "@/lib/api/types";
 /**
  * Wraps every admin screen. This only hides the screens from people who are not admins. The real
  * check is on the server: every /api/admin route needs the admin role and re-reads it from the
- * database on each request. Ported from frontend/app/admin/_layout.tsx.
+ * database on each request. Ported from mobile-app/app/admin/_layout.tsx.
  */
 export function AdminGate({ children }: { children: (user: AuthUser) => ReactNode }) {
   return (

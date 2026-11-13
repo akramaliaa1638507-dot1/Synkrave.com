@@ -1,6 +1,6 @@
 import type { PublicPlan, Tier } from "@/lib/api/types";
 
-/** Ported from frontend/lib/planDisplay.ts. */
+/** Ported from mobile-app/lib/planDisplay.ts. */
 export function priceOf(plan: PublicPlan): string {
   return plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly} per month`;
 }

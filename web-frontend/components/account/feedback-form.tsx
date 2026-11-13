@@ -20,7 +20,7 @@ function errorText(error: unknown): string {
 
 /**
  * Send feedback: a rating from 1 to 5 (required) and an optional comment. The server allows one
- * message per person per 24 hours. Ported from frontend/components/FeedbackModal.tsx, as a panel
+ * message per person per 24 hours. Ported from mobile-app/components/FeedbackModal.tsx, as a panel
  * on the page instead of a pop-up.
  */
 export function FeedbackForm({ onClose }: { onClose: () => void }) {

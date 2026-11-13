@@ -25,7 +25,7 @@ function checkoutMessage(error: unknown): string {
 }
 
 /**
- * Pricing and upgrade, ported from frontend/app/plans.tsx. Reads GET /api/billing/plans; Upgrade
+ * Pricing and upgrade, ported from mobile-app/app/plans.tsx. Reads GET /api/billing/plans; Upgrade
  * calls POST /api/billing/checkout and sends this tab to the payment page. It is month-by-month
  * only, as on the old screen.
  */

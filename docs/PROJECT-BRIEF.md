@@ -12,14 +12,14 @@ mobile apps, AI agents, and AI automations. People can edit the blueprint by cha
 export it (docs, ZIP, GitHub, Bitbucket) and preview websites on their own Vercel.
 Today it makes blueprints only. It does NOT generate real source code. Building real source code is out of scope for the current roadmap.
 
-## Folders (after Phase 3 step 1)
+## Folders (after Phase 3)
 
 - `backend/`  Express 5 API on Vercel (Neon Postgres, Drizzle, Inngest, Anthropic SDK, Lemon Squeezy, Sentry).
 - `web-frontend/` Next.js 16 website (renamed from `web`; `main` still has `web` until the final merge) (Tailwind 4, TanStack Query, Zustand). Live at www.synkrave.com.
-- `frontend/` Expo / React Native app. Old, behind web, KEPT on purpose: it becomes the mobile app.
+- `mobile-app/` Expo / React Native app (renamed from `frontend`; `main` still has `frontend` until the final merge). KEPT on purpose: it is the mobile app.
 - `.github/workflows/` backend-tests, web-tests and mobile-tests.
 
-After Phase 3 step 3: `frontend` becomes `mobile-app`.
+Phase 3 renamed `web` to `web-frontend` and `frontend` to `mobile-app` (on branch next-migration only, until the final merge).
 
 ## Where we are
 

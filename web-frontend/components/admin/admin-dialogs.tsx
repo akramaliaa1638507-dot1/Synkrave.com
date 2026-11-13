@@ -8,7 +8,7 @@ import { ADMIN_GRANT_MAX, ADMIN_REASON_MAX, ADMIN_REASON_MIN } from "@/lib/api/a
 import { cn } from "@/lib/utils";
 
 /**
- * The two confirm dialogs of the admin user screen, ported from frontend/components/admin/
+ * The two confirm dialogs of the admin user screen, ported from mobile-app/components/admin/
  * ReasonModal.tsx and CreditsModal.tsx. Every change asks for a reason first (3 to 300
  * characters, the same rule as the server), because the server stores it in the audit log. A
  * dialog cannot be closed while its request is running, so the answer is never lost.

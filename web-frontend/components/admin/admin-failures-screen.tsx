@@ -37,7 +37,7 @@ function FailureCard({ failure }: { failure: AdminFailure }) {
 }
 
 /**
- * Admin "Failed runs", ported from frontend/app/admin/failures.tsx: newest failed generations
+ * Admin "Failed runs", ported from mobile-app/app/admin/failures.tsx: newest failed generations
  * first, each with the real reason the server saved. Runs that failed before that was saved show
  * "No detail saved".
  */

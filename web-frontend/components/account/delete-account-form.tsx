@@ -20,7 +20,7 @@ function errorText(error: unknown): string {
 /**
  * Permanent deletion. The person must type DELETE, and a password when the account has one (the
  * server decides: it answers password_required). On success the session is cleared and the page
- * swaps to the sign-in screen by itself. Ported from the modal in frontend/app/account.tsx.
+ * swaps to the sign-in screen by itself. Ported from the modal in mobile-app/app/account.tsx.
  */
 export function DeleteAccountForm({ onCancel }: { onCancel: () => void }) {
   const [confirmText, setConfirmText] = useState("");

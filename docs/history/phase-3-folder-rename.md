@@ -3,11 +3,13 @@ One file per step. The newest step is in docs/LATEST-STEP.md, older ones are in 
 
 | Step | What | File | Status |
 |------|------|------|--------|
-| 1 | Rename web to web-frontend, CI paths, dependabot | docs/LATEST-STEP.md | Delivered |
-| 2 | Vercel Root Directory to web-frontend (owner) | docs/LATEST-STEP.md | Pending |
-| 3 | Rename frontend to mobile-app | | Pending |
-| 4 | Workflow paths and working-directory | | Pending |
-| 5 | Verify CI, preview deploy, www.synkrave.com | | Pending |
+| 1 | Rename web to web-frontend, CI paths, dependabot | phase-3-step-1-rename-web.md | Delivered |
+| 2 | Vercel Root Directory to web-frontend (owner) | docs/LATEST-STEP.md | Owner, pending |
+| 3 | Rename frontend to mobile-app | docs/LATEST-STEP.md | Delivered |
+| 4 | Workflow paths and working-directory | done inside steps 1 and 3 | Delivered |
+| 5 | Verify CI, preview deploy, www.synkrave.com | docs/LATEST-STEP.md | Owner, pending |
 
 ## Decisions of this phase
 - 2026-11-13: The Vercel project keeps the name `synkrave-web`. Only the folder is renamed. The backend trusts preview URLs by project name, so renaming the project would break sign in on previews.
+- 2026-11-13: Steps 1, 3 and 4 are delivered in ONE ZIP (owner asked to finish the phase, then test).
+- 2026-11-13: mobile-app/package-lock.json IS in the ZIP (exception to the no-lockfile rule), because mobile-tests runs `npm ci` and has no step that creates a lockfile.

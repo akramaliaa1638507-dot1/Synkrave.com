@@ -1,17 +1,17 @@
 name: mobile-tests
 
-# Mobile app (Expo / React Native). Folder is `frontend` today and becomes `mobile-app` in Phase 3.
+# Mobile app (Expo / React Native). The folder is `mobile-app` (renamed from `frontend` in Phase 3).
 # Only a type check for now. A native build (EAS) is not part of this workflow.
 
 on:
   push:
     branches: [main, next-migration]
     paths:
-      - "frontend/**"
+      - "mobile-app/**"
       - ".github/workflows/mobile-tests.yml"
   pull_request:
     paths:
-      - "frontend/**"
+      - "mobile-app/**"
       - ".github/workflows/mobile-tests.yml"
 
 permissions:
@@ -27,7 +27,7 @@ jobs:
     timeout-minutes: 15
     defaults:
       run:
-        working-directory: frontend
+        working-directory: mobile-app
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,7 +38,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: frontend/package-lock.json
+          cache-dependency-path: mobile-app/package-lock.json
 
       # Exact, lockfile-based install. Fails if package.json and package-lock.json disagree.
       # There is no lockfile refresh step here on purpose: Expo packages have strict peer

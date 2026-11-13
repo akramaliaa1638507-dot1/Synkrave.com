@@ -1,5 +1,5 @@
 /**
- * Languages offered for voice input, ported from frontend/constants/voiceLanguage.ts. Voice input
+ * Languages offered for voice input, ported from mobile-app/constants/voiceLanguage.ts. Voice input
  * uses the browser's built-in speech recognition, so which of these actually work depends on the
  * browser (and some send the audio to the browser maker's servers).
  */

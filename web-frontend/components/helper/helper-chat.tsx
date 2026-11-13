@@ -12,7 +12,7 @@ import { NO_TURNS, useHelperChatStore } from "@/lib/stores/helper-chat-store";
 import { cn } from "@/lib/utils";
 
 /**
- * The free helper chatbot window, ported from frontend/components/HelperChat.tsx. It only
+ * The free helper chatbot window, ported from mobile-app/components/HelperChat.tsx. It only
  * explains Synkrave's features and plans, and each person gets a limited number of messages per
  * day (the server counts and enforces it; the number shown is what the server last said). The
  * conversation is kept in lib/stores/helper-chat-store.ts, so it stays while the person moves

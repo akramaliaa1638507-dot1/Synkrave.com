@@ -10,7 +10,7 @@ const INITIAL_COUNT = 6;
 const ALL_DOMAIN_ID = "all";
 
 /**
- * Template grid, ported from frontend/components/BlueprintCatalog.tsx: domain filter chips
+ * Template grid, ported from mobile-app/components/BlueprintCatalog.tsx: domain filter chips
  * ("All" plus one per domain that still has a template), a card per template with its lock state,
  * and a "View all" toggle that caps the grid at six until pressed. Locking is decided by the
  * server (template.locked). This only reads it.

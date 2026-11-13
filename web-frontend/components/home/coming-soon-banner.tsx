@@ -1,7 +1,7 @@
 import { Clock } from "lucide-react";
 
 /**
- * "Full-stack app generation" coming-soon notice, ported from frontend/components/ComingSoonBanner.tsx.
+ * "Full-stack app generation" coming-soon notice, ported from mobile-app/components/ComingSoonBanner.tsx.
  * The copy deliberately makes no promise about dates or which plans will include the feature.
  */
 export function ComingSoonBanner() {
