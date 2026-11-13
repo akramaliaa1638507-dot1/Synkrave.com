@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactElement } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
 import { useBlueprintCheck } from "@/hooks/useBlueprintCheck";
 import { useColors } from "@/hooks/useColors";
@@ -135,7 +135,7 @@ export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: E
     void check.run();
   };
 
-  let checkSection: JSX.Element | null = null;
+  let checkSection: ReactElement | null = null;
   if (onFix !== undefined) {
     const result = check.result;
     const stale = result !== null && result.revision !== state.revision;

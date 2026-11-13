@@ -7,9 +7,9 @@ One file per step. The newest step is in docs/LATEST-STEP.md, older ones are in 
 | 2 | npm audit | phase-1-step-2-npm-audit.md | Done |
 | 3 | Mobile CI | phase-1-step-3-mobile-ci.md | Done |
 | 4 | Web unit tests | phase-1-step-4-web-tests.md | Done |
-| 5 | Backend lint | docs/LATEST-STEP.md | Done |
+| 5 | Backend lint | phase-1-step-5-backend-lint.md | Done |
 | 6 | Rebuild next-migration from main | not started | Pending |
-| 7 | Read CI results, fix mobile type errors | not started | Pending |
+| 7 | Read CI results, fix mobile type errors | docs/LATEST-STEP.md | In progress |
 
 ## Decisions of this phase
 - 2026-11-12: Audit and lint jobs are not blocking at first, because they could not be run here and their results are unknown.

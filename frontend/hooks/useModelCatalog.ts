@@ -32,13 +32,13 @@ export function useModelCatalog(): UseModelCatalog {
         if (next && next.models && next.models.length > 0) {
           setModels(next.models);
         } else {
-          setModels(FALLBACK_MODELS);
+          setModels([...FALLBACK_MODELS]);
         }
         setStatus("ready");
       })
       .catch(() => {
         if (controller.signal.aborted) return;
-        setModels(FALLBACK_MODELS);
+        setModels([...FALLBACK_MODELS]);
         setError(null);
         setStatus("ready");
       });

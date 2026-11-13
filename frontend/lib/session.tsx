@@ -26,6 +26,7 @@ export interface SessionContextValue {
   loginWithGoogle: (idToken: string) => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
+  deleteAccount: (password?: string) => Promise<void>;
   refreshUser: () => Promise<void>;
 }
 
@@ -98,6 +99,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       loginWithGoogle: (idToken) => controller.loginWithGoogle(idToken),
       logout: () => controller.logout(),
       logoutAll: () => controller.logoutAll(),
+      deleteAccount: (password) => controller.deleteAccount(password),
       refreshUser: () => controller.refreshUser(),
     }),
     [state, controller],

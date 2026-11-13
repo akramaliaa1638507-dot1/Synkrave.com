@@ -69,7 +69,7 @@ no tests. Mobile has no CI. Nothing checks dependencies for known security probl
 4. [Done] Add Vitest to web and a first set of 49 tests for pure functions (blueprint-diff, blueprint-check, blueprint-view, plan-cta). `npm test` runs in web CI. React components are not tested yet.
 5. [Done] Add backend lint (ESLint with typescript-eslint, focus on forgotten and misused promises) as a separate NON-blocking CI job. It has never run on this code, so the first run only shows the number of findings. Decision later: fix and make blocking, or keep as a warning.
 6. [Pending] (new step) Rebuild branch `next-migration` from current `main`. Reason: GitHub shows next-migration is 5 commits ahead and 1541 commits behind main, and it holds a stale workflow `frontend-tests` that is not in the project ZIP. A later merge into main would conflict. Owner steps (needs approval, it deletes a branch): delete next-migration, create it again from main, upload the files that differ from main (list in docs/LATEST-STEP.md after this step), delete the stray MANIFEST file at the repo root.
-7. [Pending] Verify: all CI runs green on `next-migration` (backend, web, mobile). Fix mobile type errors if the first mobile run is red. Read the `audit` job results and the backend `lint` job result.
+7. [In progress] Verify: all CI runs green on `next-migration` (backend, web, mobile). Delivered early: mobile type errors fixed in 4 files (not verified by tsc) and all workflows hardened (see docs/LATEST-STEP.md). Still open: read the CI results (mobile typecheck, audit, lint).
 
 ## Phase 2: Express 4 to Express 5 (backend)
 

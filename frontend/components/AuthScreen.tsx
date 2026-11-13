@@ -661,7 +661,11 @@ export function AuthScreen() {
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   signingInOverlay: {
-    ...StyleSheet.absoluteFillObject,
+    position: 'absolute',
+    top: 0,
+    right: 0,
+    bottom: 0,
+    left: 0,
     alignItems: 'center',
     backgroundColor: 'rgba(10, 14, 23, 0.94)',
     gap: 16,
