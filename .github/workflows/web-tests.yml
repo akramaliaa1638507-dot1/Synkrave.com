@@ -38,12 +38,12 @@ jobs:
           ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
 
-      # The lockfile exists now, so the npm cache can be used.
+      # No npm cache here on purpose: on the very first run in a folder there is no lockfile yet, and
+      # setup-node fails when the cache file it is told about is missing. The cache is switched on
+      # below, after the refresh step has made sure the lockfile exists.
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-          cache: npm
-          cache-dependency-path: web-frontend/package-lock.json
 
       # Same idea as the backend workflow: rewrite the lockfile from package.json and commit it back,
       # so nobody has to run npm install by hand. Runs on main and next-migration.
@@ -64,6 +64,13 @@ jobs:
             git commit -m "chore(web): refresh package-lock.json [skip ci]"
             git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
           fi
+
+      # The lockfile exists now, so the npm cache can be used.
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web-frontend/package-lock.json
 
       # Exact, lockfile-based install. Fails if package.json and package-lock.json disagree.
       - run: npm ci --no-audit --no-fund
@@ -102,6 +109,14 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+
+      # npm audit needs a lockfile. This job runs at the same time as the check job, so on the very
+      # first run in a folder the lockfile is not committed yet. Make a temporary one (not committed).
+      - name: Make a temporary lockfile if none exists
+        run: |
+          if [ ! -f package-lock.json ]; then
+            npm install --package-lock-only --no-audit --no-fund
+          fi
 
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high

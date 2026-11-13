@@ -26,3 +26,7 @@ When the next step starts, this file moves into docs/history/ as `phase-3-steps-
 4. Vercel: for the project that builds the website (synkrave-web) set Root Directory to `web-frontend`. If another Vercel project builds the mobile app, set its Root Directory to `mobile-app`. Save, then redeploy the next-migration preview. Do this AFTER step 3.
 5. WARNING about Vercel: Root Directory is one setting for the whole project, not per branch. `main` still has the old folders. So after step 4, a new production deploy from `main` would fail. Until the final merge: do not push to main and do not press "Redeploy" on production. The live site keeps running as it is.
 6. Check the preview of next-migration (health and email sign in, like before).
+
+## Fix 1 (after the first upload, 2026-11-13)
+First CI run in the new folder failed in `.github/workflows/web-tests.yml`: there was no web-frontend/package-lock.json yet. (a) setup-node tried to cache a lockfile that did not exist, before the refresh step could create it. (b) `npm audit` also needs a lockfile. Fixed: the cache is switched on after the refresh step, and the audit job makes a temporary lockfile if none exists. Not run here, CI will show.
+
