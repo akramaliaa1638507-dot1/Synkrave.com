@@ -43,7 +43,7 @@ Status values: [Pending] [In progress] [Done]
 | 0     | Planning documents                     | 2     | 2    | [Done]        |
 | 1     | Safety net (CI and security checks)    | 7     | 6    | [Done] (step 6 postponed to Phase 6) |
 | 2     | Express 4 to Express 5 (backend)       | 6     | 5    | [Done] (step 4 leftovers before Phase 6) |
-| 3     | Folder rename                          | 5     | 0    | [Pending]     |
+| 3     | Folder rename                          | 5     | 0    | [In progress] |
 | 4     | Schema system upgrade                  | 6     | 0    | [Pending]     |
 | 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
@@ -90,7 +90,7 @@ Note: the old app.ts comment named a package.json "overrides" for body-parser th
 
 Why a separate phase: a rename touches Vercel settings and CI paths. One big change at a time.
 
-1. Rename `web` to `web-frontend` (files move; ZIP method). Update web CI paths, web README and .github/dependabot.yml directories. Mobile CI paths too (mobile-tests.yml).
+1. [Delivered, waiting for the owner] Rename `web` to `web-frontend` (files move; ZIP method). Update web CI paths, web README and .github/dependabot.yml directories. Mobile CI paths too (mobile-tests.yml).
 2. Owner changes Vercel project synkrave-web: Root Directory to `web-frontend`.
 3. Rename `frontend` to `mobile-app`. Update its vercel.json notes and any docs.
 4. Update .github workflows (paths and working-directory).
@@ -107,7 +107,7 @@ Why before mobile: mobile should be built once, against the final schema.
 3. Implement matching web screens and checks.
 4. Migrations record: a `schema_migrations` table and a small runner script, so we know which SQL ran.
 5. Shared folder (owner's idea, accepted): one place for the blueprint zod schemas and API types,
-   used by backend, web-frontend and later mobile-app. Today web/lib/blueprint-check.ts copies
+   used by backend, web-frontend and later mobile-app. Today web-frontend/lib/blueprint-check.ts copies
    backend blueprint-health.ts logic and web types are written by hand, so they can drift apart.
    Start with a small spike: move ONE schema file and the API types, import them from backend and
    web-frontend, and check CI and Vercel preview builds for both. Real risks: Vercel Root Directory

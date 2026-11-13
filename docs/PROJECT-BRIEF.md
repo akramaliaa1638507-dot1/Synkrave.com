@@ -12,14 +12,14 @@ mobile apps, AI agents, and AI automations. People can edit the blueprint by cha
 export it (docs, ZIP, GitHub, Bitbucket) and preview websites on their own Vercel.
 Today it makes blueprints only. It does NOT generate real source code. Building real source code is out of scope for the current roadmap.
 
-## Folders (today, before Phase 3)
+## Folders (after Phase 3 step 1)
 
 - `backend/`  Express 5 API on Vercel (Neon Postgres, Drizzle, Inngest, Anthropic SDK, Lemon Squeezy, Sentry).
-- `web/`      Next.js 16 website (Tailwind 4, TanStack Query, Zustand). Live at www.synkrave.com.
+- `web-frontend/` Next.js 16 website (renamed from `web`; `main` still has `web` until the final merge) (Tailwind 4, TanStack Query, Zustand). Live at www.synkrave.com.
 - `frontend/` Expo / React Native app. Old, behind web, KEPT on purpose: it becomes the mobile app.
-- `.github/workflows/` backend-tests and web-tests. Mobile has no CI yet.
+- `.github/workflows/` backend-tests, web-tests and mobile-tests.
 
-After Phase 3: `web` becomes `web-frontend`, `frontend` becomes `mobile-app`.
+After Phase 3 step 3: `frontend` becomes `mobile-app`.
 
 ## Where we are
 
@@ -55,7 +55,7 @@ Do not trust a summary from a chat. Verify against the ZIP (the owner learned th
 
 ## Facts that matter
 
-- Production domain www.synkrave.com runs `web` from branch `main` (Vercel project synkrave-web).
+- Production domain www.synkrave.com runs `web` from branch `main` (on next-migration the folder is `web-frontend`) (Vercel project synkrave-web).
   Backend Vercel project: synkrave-backend-engine.
 - Backend CI also runs on `next-migration`, and refreshes package-lock.json there.
 - Never overwrite backend CORS_ORIGIN (value unknown, Sensitive).

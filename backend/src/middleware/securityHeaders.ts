@@ -11,7 +11,7 @@ import type { RequestHandler } from "express";
  *                                     Cache-Control later (some already do) overrides this one.
  *
  * Mount it once, before the routes. Pages are not covered here: their headers live in
- * web/next.config.ts.
+ * web-frontend/next.config.ts.
  */
 export const apiSecurityHeaders: RequestHandler = (_req, res, next) => {
   res.setHeader("X-Content-Type-Options", "nosniff");

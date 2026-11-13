@@ -8,7 +8,7 @@ One file per step. The newest step is in docs/LATEST-STEP.md, older ones are in 
 | 3 | Fix test failures | (none needed, CI green) | Done |
 | 4 | Preview deploy tests | docs/ROADMAP.md | Partly done, rest postponed |
 | 5 | Stale comments, body-parser override | phase-2-step-5-stale-comments.md | Done |
-| 6 | Web and mobile dependency review | docs/LATEST-STEP.md | Delivered (docs only) |
+| 6 | Web and mobile dependency review | phase-2-step-6-dependency-review.md | Done (docs only) |
 
 ## Decisions of this phase
 - 2026-11-13: Steps 2 and 3 needed no code, because backend-tests was green right after the version change.

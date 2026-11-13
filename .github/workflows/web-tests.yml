@@ -4,11 +4,11 @@ on:
   push:
     branches: [main, next-migration]
     paths:
-      - "web/**"
+      - "web-frontend/**"
       - ".github/workflows/web-tests.yml"
   pull_request:
     paths:
-      - "web/**"
+      - "web-frontend/**"
       - ".github/workflows/web-tests.yml"
 
 # Default is read-only. Only the first job (the one with the lockfile refresh step) gets write access.
@@ -30,7 +30,7 @@ jobs:
       contents: write
     defaults:
       run:
-        working-directory: web
+        working-directory: web-frontend
     steps:
       - uses: actions/checkout@v4
         with:
@@ -43,7 +43,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: web-frontend/package-lock.json
 
       # Same idea as the backend workflow: rewrite the lockfile from package.json and commit it back,
       # so nobody has to run npm install by hand. Runs on main and next-migration.
@@ -92,7 +92,7 @@ jobs:
       contents: read
     defaults:
       run:
-        working-directory: web
+        working-directory: web-frontend
     steps:
       - uses: actions/checkout@v4
         with:

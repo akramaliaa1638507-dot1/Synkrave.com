@@ -1,7 +1,7 @@
 # Dependabot: weekly dependency updates, grouped so we get few pull requests.
 # NOTE: GitHub only reads this file from the DEFAULT branch (main). On other branches it does nothing
 # until the file reaches main (Phase 6 merge gate).
-# NOTE: Phase 3 renames web to web-frontend and frontend to mobile-app. Update the directories then.
+# NOTE: Phase 3 step 1 renamed web to web-frontend. Phase 3 step 3 renames frontend to mobile-app: update that directory then.
 version: 2
 updates:
   - package-ecosystem: "npm"
@@ -21,7 +21,7 @@ updates:
         update-types: ["version-update:semver-major"]
 
   - package-ecosystem: "npm"
-    directory: "/web"
+    directory: "/web-frontend"
     schedule:
       interval: "weekly"
       day: "monday"

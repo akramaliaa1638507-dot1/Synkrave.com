@@ -5,7 +5,7 @@ One file per STEP: `phase-<P>-step-<S>-<short-name>.md`.
 ## Where files live
 - The newest finished step: `docs/LATEST-STEP.md` (outside this folder, so it is read first).
 - All older steps: this folder.
-- Phase 0 has one combined file (phase-0-planning.md). Phase 1 and Phase 2 have an index (phase-1-safety-net.md, phase-2-express5.md).
+- Phase 0 has one combined file (phase-0-planning.md). Phases 1, 2 and 3 have an index (phase-1-safety-net.md, phase-2-express5.md, phase-3-folder-rename.md).
 
 ## When a new step starts
 1. Move the content of `docs/LATEST-STEP.md` into `docs/history/phase-<P>-step-<S>-<name>.md`.

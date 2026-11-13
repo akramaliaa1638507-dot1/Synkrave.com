@@ -1,26 +1,27 @@
 # LATEST STEP (read this first)
 
-Phase 2, step 6: review of web and mobile dependencies (version health only).
-Status: Delivered 2026-11-13. This step changes docs only. No package.json was touched.
-Phase 2 is finished except the step 4 leftovers (see ROADMAP). Next: Phase 3 (folder rename).
-When the next step starts, this file moves into docs/history/ as `phase-2-step-6-dependency-review.md`.
+Phase 3, step 1: rename the folder `web` to `web-frontend`.
+Status: Delivered 2026-11-13, waiting for the owner.
+Phase 2 is finished except the step 4 leftovers (see ROADMAP).
+When the next step starts, this file moves into docs/history/ as `phase-3-step-1-rename-web.md`.
 
-## How it was checked
-- Read web/package.json, frontend/package.json and the lockfiles that were in the project ZIP (older than the ones on GitHub).
-- Searched the web for the Expo SDK 57 upgrade notes.
-- NOT possible here: `npm outdated`, `npm audit`, `expo-doctor` (no network, no node_modules). So there is no list of newer versions and no audit result.
+## What changed
+- All 169 files of `web/` now live in `web-frontend/`. Content is unchanged, except web-frontend/README.md (Vercel Root Directory line).
+- .github/workflows/web-tests.yml: paths, both working-directory lines and cache-dependency-path now say web-frontend. The workflow name stays `web-tests`, so run history stays together.
+- .github/dependabot.yml: directory `/web-frontend`.
+- backend/src/middleware/securityHeaders.ts: comment only (path of next.config.ts).
+- docs: PROJECT-BRIEF (folder list), ROADMAP, history index files.
+- The ZIP has NO package-lock.json. The old web/package-lock.json goes away with the old folder. The CI step "Refresh package-lock.json" creates web-frontend/package-lock.json and commits it. It resolves versions inside the package.json ranges, so some versions can be newer than before. The CI run will show if that breaks anything.
+- mobile-tests.yml is NOT changed: the mobile folder is still `frontend` (it is renamed in step 3).
+- The Vercel project keeps its name `synkrave-web`. Do not rename the project (backend CORS trusts preview URLs by project name).
 
-## Findings
-1. web: nothing wrong found. next 16.4.1, react 19.3.1, tailwind 4.3.3, typescript 5.9.3 in the ZIP lock. The ZIP lock has no vitest, because it is older than web step 4. The CI step that refreshes the web lockfile adds it. Nothing to do.
-2. frontend (Expo SDK 57): package.json says `expo ~57.0.7`. Expo's own upgrade notes say to avoid expo 57.0.8 and below (a Hermes memory problem with reanimated and worklets, fixed in 57.0.9). The ZIP lock resolves 57.0.27, so the installed version is safe, as long as the lock is not rebuilt from nothing. Later improvement: raise the minimum to `~57.0.9`. It was NOT done now, because mobile CI uses plain `npm ci` and a package.json change without a new lockfile would make it fail.
-3. frontend: `babel-plugin-react-compiler` is pinned to a beta from January 2025 and `reactCompiler: true` is on in app.json. CI only typechecks, so nothing proves the app builds with it. Check in Phase 5 with a real `expo export` and `npx expo-doctor`.
-4. frontend: almost all packages (even expo, react, react-native) sit under devDependencies. It works for the Vercel web build. Leave it, but keep it in mind for Phase 5 (EAS build).
-5. Mobile CI is typecheck only: no audit, no build. Mobile health is mostly unverified. Add a build check and expo-doctor in Phase 5.
-6. zod is on 3.x in backend and frontend. Left alone on purpose, a major upgrade is its own step.
-7. Dependabot: version updates for frontend are off on purpose (Expo versions must match the SDK). Correct as it is.
+## Verified
+- A search of the whole project found no other place that points to `web/` (code, tests, workflows, dependabot).
+- NOT run: install, typecheck, tests, build (no network, no node_modules).
 
-## Still open
-- Owner: run `npm ls body-parser` in backend and read the version (must be 2.4.0 or newer).
-- Step 4 leftovers: generate, edit preview, Lemon Squeezy webhook, Inngest sync. Before Phase 6.
-- Phase 1 step 6 (rebuild next-migration from main) is postponed to the Phase 6 merge gate.
-- Delete `.github/workflows/frontend-tests.yml` on GitHub if still there.
+## Owner steps (in this order)
+1. Upload the files listed in the manifest (all of web-frontend/ plus the 10 other files) in one commit to next-migration.
+2. Delete the old `web` folder on GitHub (folder menu, "Delete directory") or in Termux: `git rm -r web`. Second commit.
+3. web-tests starts by itself and creates the new lockfile. Check that it turns green.
+4. Until step 2 of Phase 3 is done, the Vercel preview of next-migration fails. That is expected. Production (main) is not touched.
+5. Vercel, project synkrave-web: Settings, General, Root Directory: change `web` to `web-frontend`, save, then redeploy the next-migration preview. Only do this AFTER step 1 of this list.
