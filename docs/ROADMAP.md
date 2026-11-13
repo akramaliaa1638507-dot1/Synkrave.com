@@ -41,13 +41,13 @@ Status values: [Pending] [In progress] [Done]
 | Phase | Name                                   | Steps | Done | Status        |
 |-------|----------------------------------------|-------|------|---------------|
 | 0     | Planning documents                     | 2     | 2    | [Done]        |
-| 1     | Safety net (CI and security checks)    | 7     | 5    | [In progress] |
-| 2     | Express 4 to Express 5 (backend)       | 6     | 0    | [Pending]     |
+| 1     | Safety net (CI and security checks)    | 7     | 6    | [Done] (step 6 postponed to Phase 6) |
+| 2     | Express 4 to Express 5 (backend)       | 6     | 0    | [In progress] |
 | 3     | Folder rename                          | 5     | 0    | [Pending]     |
 | 4     | Schema system upgrade                  | 6     | 0    | [Pending]     |
 | 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
-|       | Total                                  | 40    | 7    |               |
+|       | Total                                  | 40    | 8    |               |
 
 "Done" counts only steps the owner has committed. A step that is delivered but not yet committed is not counted.
 Step counts can change if a step is added or split. Then update this table and say so in docs/history. (Phase 1 went from 6 to 7 steps on 2026-11-12.)
@@ -68,8 +68,8 @@ no tests. Mobile has no CI. Nothing checks dependencies for known security probl
 3. [Done] Add mobile CI workflow `.github/workflows/mobile-tests.yml` (typecheck only for now). First run may be red because mobile type errors were never checked. Fixing them is part of step 7.
 4. [Done] Add Vitest to web and a first set of 49 tests for pure functions (blueprint-diff, blueprint-check, blueprint-view, plan-cta). `npm test` runs in web CI. React components are not tested yet.
 5. [Done] Add backend lint (ESLint with typescript-eslint, focus on forgotten and misused promises) as a separate NON-blocking CI job. It has never run on this code, so the first run only shows the number of findings. Decision later: fix and make blocking, or keep as a warning.
-6. [Pending] (new step) Rebuild branch `next-migration` from current `main`. Reason: GitHub shows next-migration is 5 commits ahead and 1541 commits behind main, and it holds a stale workflow `frontend-tests` that is not in the project ZIP. A later merge into main would conflict. Owner steps (needs approval, it deletes a branch): delete next-migration, create it again from main, upload the files that differ from main (list in docs/LATEST-STEP.md after this step), delete the stray MANIFEST file at the repo root.
-7. [In progress] Verify: all CI runs green on `next-migration` (backend, web, mobile). Delivered early: mobile type errors fixed in 4 files (not verified by tsc) and all workflows hardened (see docs/LATEST-STEP.md). Still open: read the CI results (mobile typecheck, audit, lint).
+6. [Postponed to Phase 6 merge gate, owner decision 2026-11-13] (new step) Rebuild branch `next-migration` from current `main`. Reason: GitHub shows next-migration is 5 commits ahead and 1541 commits behind main, and it holds a stale workflow `frontend-tests` that is not in the project ZIP. A later merge into main would conflict. Owner steps (needs approval, it deletes a branch): delete next-migration, create it again from main, upload the files that differ from main (list in docs/LATEST-STEP.md after this step), delete the stray MANIFEST file at the repo root.
+7. [Done] Verify CI on `next-migration`: frontend TypeScript errors fixed in 4 files and all workflows hardened. Owner committed it (41aaad3). GitHub runs seen green: backend-tests #117, mobile-tests #2, frontend-tests #3 (a stale leftover workflow, see docs/history). web-tests not seen in the screenshot. Still unknown: audit and lint job results.
 
 ## Phase 2: Express 4 to Express 5 (backend)
 
@@ -81,7 +81,7 @@ Also note: app.ts comment mentions a package.json "overrides" for body-parser th
 in package.json (lockfile currently has 1.20.9). Express 5 uses body-parser 2.x. Re-check the
 CVE note in app.ts after the upgrade and update the comment.
 
-1. Change express and @types/express versions in backend/package.json (lockfile is refreshed by CI).
+1. [Delivered, waiting for the owner to commit and for CI] Change express and @types/express versions in backend/package.json (lockfile is refreshed by CI).
 2. Fix typecheck errors from CI.
 3. Fix test failures from CI.
 4. Preview deploy: test sign in, generate (async), edit preview, webhook, Inngest sync.
