@@ -42,12 +42,12 @@ Status values: [Pending] [In progress] [Done]
 |-------|----------------------------------------|-------|------|---------------|
 | 0     | Planning documents                     | 2     | 2    | [Done]        |
 | 1     | Safety net (CI and security checks)    | 7     | 6    | [Done] (step 6 postponed to Phase 6) |
-| 2     | Express 4 to Express 5 (backend)       | 6     | 3    | [In progress] |
+| 2     | Express 4 to Express 5 (backend)       | 6     | 5    | [Done] (step 4 leftovers before Phase 6) |
 | 3     | Folder rename                          | 5     | 0    | [Pending]     |
 | 4     | Schema system upgrade                  | 6     | 0    | [Pending]     |
 | 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
-|       | Total                                  | 40    | 11   |               |
+|       | Total                                  | 40    | 13   |               |
 
 "Done" counts only steps the owner has committed. A step that is delivered but not yet committed is not counted.
 Step counts can change if a step is added or split. Then update this table and say so in docs/history. (Phase 1 went from 6 to 7 steps on 2026-11-12.)
@@ -83,8 +83,8 @@ Note: the old app.ts comment named a package.json "overrides" for body-parser th
 2. [Done] Fix typecheck errors from CI. CI showed none (backend-tests #118 green), nothing to fix.
 3. [Done] Fix test failures from CI. CI showed none, nothing to fix.
 4. [Partly done, rest postponed by owner 2026-11-13] Preview deploy: API health OK and email sign in OK. Still to test later: generate (async) and edit preview (needs Anthropic balance), Lemon Squeezy webhook (not set up yet), Inngest sync. Run these before the final merge (Phase 6).
-5. [Delivered, waiting for the owner to commit] Update stale comments (app.ts body-parser note, asyncHandler note, PROJECT-BRIEF) and add a body-parser "overrides" (^2.4.0) so the CVE fix is guaranteed.
-6. Review web and mobile dependencies (no Express there, only version health).
+5. [Done, commit 3ea03c9, CI green] Update stale comments (app.ts body-parser note, asyncHandler note, PROJECT-BRIEF) and add a body-parser "overrides" (^2.4.0) so the CVE fix is guaranteed.
+6. [Delivered, docs only, no dependency was changed] Review web and mobile dependencies (no Express there, only version health). Result is in docs/LATEST-STEP.md.
 
 ## Phase 3: Folder rename
 
