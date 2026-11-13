@@ -14,7 +14,7 @@ Today it makes blueprints only. It does NOT generate real source code. Building 
 
 ## Folders (today, before Phase 3)
 
-- `backend/`  Express 4 API on Vercel (Neon Postgres, Drizzle, Inngest, Anthropic SDK, Lemon Squeezy, Sentry).
+- `backend/`  Express 5 API on Vercel (Neon Postgres, Drizzle, Inngest, Anthropic SDK, Lemon Squeezy, Sentry).
 - `web/`      Next.js 16 website (Tailwind 4, TanStack Query, Zustand). Live at www.synkrave.com.
 - `frontend/` Expo / React Native app. Old, behind web, KEPT on purpose: it becomes the mobile app.
 - `.github/workflows/` backend-tests and web-tests. Mobile has no CI yet.

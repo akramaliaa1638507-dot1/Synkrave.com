@@ -38,7 +38,7 @@ export class HttpError extends Error {
 
 type AsyncHandler = (req: Request, res: Response, next: NextFunction) => Promise<void> | void;
 
-/** Express 4 does not catch rejected promises, so every async route goes through this. */
+/** Express 5 also forwards rejected promises to the error handler. Every async route still goes through this wrapper, so each route behaves exactly as it did before the upgrade. */
 export function asyncHandler(handler: AsyncHandler): RequestHandler {
   return (req, res, next) => {
     Promise.resolve()

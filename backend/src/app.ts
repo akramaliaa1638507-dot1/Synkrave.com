@@ -95,13 +95,14 @@ app.use(
  */
 /**
  * Compressed request bodies are refused (inflate: false) everywhere except /api/inngest.
- * CVE-2026-111181 (published 28 Oct 2026): in body-parser 1.20.8 and earlier, one gzip request with
- * extra bytes after the compressed data crashes the whole process, and it works before any sign-in
- * check. Fixed in body-parser 1.20.9 (backend/package.json "overrides" pulls that in). Our own
- * clients and Lemon Squeezy send plain JSON, so refusing compression costs nothing and closes the hole
- * even if the lock file is behind. Inngest is left as it was, because I could not confirm how its
- * servers send bodies. It relies on the patched body-parser. When body-parser is at 1.20.9 or newer
- * everywhere, inflate: false can stay: it is still the safer setting.
+ * CVE-2026-111181 (published 22 Oct 2026): in body-parser 2.0.0 up to 2.3.x (and 1.20.8 and earlier),
+ * one gzip request with extra bytes after the compressed data crashes the whole process, and it works
+ * before any sign-in check. Fixed in body-parser 2.4.0. Express 5 uses body-parser 2.x, and
+ * backend/package.json "overrides" makes sure 2.4.0 or newer is installed. Our own clients and Lemon
+ * Squeezy send plain JSON, so refusing compression costs nothing and closes the hole even if the lock
+ * file is behind. Inngest is left as it was, because I could not confirm how its servers send bodies.
+ * It relies on the patched body-parser. When body-parser is at 2.4.0 or newer everywhere,
+ * inflate: false can stay: it is still the safer setting.
  */
 app.use((req, res, next) => {
   if (req.path === "/api/webhooks/lemonsqueezy") {

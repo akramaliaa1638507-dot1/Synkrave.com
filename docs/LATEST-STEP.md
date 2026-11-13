@@ -1,34 +1,28 @@
 # LATEST STEP (read this first)
 
-Phase 2, step 1: change the backend from Express 4 to Express 5 (versions only).
+Phase 2, step 5: update stale Express 4 comments and guarantee the body-parser fix.
 Status: Delivered 2026-11-13, waiting for the owner to commit and for CI.
-When the next step starts, this file moves into docs/history/ as `phase-2-step-1-express5-versions.md`
-and a new LATEST-STEP.md is written.
+Steps 2 and 3 needed no work (CI green, see docs/history/phase-2-step-1-express5-versions.md).
+Step 4 is partly done (see ROADMAP). Step 6 comes next.
+When the next step starts, this file moves into docs/history/ as `phase-2-step-5-stale-comments.md`.
 
 ## What changed
-- backend/package.json: `express` from ^4.19.2 to ^5.1.0, `@types/express` from ^4.17.21 to ^5.0.0.
-- No source file was changed on purpose. Errors from CI are fixed in steps 2 and 3.
-- Docs: ROADMAP tracker, history index, and the old LATEST-STEP (Phase 1 step 7) moved to docs/history.
-- The ZIP has no package-lock.json files (brief rule 7). The lockfile on GitHub stays as it is.
-  The CI step "Refresh package-lock.json" rewrites backend/package-lock.json and commits it back.
-
-## Reading of the code (read only, nothing was run)
-- No wildcard or optional-segment route paths, no app.del, no req.param, no req.query writes found.
-- req.body: 19 routes call parseBody(schema, req.body). Express 5 (body-parser 2) leaves req.body
-  undefined when no JSON body arrives, instead of {}. Two routes already use `req.body ?? {}`
-  (projectExportGithub.ts, auth.ts delete account). rateLimit.ts already allows undefined.
-  Other routes have required fields, so they answer 400 as before. Low risk, to be proven by tests.
-- Places to watch in CI and preview: express.raw on /api/webhooks/lemonsqueezy, inngest/express adapter,
-  Vercel Express preset, new @types/express 5 typecheck errors, tests/lib/*hardening tests.
-- app.ts body-parser comment is now stale (Express 5 brings body-parser 2.x). Fixed in step 5.
-  Whether body-parser 2.x contains the fix for the CVE named there was NOT checked. npm audit job will show it.
+- backend/package.json: new `"overrides": { "body-parser": "^2.4.0" }`. Reason: CVE-2026-111181 is fixed in
+  body-parser 2.4.0. Express 5 uses body-parser 2.x, and which 2.x npm picks depends on the Express release.
+  The /api/inngest route still accepts compressed bodies, so it needs the fixed version.
+- backend/src/app.ts: comment only. Now names body-parser 2.x and 2.4.0, and the publish date is 22 Oct 2026
+  (the old comment said 28 Oct, sources say 22 Oct). No code line changed.
+- backend/src/lib/http.ts: comment only (asyncHandler). Code unchanged.
+- docs/PROJECT-BRIEF.md: "Express 4 API" is now "Express 5 API".
+- docs/ROADMAP.md, docs/history/phase-2-step-1-express5-versions.md (new), this file.
 
 ## Verified
-- package.json edit checked by reading. JSON is valid.
-- NOT run: npm install, typecheck, tests, lint, any GitHub run (no node_modules, no network).
+- package.json is valid JSON. The two .ts edits are comments only, checked by reading.
+- NOT run: npm install, typecheck, tests (no node_modules, no network).
+- The CVE facts (fixed in 2.4.0 and 1.20.9) were read from several web sources, not from the advisory page itself.
 
 ## Owner steps
-1. Upload backend/package.json and the changed docs (list in the manifest) to next-migration, one commit.
-2. Wait for backend-tests. It may be red because of new type errors. That is expected.
-3. Send the red log. Say which file first, then wait for that file's code (step 2).
-4. Also delete `.github/workflows/frontend-tests.yml` on GitHub. It still runs (frontend-tests #3).
+1. Upload the files in the manifest in one commit to next-migration.
+2. CI refreshes backend/package-lock.json by itself, then runs tests and typecheck.
+3. When green, check the version in the lockfile: in Termux, inside backend, run `npm ls body-parser`. It must show 2.4.0 or newer.
+4. Later, before the final merge: test generate, edit preview, Lemon Squeezy webhook and Inngest sync (step 4 leftovers).

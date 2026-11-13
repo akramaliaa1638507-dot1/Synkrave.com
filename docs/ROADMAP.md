@@ -42,12 +42,12 @@ Status values: [Pending] [In progress] [Done]
 |-------|----------------------------------------|-------|------|---------------|
 | 0     | Planning documents                     | 2     | 2    | [Done]        |
 | 1     | Safety net (CI and security checks)    | 7     | 6    | [Done] (step 6 postponed to Phase 6) |
-| 2     | Express 4 to Express 5 (backend)       | 6     | 0    | [In progress] |
+| 2     | Express 4 to Express 5 (backend)       | 6     | 3    | [In progress] |
 | 3     | Folder rename                          | 5     | 0    | [Pending]     |
 | 4     | Schema system upgrade                  | 6     | 0    | [Pending]     |
 | 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
-|       | Total                                  | 40    | 8    |               |
+|       | Total                                  | 40    | 11   |               |
 
 "Done" counts only steps the owner has committed. A step that is delivered but not yet committed is not counted.
 Step counts can change if a step is added or split. Then update this table and say so in docs/history. (Phase 1 went from 6 to 7 steps on 2026-11-12.)
@@ -77,15 +77,13 @@ Audit result (read only): low risk. No wildcard routes, no app.del, no req.param
 res.send(number). req.query is only read. asyncHandler already forwards errors. Node 22 is fine.
 Places that need real testing: Inngest express adapter, Lemon Squeezy webhook (express.raw),
 Vercel Express preset, @types/express 5 (new typecheck errors are expected).
-Also note: app.ts comment mentions a package.json "overrides" for body-parser that does not exist
-in package.json (lockfile currently has 1.20.9). Express 5 uses body-parser 2.x. Re-check the
-CVE note in app.ts after the upgrade and update the comment.
+Note: the old app.ts comment named a package.json "overrides" for body-parser that did not exist. Step 5 adds a real one (^2.4.0), because the CVE-2026-111181 fix is in body-parser 2.4.0.
 
-1. [Delivered, waiting for the owner to commit and for CI] Change express and @types/express versions in backend/package.json (lockfile is refreshed by CI).
-2. Fix typecheck errors from CI.
-3. Fix test failures from CI.
-4. Preview deploy: test sign in, generate (async), edit preview, webhook, Inngest sync.
-5. Update stale comments (app.ts body-parser note).
+1. [Done, commit bb9d039, CI green] Change express and @types/express versions in backend/package.json (lockfile is refreshed by CI).
+2. [Done] Fix typecheck errors from CI. CI showed none (backend-tests #118 green), nothing to fix.
+3. [Done] Fix test failures from CI. CI showed none, nothing to fix.
+4. [Partly done, rest postponed by owner 2026-11-13] Preview deploy: API health OK and email sign in OK. Still to test later: generate (async) and edit preview (needs Anthropic balance), Lemon Squeezy webhook (not set up yet), Inngest sync. Run these before the final merge (Phase 6).
+5. [Delivered, waiting for the owner to commit] Update stale comments (app.ts body-parser note, asyncHandler note, PROJECT-BRIEF) and add a body-parser "overrides" (^2.4.0) so the CVE fix is guaranteed.
 6. Review web and mobile dependencies (no Express there, only version health).
 
 ## Phase 3: Folder rename
