@@ -222,3 +222,34 @@ describe("checkBlueprint: legacy (no kind)", () => {
     expect(messages(doc, null)).toEqual(["warning: GET /A appears more than once."]);
   });
 });
+
+describe("checkBlueprint: web_platform", () => {
+  const good = {
+    pages: [{ id: "page_home", name: "Home", path: "/" }],
+    sections: [{ id: "sec_hero", page_id: "page_home", type: "hero", heading: "Hello", body: "Welcome" }],
+    models: [{ id: "model_booking", name: "Booking" }],
+    endpoints: [{ id: "api_list", method: "GET", path: "/api/bookings", model_id: "model_booking", auth: "user" }],
+    stack: { login: "email" },
+  };
+
+  it("has no screen complaints and no error for a good platform", () => {
+    const found = messages(good, "web_platform");
+    expect(found.some((line) => line.startsWith("error:"))).toBe(false);
+    expect(found.some((line) => line.includes("screens"))).toBe(false);
+  });
+
+  it("reports an error when there are no data models", () => {
+    expect(messages({ ...good, models: [], endpoints: [] }, "web_platform")).toContain("error: No data models were generated.");
+  });
+
+  it("warns about a model no endpoint uses", () => {
+    const extra = { ...good, models: [...good.models, { id: "model_member", name: "Member" }] };
+    expect(messages(extra, "web_platform")).toContain(`warning: Not used by any endpoint: "Member".`);
+  });
+
+  it("warns when sign-in is off but endpoints need a signed-in person", () => {
+    expect(messages({ ...good, stack: { login: "none" } }, "web_platform")).toContain(
+      "warning: Sign-in is off, but 1 endpoint needs a signed-in person.",
+    );
+  });
+});

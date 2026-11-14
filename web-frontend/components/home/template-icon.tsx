@@ -12,6 +12,7 @@ import {
   Key,
   Layers,
   LayoutTemplate,
+  Monitor,
   Package,
   PenLine,
   Repeat,
@@ -19,6 +20,7 @@ import {
   ShoppingBag,
   ShoppingCart,
   Truck,
+  Users,
 } from "lucide-react";
 
 /**
@@ -67,6 +69,10 @@ export function TemplateIcon({ name, className }: { name: string; className?: st
       return <BookOpen aria-hidden="true" className={className} />;
     case "bar-chart-2":
       return <ChartColumn aria-hidden="true" className={className} />;
+    case "monitor":
+      return <Monitor aria-hidden="true" className={className} />;
+    case "users":
+      return <Users aria-hidden="true" className={className} />;
     default:
       return <LayoutTemplate aria-hidden="true" className={className} />;
   }

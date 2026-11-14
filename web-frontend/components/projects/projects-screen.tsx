@@ -14,7 +14,14 @@ import { cn } from "@/lib/utils";
  * tabs. Archiving hides a project from the Active tab and blocks edits until it is restored.
  * A row opens the project screen (app/project/[id]).
  */
-const KIND_LABEL: Record<string, string> = { website: "Website", automation: "Automation", agent: "AI Agent" };
+const KIND_LABEL: Record<string, string> = {
+  website: "Website",
+  automation: "Automation",
+  agent: "AI Agent",
+  app: "App",
+  website_app: "Website + App",
+  web_platform: "Web Platform",
+};
 
 function whenText(iso: string): string {
   const date = new Date(iso);

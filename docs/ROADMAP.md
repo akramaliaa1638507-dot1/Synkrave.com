@@ -104,9 +104,9 @@ Why before mobile: mobile should be built once, against the final schema.
    App blueprint has models and endpoints. Decide and design how website gets data and auth
    (new optional part or new schema version). Mockup or written design first, owner approves.
 2. [Done, commit 147bee0, backend-tests #121 green] Implement the approved schema change in backend (schema, prompts, validation, patch layer, export docs).
-3. Implement matching web screens and checks.
+3. [Delivered 2026-11-14, NOT run: waiting for upload and CI. Owner approved the mockup] Implement matching web screens and checks.
 4. [Delivered 2026-11-14, NOT run: waiting for upload and CI] Migrations record: a `schema_migrations` table and a small runner script, so we know which SQL ran.
-5. Shared folder (owner's idea, accepted): one place for the blueprint zod schemas and API types,
+5. [Delivered 2026-11-14 as option B, NOT run] Shared folder (owner's idea, accepted; on 2026-11-14 the owner chose the fallback: two copies plus a test that compares them, see web-frontend/tests/kind-drift.test.ts): one place for the blueprint zod schemas and API types,
    used by backend, web-frontend and later mobile-app. Today web-frontend/lib/blueprint-check.ts copies
    backend blueprint-health.ts logic and web types are written by hand, so they can drift apart.
    Start with a small spike: move ONE schema file and the API types, import them from backend and

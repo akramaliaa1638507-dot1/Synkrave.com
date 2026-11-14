@@ -68,4 +68,15 @@ export const CATEGORY_COPY: Record<BlueprintKind, CategoryCopy> = {
       "Online school with a course site and a learning app",
     ],
   },
+  web_platform: {
+    tab: "Web Platform",
+    subtitle: "Describe the website with sign-in and data. We'll plan its pages, data and API (no mobile app).",
+    placeholder: "Describe the website with login you want to build...",
+    examples: [
+      "Members-only gym site with class booking",
+      "Customer portal where clients sign in to see invoices",
+      "Property listings site with agent accounts",
+      "Booking portal for a salon with staff and customer logins",
+    ],
+  },
 };

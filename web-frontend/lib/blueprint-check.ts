@@ -5,7 +5,7 @@
  * Errors mean the blueprint is not usable. Warnings are suggestions. The blueprint arrives as loose
  * data, so every read is defensive and nothing here throws.
  *
- * For the category blueprints (website, automation, agent, app, website_app) this does NOT repeat what the server
+ * For the category blueprints (website, automation, agent, app, website_app, web_platform) this does NOT repeat what the server
  * already rejects (duplicate ids, unknown references, a missing home page, condition branches).
  * It covers what the server allows on purpose: valid but thin or risky blueprints.
  */
@@ -128,6 +128,32 @@ function checkApp(doc: Rec, report: Report): void {
   }
   if (models.length > 0 && endpoints.length === 0) {
     report.add("warning", "There are data models but no API endpoints.");
+  }
+}
+
+function checkWebPlatformData(doc: Rec, report: Report): void {
+  const models = list(doc, "models");
+  const endpoints = list(doc, "endpoints");
+
+  if (models.length === 0) {
+    report.add("error", "No data models were generated.");
+  }
+  const used = new Set<string>();
+  for (const endpoint of endpoints) used.add(text(endpoint["model_id"]));
+  const unused = models.filter((model) => !used.has(text(model["id"])));
+  if (unused.length > 0) {
+    report.add("warning", `Not used by any endpoint: ${named(unused.map((model, index) => labelOf(model, `Model ${index + 1}`)))}.`);
+  }
+  if (models.length > 0 && endpoints.length === 0) {
+    report.add("warning", "There are data models but no API endpoints.");
+  }
+
+  const stack = isRecord(doc["stack"]) ? doc["stack"] : {};
+  if (text(stack["login"]) === "none") {
+    const needSignIn = endpoints.filter((endpoint) => text(endpoint["auth"]) !== "public").length;
+    if (needSignIn > 0) {
+      report.add("warning", `Sign-in is off, but ${needSignIn} ${needSignIn === 1 ? "endpoint needs" : "endpoints need"} a signed-in person.`);
+    }
   }
 }
 
@@ -352,6 +378,10 @@ export function checkBlueprint(blueprint: unknown, kind: string | null): CheckIs
     case "website_app":
       checkWebsite(blueprint, report);
       checkApp(blueprint, report);
+      break;
+    case "web_platform":
+      checkWebsite(blueprint, report);
+      checkWebPlatformData(blueprint, report);
       break;
     case null:
       checkLegacy(blueprint, report);

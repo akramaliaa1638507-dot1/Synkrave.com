@@ -10,6 +10,7 @@ import { blueprintStats } from "@/lib/blueprint-view";
  *   agent       tools (and what uses them), guardrails, workflows (and the tool each step uses), handoffs
  *   app         one card per screen (its blocks, the data they show, where buttons lead), then the data models and the API endpoints
  *   website_app the website pages, then the app screens, models and endpoints (one shared backend)
+ *   web_platform the website pages, then the data models and endpoints (no app)
  * Read only. The blueprint arrives as loose data, so every read is defensive and never throws.
  */
 type Rec = Record<string, unknown>;
@@ -313,6 +314,15 @@ function KindDiagram({ doc, kind }: { doc: Rec; kind: string }) {
           <Heading>Website (Next.js)</Heading>
           <WebsiteDiagram doc={doc} withIntegrations={false} />
           <Heading>Mobile app (React Native)</Heading>
+          <AppDiagram doc={doc} />
+        </>
+      );
+    case "web_platform":
+      return (
+        <>
+          <Heading>Website (Next.js)</Heading>
+          <WebsiteDiagram doc={doc} withIntegrations={false} />
+          <Heading>Data and API (Node.js Express)</Heading>
           <AppDiagram doc={doc} />
         </>
       );

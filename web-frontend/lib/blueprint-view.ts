@@ -16,6 +16,7 @@ export const KIND_LABEL: Record<string, string> = {
   agent: "AI Agent",
   app: "App",
   website_app: "Website + App",
+  web_platform: "Web Platform",
 };
 
 const MAX_SLUG_LENGTH = 48;
@@ -57,6 +58,13 @@ export function blueprintStats(blueprint: unknown, kind: string | null): Bluepri
       return [
         { label: "Pages", value: count(blueprint, "pages") },
         { label: "Screens", value: count(blueprint, "screens") },
+        { label: "Models", value: count(blueprint, "models") },
+        { label: "Endpoints", value: count(blueprint, "endpoints") },
+      ];
+    case "web_platform":
+      return [
+        { label: "Pages", value: count(blueprint, "pages") },
+        { label: "Sections", value: count(blueprint, "sections") },
         { label: "Models", value: count(blueprint, "models") },
         { label: "Endpoints", value: count(blueprint, "endpoints") },
       ];

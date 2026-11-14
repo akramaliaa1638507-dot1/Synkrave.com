@@ -5,10 +5,16 @@ on:
     branches: [main, next-migration]
     paths:
       - "web-frontend/**"
+      # The drift test reads these two backend files (the list of blueprint kinds).
+      - "backend/src/db/schema/blueprint-common.ts"
+      - "backend/src/config/template-types.ts"
       - ".github/workflows/web-tests.yml"
   pull_request:
     paths:
       - "web-frontend/**"
+      # The drift test reads these two backend files (the list of blueprint kinds).
+      - "backend/src/db/schema/blueprint-common.ts"
+      - "backend/src/config/template-types.ts"
       - ".github/workflows/web-tests.yml"
 
 # Default is read-only. Only the first job (the one with the lockfile refresh step) gets write access.

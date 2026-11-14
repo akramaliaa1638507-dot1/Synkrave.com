@@ -17,6 +17,16 @@ describe("blueprintStats", () => {
     ]);
   });
 
+  it("counts a web platform by pages, sections, models and endpoints", () => {
+    const doc = { pages: [{}, {}], sections: [{}], models: [{}, {}, {}], endpoints: [{}, {}] };
+    expect(blueprintStats(doc, "web_platform")).toEqual([
+      { label: "Pages", value: 2 },
+      { label: "Sections", value: 1 },
+      { label: "Models", value: 3 },
+      { label: "Endpoints", value: 2 },
+    ]);
+  });
+
   it("gives an agent five stats including test cases", () => {
     const stats = blueprintStats({ eval_cases: [{}, {}] }, "agent");
     expect(stats).toHaveLength(5);
@@ -36,6 +46,7 @@ describe("blueprintStats", () => {
 describe("KIND_LABEL", () => {
   it("has a label for every kind", () => {
     expect(KIND_LABEL["website_app"]).toBe("Website + App");
+    expect(KIND_LABEL["web_platform"]).toBe("Web Platform");
     expect(KIND_LABEL["agent"]).toBe("AI Agent");
   });
 });
