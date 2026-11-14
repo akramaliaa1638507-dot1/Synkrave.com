@@ -45,8 +45,7 @@ Do not trust a summary from a chat. Verify against the ZIP (the owner learned th
    Never print long code in chat.
 7. One commit per step (Vercel Hobby deploy limit: 100 deploys per day). No package-lock.json in ZIPs,
    CI refreshes the lockfile on `main` and `next-migration`.
-8. The owner works from a phone and commits through the GitHub web editor. Never ask him to use a terminal.
-   Same path in the editor replaces the file. Never delete then re-upload.
+8. The owner works from a phone. He uploads ZIPs with `repo-update` in Termux (it commits and pushes). It SKIPS every package-lock.json, so a lockfile change needs a git push from ~/Universal-Repo-Updater/repos/Synkrave.com or the GitHub web upload. Give him exact commands to copy, one step at a time. Same path replaces the file. Never delete then re-upload.
 9. Branch: all work on `next-migration`. Never commit to `main` before the Phase 6 merge gate.
 10. Challenge ideas before agreeing. One question at a time. Never guess Vercel or Neon settings.
 11. File size: if a file passes 200 to 250 lines, split only if it is safe (no circular imports), otherwise say so.
@@ -56,6 +55,7 @@ Do not trust a summary from a chat. Verify against the ZIP (the owner learned th
 ## Facts that matter
 
 - Production domain www.synkrave.com runs `web` from branch `main` (on next-migration the folder is `web-frontend`) (Vercel project synkrave-web).
+  WARNING: since 2026-11-14 the Vercel Root Directory of synkrave-web is `web-frontend` (one setting for all branches). `main` still has `web`, so a NEW production deploy from `main` fails until the Phase 6 merge. Do not push to `main` and do not press Redeploy on production before then. The live site keeps running.
   Backend Vercel project: synkrave-backend-engine.
 - Backend CI also runs on `next-migration`, and refreshes package-lock.json there.
 - Never overwrite backend CORS_ORIGIN (value unknown, Sensitive).

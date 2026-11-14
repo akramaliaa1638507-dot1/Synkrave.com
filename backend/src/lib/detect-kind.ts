@@ -3,10 +3,12 @@ import type { BlueprintKind } from "../db/schema/blueprint-common";
 /**
  * Works out what a person wants to build from the text of their prompt, before any credit is
  * spent. Pure and free: no database, no network, no AI. It counts weighted keyword matches for
- * four buckets (website, app, automation, agent) and decides:
+ * five buckets (website, app, automation, agent, account) and decides:
  *
- *   website and app both mentioned  ->  website_app
- *   otherwise one clear winner      ->  that kind
+ *   website and app both mentioned          ->  website_app
+ *   website plus sign-in or member words,
+ *   no app words, website not outscored      ->  web_platform
+ *   otherwise one clear winner               ->  that kind
  *   nothing found, or a tie         ->  null (the person is asked)
  *
  * The answer is advice only. The kind that is actually generated comes from the template the
@@ -15,7 +17,7 @@ import type { BlueprintKind } from "../db/schema/blueprint-common";
 
 export const MIN_DETECT_CHARS = 12;
 
-type Bucket = "web" | "app" | "automation" | "agent";
+type Bucket = "web" | "app" | "automation" | "agent" | "account";
 
 interface Rule {
   bucket: Bucket;
@@ -38,6 +40,10 @@ const RULES: readonly Rule[] = [
   { bucket: "app", pattern: /\b(mobile apps?|mobile applications?|android|ios|iphone|ipad|react native|expo|play store|app store|apps?)\b/g, weight: 1 },
   { bucket: "app", pattern: /(ایپ|ایپلیکیشن|ऐप|एप्प|एप|ऐप्प)/g, weight: 1 },
 
+  // Sign-in and stored data. Only counts together with website words, so "login" alone decides nothing.
+  { bucket: "account", pattern: /\b(log ?in|sign ?in|sign ?up|members?|memberships?|user accounts?|accounts?|dashboards?|portals?|admin panel|database)\b/g, weight: 1 },
+  { bucket: "account", pattern: /(لاگ ان|ممبر|اکاؤنٹ|लॉगिन|मेंबर|अकाउंट)/g, weight: 1 },
+
   // Automation
   { bucket: "automation", pattern: /\b(automat\w*|workflows?|zapier|n8n|make\.com|webhooks?)\b/g, weight: 2 },
   { bucket: "automation", pattern: /\b(whenever|every time|new (lead|order|form|email|submission)s?|slack|crm|google sheets|airtable)\b/g, weight: 1 },
@@ -52,7 +58,7 @@ const RULES: readonly Rule[] = [
 const MAX_SCORE_PER_BUCKET = 4;
 
 function scores(text: string): Record<Bucket, number> {
-  const total: Record<Bucket, number> = { web: 0, app: 0, automation: 0, agent: 0 };
+  const total: Record<Bucket, number> = { web: 0, app: 0, automation: 0, agent: 0, account: 0 };
   for (const rule of RULES) {
     const matches = text.match(rule.pattern);
     if (matches !== null) {
@@ -72,6 +78,9 @@ export function detectKind(prompt: string): BlueprintKind | null {
 
   const found = scores(text);
   if (found.web > 0 && found.app > 0) return "website_app";
+  if (found.web > 0 && found.account > 0 && found.web >= found.automation && found.web >= found.agent) {
+    return "web_platform";
+  }
 
   const ranked: Array<[BlueprintKind, number]> = [
     ["website", found.web],

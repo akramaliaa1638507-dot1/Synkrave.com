@@ -1,7 +1,7 @@
 import { z } from "zod/v4";
 
 /**
- * Shared building blocks for the category blueprints (website, automation, agent, app, website_app).
+ * Shared building blocks for the category blueprints (website, automation, agent, app, website_app, web_platform).
  *
  * Design rules every category follows, so the Phase 3 chat editor can treat them alike:
  * 1. Every addressable item has a stable `id` with a collection prefix (`page_home`,
@@ -18,7 +18,7 @@ import { z } from "zod/v4";
  * keys, so these documents fit the current columns without a migration.
  */
 
-export const BLUEPRINT_KINDS = ["website", "automation", "agent", "app", "website_app"] as const;
+export const BLUEPRINT_KINDS = ["website", "automation", "agent", "app", "website_app", "web_platform"] as const;
 export type BlueprintKind = (typeof BLUEPRINT_KINDS)[number];
 
 /** Version 1 is the legacy data-model blueprint (no `kind`). Category blueprints start at 2. */

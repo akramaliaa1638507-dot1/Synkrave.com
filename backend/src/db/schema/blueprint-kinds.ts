@@ -31,6 +31,12 @@ import {
   websiteAppBlueprintSchema,
   type WebsiteAppBlueprint,
 } from "./website-app-blueprint";
+import {
+  WEB_PLATFORM_COLLECTIONS,
+  WEB_PLATFORM_OBJECT_FIELDS,
+  webPlatformBlueprintSchema,
+  type WebPlatformBlueprint,
+} from "./web-platform-blueprint";
 import { formatIssuePath, isJsonObject, type BlueprintValidationIssue } from "./validation";
 
 /**
@@ -47,7 +53,8 @@ export type KindBlueprint =
   | AutomationBlueprint
   | AgentBlueprint
   | AppBlueprint
-  | WebsiteAppBlueprint;
+  | WebsiteAppBlueprint
+  | WebPlatformBlueprint;
 
 const KIND_SCHEMAS: Record<BlueprintKind, z.ZodType> = {
   website: websiteBlueprintSchema,
@@ -55,6 +62,7 @@ const KIND_SCHEMAS: Record<BlueprintKind, z.ZodType> = {
   agent: agentBlueprintSchema,
   app: appBlueprintSchema,
   website_app: websiteAppBlueprintSchema,
+  web_platform: webPlatformBlueprintSchema,
 };
 
 /** Top-level arrays whose items have ids. These are what patch ops add, update, remove and move. */
@@ -64,6 +72,7 @@ export const KIND_COLLECTIONS: Record<BlueprintKind, readonly string[]> = {
   agent: AGENT_COLLECTIONS,
   app: APP_COLLECTIONS,
   website_app: WEBSITE_APP_COLLECTIONS,
+  web_platform: WEB_PLATFORM_COLLECTIONS,
 };
 
 /** Singleton objects whose fields can be set one at a time. */
@@ -73,6 +82,7 @@ export const KIND_OBJECT_FIELDS: Record<BlueprintKind, readonly string[]> = {
   agent: AGENT_OBJECT_FIELDS,
   app: APP_OBJECT_FIELDS,
   website_app: WEBSITE_APP_OBJECT_FIELDS,
+  web_platform: WEB_PLATFORM_OBJECT_FIELDS,
 };
 
 /** Scalar fields every category has at the top level that a patch may set. */
@@ -174,6 +184,8 @@ export function isUsableBlueprint(blueprint: StoredBlueprint): boolean {
         countOf(doc, "screens") > 0 &&
         countOf(doc, "blocks") > 0
       );
+    case "web_platform":
+      return countOf(doc, "pages") > 0 && countOf(doc, "sections") > 0 && countOf(doc, "models") > 0;
     case "agent": {
       const profile = doc.profile as { role?: unknown } | undefined;
       const hasRole = typeof profile?.role === "string" && profile.role.trim() !== "";

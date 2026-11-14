@@ -6,7 +6,7 @@ import type { MembershipTier } from "../db/schema";
  * data files never import templates.ts back, which would be a circular import.
  *
  * Categories are the kinds of blueprint Synkrave generates. The ids match the
- * `kind` values of the v2 blueprints (website, automation, agent, app, website_app).
+ * `kind` values of the v2 blueprints (website, automation, agent, app, website_app, web_platform).
  * Domains are the industry a template is about. They stay as a secondary label.
  */
 
@@ -40,6 +40,12 @@ export const TEMPLATE_CATEGORIES = [
     label: "Website + App Blueprint",
     summary: "A Next.js website and a React Native app that share one Node.js Express backend.",
     icon: "layers",
+  },
+  {
+    id: "web_platform",
+    label: "Web Platform Blueprint",
+    summary: "A Next.js website with sign-in and stored data, served by one Node.js Express backend. No mobile app.",
+    icon: "monitor",
   },
 ] as const;
 

@@ -43,11 +43,11 @@ Status values: [Pending] [In progress] [Done]
 | 0     | Planning documents                     | 2     | 2    | [Done]        |
 | 1     | Safety net (CI and security checks)    | 7     | 6    | [Done] (step 6 postponed to Phase 6) |
 | 2     | Express 4 to Express 5 (backend)       | 6     | 5    | [Done] (step 4 leftovers before Phase 6) |
-| 3     | Folder rename                          | 5     | 0    | [In progress] (delivered, waiting for the owner) |
-| 4     | Schema system upgrade                  | 6     | 0    | [Pending]     |
+| 3     | Folder rename                          | 5     | 5    | [Done]        |
+| 4     | Schema system upgrade                  | 6     | 0    | [In progress] |
 | 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
-|       | Total                                  | 40    | 13   |               |
+|       | Total                                  | 40    | 18   |               |
 
 "Done" counts only steps the owner has committed. A step that is delivered but not yet committed is not counted.
 Step counts can change if a step is added or split. Then update this table and say so in docs/history. (Phase 1 went from 6 to 7 steps on 2026-11-12.)
@@ -90,20 +90,20 @@ Note: the old app.ts comment named a package.json "overrides" for body-parser th
 
 Why a separate phase: a rename touches Vercel settings and CI paths. One big change at a time.
 
-1. [Delivered, waiting for the owner] Rename `web` to `web-frontend` (files move; ZIP method). Update web CI paths, web README and .github/dependabot.yml directories. Mobile CI paths too (mobile-tests.yml).
-2. Owner changes Vercel project synkrave-web: Root Directory to `web-frontend`.
-3. [Delivered, waiting for the owner] Rename `frontend` to `mobile-app`. Update its vercel.json notes and any docs.
-4. [Delivered inside steps 1 and 3] Update .github workflows (paths and working-directory).
-5. Verify: CI green, preview deploy works, www.synkrave.com unaffected (still on main).
+1. [Done] Rename `web` to `web-frontend` (files move; ZIP method). Update web CI paths, web README and .github/dependabot.yml directories. Mobile CI paths too (mobile-tests.yml).
+2. [Done, by the owner] Owner changes Vercel project synkrave-web: Root Directory to `web-frontend`.
+3. [Done] Rename `frontend` to `mobile-app`. Update its vercel.json notes and any docs.
+4. [Done inside steps 1 and 3] Update .github workflows (paths and working-directory).
+5. [Done] Verify: CI green, preview deploy works, www.synkrave.com unaffected (still on main).
 
 ## Phase 4: Schema system upgrade
 
 Why before mobile: mobile should be built once, against the final schema.
 
-1. Website blueprint gap: it has pages, sections, forms but NO data model, login or API.
+1. [Done: owner chose option B on 2026-11-14] Website blueprint gap: the `website` kind has pages, sections, forms but NO data model, login or API. (`website_app` already exists but always includes a mobile app.) Decision: a NEW kind `web_platform`, details in docs/LATEST-STEP.md.
    App blueprint has models and endpoints. Decide and design how website gets data and auth
    (new optional part or new schema version). Mockup or written design first, owner approves.
-2. Implement the approved schema change in backend (schema, prompts, validation, patch layer, export docs).
+2. [Delivered 2026-11-14, NOT run: waiting for upload and CI] Implement the approved schema change in backend (schema, prompts, validation, patch layer, export docs).
 3. Implement matching web screens and checks.
 4. Migrations record: a `schema_migrations` table and a small runner script, so we know which SQL ran.
 5. Shared folder (owner's idea, accepted): one place for the blueprint zod schemas and API types,

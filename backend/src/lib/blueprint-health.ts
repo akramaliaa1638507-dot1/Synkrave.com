@@ -4,6 +4,7 @@ import { findUnreachableSteps, type AutomationBlueprint } from "../db/schema/aut
 import type { BlueprintKind } from "../db/schema/blueprint-common";
 import { KIND_COLLECTIONS, KIND_OBJECT_FIELDS, type KindBlueprint } from "../db/schema/blueprint-kinds";
 import type { WebsiteAppBlueprint } from "../db/schema/website-app-blueprint";
+import type { WebPlatformBlueprint } from "../db/schema/web-platform-blueprint";
 import type { WebsiteBlueprint } from "../db/schema/website-blueprint";
 
 /**
@@ -235,6 +236,67 @@ function checkApp(doc: AppBlueprint, out: Collector): void {
       message: "The app has data models but no API endpoints.",
       fix: "The app has models but no endpoints: add the API routes the screens need to read and change that data.",
     });
+  }
+}
+
+/** The data half of a web platform (it has no screens, so checkApp does not apply). */
+function checkWebPlatformData(doc: WebPlatformBlueprint, out: Collector): void {
+  const { models, endpoints } = doc;
+
+  if (models.length === 0) {
+    out.add({
+      code: "no_models",
+      severity: "error",
+      collection: "models",
+      itemId: null,
+      message: "The platform has no data models.",
+      fix: "The platform has no models: add the data models the pages need to store and show.",
+    });
+  }
+
+  const usedModels = new Set<string>();
+  for (const endpoint of endpoints) {
+    if (endpoint.model_id !== "") {
+      usedModels.add(endpoint.model_id);
+    }
+  }
+  for (const model of models) {
+    if (!usedModels.has(model.id)) {
+      out.add({
+        code: "model_unused",
+        severity: "warning",
+        collection: "models",
+        itemId: model.id,
+        message: `The data model "${short(model.name)}" is not used by any endpoint.`,
+        fix: `Model ${model.id} is not used: connect it to an endpoint through model_id, or remove it.`,
+      });
+    }
+  }
+
+  if (models.length > 0 && endpoints.length === 0) {
+    out.add({
+      code: "no_endpoints",
+      severity: "warning",
+      collection: "endpoints",
+      itemId: null,
+      message: "The platform has data models but no API endpoints.",
+      fix: "The platform has models but no endpoints: add the API routes the pages need to read and change that data.",
+    });
+  }
+
+  if (doc.stack.login === "none") {
+    const protectedCount = endpoints.filter((endpoint) => endpoint.auth !== "public").length;
+    if (protectedCount > 0) {
+      out.add({
+        code: "login_off_protected_endpoints",
+        severity: "warning",
+        collection: null,
+        itemId: null,
+        subject: "login",
+        message: `Sign-in is off, but ${protectedCount} ${protectedCount === 1 ? "endpoint needs" : "endpoints need"} a signed-in person.`,
+        fix: "Sign-in is set to none but some endpoints are not public: set the stack login to email, or set those endpoints to public.",
+      });
+    }
   }
 }
 
@@ -892,6 +954,10 @@ export function checkBlueprintHealth(data: KindBlueprint): BlueprintHealthReport
     case "website_app":
       checkWebsite(data as unknown as WebsiteBlueprint, out);
       checkApp(data as unknown as AppBlueprint, out);
+      break;
+    case "web_platform":
+      checkWebsite(data as unknown as WebsiteBlueprint, out);
+      checkWebPlatformData(data as WebPlatformBlueprint, out);
       break;
   }
   checkPlaceholders(kind, data, out);

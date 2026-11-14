@@ -1,4 +1,5 @@
 import type { AppBlueprint } from "../db/schema/app-blueprint";
+import type { WebPlatformBlueprint } from "../db/schema/web-platform-blueprint";
 import type { WebsiteAppBlueprint } from "../db/schema/website-app-blueprint";
 import type { WebsiteBlueprint } from "../db/schema/website-blueprint";
 import type { ExportFile } from "./export-bundle";
@@ -11,7 +12,8 @@ import { bullets, cell, code, field, heading, line, page, table, yesNo } from ".
  *   docs/data-and-api.md  the data models and the Express endpoints (shared by website and app)
  *   docs/design.md        brief, look and feel and the fixed technical stack
  *
- * A website+app project also gets the website docs (docs/site-map.md and
+ * A web platform (website with login and data, no app) gets the website docs plus data-and-api.md and
+ * its own docs/design.md. A website+app project also gets the website docs (docs/site-map.md and
  * docs/forms-and-integrations.md). Its docs/design.md replaces the website one, because the stack
  * names both front ends and the one backend they share.
  */
@@ -71,7 +73,7 @@ function appScreens(doc: DocShape): string {
   );
 }
 
-function dataAndApi(doc: DocShape): string {
+function dataAndApi(doc: Pick<DocShape, "models" | "endpoints" | "integrations">): string {
   const models = doc.models ?? [];
   const endpoints = doc.endpoints ?? [];
   const modelName = new Map(models.map((item) => [item.id, item.name]));
@@ -108,7 +110,7 @@ function dataAndApi(doc: DocShape): string {
   );
 }
 
-function designDoc(doc: DocShape, stack: Array<[string, unknown]>, notes: unknown): string {
+function designDoc(doc: Pick<DocShape, "brief" | "design">, stack: Array<[string, unknown]>, notes: unknown): string {
   const design = doc.design;
   const brief = doc.brief;
   return page(
@@ -166,6 +168,28 @@ export function websiteAppDocs(doc: WebsiteAppBlueprint): ExportFile[] {
           ["App", "React Native (Expo)"],
           ["Backend (shared by website and app)", "Node.js Express"],
           ["Platforms", (stack?.platforms ?? []).join(", ")],
+          ["Sign-in", stack?.login],
+        ],
+        stack?.notes,
+      ),
+    },
+  ];
+}
+
+export function webPlatformDocs(doc: WebPlatformBlueprint): ExportFile[] {
+  const stack = doc.stack;
+  const websiteFiles = websiteDocs(doc as unknown as WebsiteBlueprint).filter((file) => file.path !== "docs/design.md");
+  return [
+    ...websiteFiles,
+    { path: "docs/data-and-api.md", content: dataAndApi(doc) },
+    {
+      path: "docs/design.md",
+      content: designDoc(
+        doc,
+        [
+          ["Website", "Next.js"],
+          ["Website rendering", stack?.web_rendering],
+          ["Backend", "Node.js Express"],
           ["Sign-in", stack?.login],
         ],
         stack?.notes,

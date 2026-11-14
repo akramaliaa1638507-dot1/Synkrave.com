@@ -16,6 +16,7 @@ export const KIND_TOOL_NAMES: Record<BlueprintKind, string> = {
   agent: "emit_agent_blueprint",
   app: "emit_app_blueprint",
   website_app: "emit_website_app_blueprint",
+  web_platform: "emit_web_platform_blueprint",
 };
 
 /** How a kind is named inside the prompt text ("website_app" would read badly). */
@@ -25,6 +26,7 @@ const KIND_WORDS: Record<BlueprintKind, string> = {
   agent: "AI agent",
   app: "mobile app",
   website_app: "website and app",
+  web_platform: "web platform",
 };
 
 function sharedRules(kind: BlueprintKind): string {
@@ -164,12 +166,35 @@ Brief, design and stack
 - stack: web_rendering ssr unless the site is purely static. platforms ios and android unless the description says one.
 - integrations (int_*): outside services used by either front end, such as payments, maps, email or analytics, and what each is for.`;
 
+const WEB_PLATFORM_RULES = `This is a WEB PLATFORM blueprint: a Next.js website where people sign in and use stored data, served by ONE Node.js Express backend. There is NO mobile app, so do not plan screens or blocks. Describe the plan. Do not write code. The stack is fixed: Next.js website, Node.js Express backend.
+
+Keep it compact so it fits: at most 8 pages, 20 sections, 8 models and 24 endpoints, unless the description clearly needs more.
+
+Website (page_*, sec_*, form_*)
+- Pages: always a home page with path "/". Paths are lowercase with hyphens. in_nav is true only for main menu pages. The pages people use after signing in (for example /dashboard or /account) are ordinary pages too.
+- Sections: each belongs to one page through page_id. Open most pages with a hero. Use the type that fits (features, services, faq, cta, contact, pricing). For a page behind sign-in, describe what the person sees there.
+- Forms (form_*) are only where a visitor or member sends something. destination says where it goes: use database when it is saved in the platform's own data.
+
+Data and API (model_*, api_*)
+- Models are the data the platform stores. One model per kind of record, with its fields (name, type, required). Only models the pages or endpoints actually use.
+- Endpoints are the Express routes the website calls: method, path like /api/bookings or /api/bookings/:id, purpose, auth (public, user or admin) and model_id when it reads or writes one model. Cover reading, creating, updating and deleting the records the pages show.
+- Use auth user for what a signed-in person does, admin for what only staff can do, and public only for what a visitor may see without signing in.
+
+Sign-in
+- stack login: email unless the description says otherwise. Add sign-up, sign-in and sign-out routes when login is not "none". If login is "none", every endpoint is public.
+
+Brief, design and stack
+- brief: goal, audience and tone, one sentence each. palette uses six-digit hex colors. Choose fonts that exist on Google Fonts.
+- stack: web_rendering ssr unless the site is purely static.
+- integrations (int_*): outside services such as payments, email or analytics, and what each is for.`;
+
 const KIND_RULES: Record<BlueprintKind, string> = {
   website: WEBSITE_RULES,
   automation: AUTOMATION_RULES,
   agent: AGENT_RULES,
   app: APP_RULES,
   website_app: WEBSITE_APP_RULES,
+  web_platform: WEB_PLATFORM_RULES,
 };
 
 export function buildSystemPrompt(kind: BlueprintKind): string {
@@ -182,4 +207,5 @@ export const KIND_SYSTEM_PROMPTS: Record<BlueprintKind, string> = {
   agent: buildSystemPrompt("agent"),
   app: buildSystemPrompt("app"),
   website_app: buildSystemPrompt("website_app"),
+  web_platform: buildSystemPrompt("web_platform"),
 };

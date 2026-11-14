@@ -5,6 +5,7 @@ import { appBlueprintSchema } from "../db/schema/app-blueprint";
 import { automationBlueprintSchema } from "../db/schema/automation-blueprint";
 import { KIND_COLLECTIONS } from "../db/schema/blueprint-kinds";
 import { websiteAppBlueprintSchema } from "../db/schema/website-app-blueprint";
+import { webPlatformBlueprintSchema } from "../db/schema/web-platform-blueprint";
 import { websiteBlueprintSchema } from "../db/schema/website-blueprint";
 import { KIND_SYSTEM_PROMPTS, KIND_TOOL_NAMES } from "./kind-prompts";
 
@@ -46,6 +47,7 @@ const REQUIRED_TOP_LEVEL: Record<BlueprintKind, readonly string[]> = {
   agent: ["app_name", "profile", "tools", "guardrails"],
   app: ["app_name", "screens", "blocks"],
   website_app: ["app_name", "pages", "sections", "screens", "blocks"],
+  web_platform: ["app_name", "pages", "sections", "models", "endpoints"],
 };
 
 const TOOL_DESCRIPTIONS: Record<BlueprintKind, string> = {
@@ -59,6 +61,8 @@ const TOOL_DESCRIPTIONS: Record<BlueprintKind, string> = {
     "Emit the finished mobile app blueprint. Call this exactly once, after choosing every id and checking that every screen and model reference exists.",
   website_app:
     "Emit the finished website and app blueprint. Call this exactly once, after choosing every id and checking that every page, screen and model reference exists.",
+  web_platform:
+    "Emit the finished web platform blueprint. Call this exactly once, after choosing every id and checking that every page and model reference exists.",
 };
 
 const SCHEMAS: Record<BlueprintKind, z.ZodType> = {
@@ -67,6 +71,7 @@ const SCHEMAS: Record<BlueprintKind, z.ZodType> = {
   agent: agentBlueprintSchema,
   app: appBlueprintSchema,
   website_app: websiteAppBlueprintSchema,
+  web_platform: webPlatformBlueprintSchema,
 };
 
 /** Closes every object to unknown keys, drops $schema and defaults. Mutates `node`. */

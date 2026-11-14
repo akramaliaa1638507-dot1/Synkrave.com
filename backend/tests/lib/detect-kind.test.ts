@@ -16,6 +16,9 @@ describe("detectKind", () => {
     ["Support agent for an online clothing store", "agent"],
     ["Receptionist that books dental appointments", "agent"],
     ["AI agent that answers customers on my website", "agent"],
+    ["A members-only website with login and a dashboard for my gym", "web_platform"],
+    ["Customer portal website where clients sign in to see invoices", "web_platform"],
+    ["web app with user accounts for tracking invoices", "web_platform"],
   ])("%s -> %s", (prompt, expected) => {
     expect(detectKind(prompt)).toBe(expected);
   });
@@ -23,6 +26,7 @@ describe("detectKind", () => {
   it("understands Urdu words for app and website", () => {
     expect(detectKind("میرے سیلون کے لیے ایک ایپ بنائیں")).toBe("app");
     expect(detectKind("ایک ویب سائٹ اور ایپ چاہیے کلینک کے لیے")).toBe("website_app");
+    expect(detectKind("ایک ویب سائٹ جس میں ممبر لاگ ان کریں")).toBe("web_platform");
   });
 
   it.each([
