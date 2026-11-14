@@ -44,10 +44,10 @@ Status values: [Pending] [In progress] [Done]
 | 1     | Safety net (CI and security checks)    | 7     | 6    | [Done] (step 6 postponed to Phase 6) |
 | 2     | Express 4 to Express 5 (backend)       | 6     | 5    | [Done] (step 4 leftovers before Phase 6) |
 | 3     | Folder rename                          | 5     | 5    | [Done]        |
-| 4     | Schema system upgrade                  | 6     | 2    | [In progress] |
-| 5     | Mobile app catches up with web         | 8     | 0    | [Pending]     |
+| 4     | Schema system upgrade                  | 6     | 5    | [Done] (step 6 needs Anthropic credit, before Phase 6) |
+| 5     | Mobile app catches up with web         | 8     | 0    | [In progress] |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
-|       | Total                                  | 40    | 20   |               |
+|       | Total                                  | 40    | 23   |               |
 
 "Done" counts only steps the owner has committed. A step that is delivered but not yet committed is not counted.
 Step counts can change if a step is added or split. Then update this table and say so in docs/history. (Phase 1 went from 6 to 7 steps on 2026-11-12.)
@@ -104,9 +104,9 @@ Why before mobile: mobile should be built once, against the final schema.
    App blueprint has models and endpoints. Decide and design how website gets data and auth
    (new optional part or new schema version). Mockup or written design first, owner approves.
 2. [Done, commit 147bee0, backend-tests #121 green] Implement the approved schema change in backend (schema, prompts, validation, patch layer, export docs).
-3. [Delivered 2026-11-14, NOT run: waiting for upload and CI. Owner approved the mockup] Implement matching web screens and checks.
-4. [Delivered 2026-11-14, NOT run: waiting for upload and CI] Migrations record: a `schema_migrations` table and a small runner script, so we know which SQL ran.
-5. [Delivered 2026-11-14 as option B, NOT run] Shared folder (owner's idea, accepted; on 2026-11-14 the owner chose the fallback: two copies plus a test that compares them, see web-frontend/tests/kind-drift.test.ts): one place for the blueprint zod schemas and API types,
+3. [Done, commit c4bcfdf, web-tests #420 green. Owner approved the mockup] Implement matching web screens and checks.
+4. [Done, commit 3a5bed2, backend-tests #122 green] Migrations record: a `schema_migrations` table and a small runner script, so we know which SQL ran.
+5. [Done as option B, commit c4bcfdf, web-tests #420 green] Shared folder (owner's idea, accepted; on 2026-11-14 the owner chose the fallback: two copies plus a test that compares them, see web-frontend/tests/kind-drift.test.ts): one place for the blueprint zod schemas and API types,
    used by backend, web-frontend and later mobile-app. Today web-frontend/lib/blueprint-check.ts copies
    backend blueprint-health.ts logic and web types are written by hand, so they can drift apart.
    Start with a small spike: move ONE schema file and the API types, import them from backend and
@@ -114,7 +114,7 @@ Why before mobile: mobile should be built once, against the final schema.
    (needs "include files outside Root Directory"), npm workspaces and lockfile refresh in CI,
    backend is CommonJS and web is ESM/Next. If the spike breaks Vercel or CI, fall back: keep two
    copies and add a test that compares them. Owner approves before the full move.
-6. Verify: CI green, one real generation per kind (needs Anthropic credit, owner decides when).
+6. [Postponed by the owner: no Anthropic credit] Verify: CI green (done), one real generation per kind (needs Anthropic credit, owner decides when; before Phase 6).
 
 ## Phase 5: Mobile app catches up with web
 
@@ -123,7 +123,7 @@ Audit result: mobile has none of these (0 files): website+app kind, auto-detect,
 (partly), Vercel preview (partly). Mobile also uses TypeScript 6.0 while the rest uses 5.9.
 Mobile must match web in features, but with a mobile-friendly layout.
 
-1. Plan screen by screen (what web has, how it looks on a phone). Mockups first, owner approves.
+1. [Plan and mockups delivered 2026-11-14, waiting for owner approval] Plan screen by screen (what web has, how it looks on a phone). Mockups first, owner approves.
 2. Align shared API layer (types, async generate, error handling).
 3. Home: kinds, auto-detect, images.
 4. Project screen: tabs, chat edit with preview Accept/Reject.

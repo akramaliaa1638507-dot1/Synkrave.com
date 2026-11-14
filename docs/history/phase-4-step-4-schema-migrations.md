@@ -1,7 +1,7 @@
 # Phase 4, step 4: record of which SQL files have run (schema_migrations)
 
 Phase 4, step 4: a record of which hand-written SQL files have run (table `schema_migrations` and a small runner).
-Status: Delivered 2026-11-14 (ZIP phase4-step4). Not seen by CI when this note was written: check the result of the upload (backend-tests) and record it in docs/LATEST-STEP.md.
+Status: Done. Uploaded as commit 3a5bed2, backend-tests #122 green (1m 57s). The table is NOT created in the real Neon database yet (optional, nothing depends on it).
 
 ## What changed (backend only)
 New:
