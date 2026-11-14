@@ -13,7 +13,8 @@
     "test:unit": "vitest run tests/lib",
     "test:db": "vitest run tests/db",
     "check:kinds": "tsx src/check-kinds.ts",
-    "check:edit": "tsx src/check-edit-flow.ts"
+    "check:edit": "tsx src/check-edit-flow.ts",
+    "migrate": "tsx src/migrate.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": ">=0.65.0 <1.0.0",

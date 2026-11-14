@@ -446,9 +446,36 @@ CREATE INDEX edit_proposals_user_created_idx ON edit_proposals (user_id, created
 COMMIT;
 
 /* -------------------------------------------------------------------------- */
+/* Migration record: a new database is up to date with every file in manual-sql/ */
+/* Keep the INSERT in step with the files in manual-sql/ (a test checks it).    */
+/* -------------------------------------------------------------------------- */
+CREATE TABLE schema_migrations (
+  filename   text PRIMARY KEY,
+  checksum   text,
+  applied_at timestamptz NOT NULL DEFAULT now(),
+  note       text
+);
+
+INSERT INTO schema_migrations (filename, note) VALUES
+  ('2026-09-24_password_reset_otps.sql', 'recorded when the migration record was introduced'),
+  ('2026-09-26_rename_growth_to_pro.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-07_edit_summary.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-07_git_connections.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-07_vercel_connections.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-10_admin_audit_log.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-11_token_grant_source_ref.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-12_generation_error_detail.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-12_helper_chat_usage.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-12_user_avatar_url.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-29_edit_proposals.sql', 'recorded when the migration record was introduced'),
+  ('2026-10-30_ai_balance_topups.sql', 'recorded when the migration record was introduced'),
+  ('2026-11-14_schema_migrations.sql', 'recorded when the migration record was introduced')
+ON CONFLICT (filename) DO NOTHING;
+
+/* -------------------------------------------------------------------------- */
 /* Post-run sanity checks (run separately)                                    */
 /* -------------------------------------------------------------------------- */
--- Expect 16 tables:
+-- Expect 17 tables:
 -- SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
 -- Expect 0 rows (the removed constraint must not exist):
 -- SELECT conname FROM pg_constraint WHERE conname = 'generation_history_free_tier_template_only';
