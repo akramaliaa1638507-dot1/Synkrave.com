@@ -45,9 +45,9 @@ Status values: [Pending] [In progress] [Done]
 | 2     | Express 4 to Express 5 (backend)       | 6     | 5    | [Done] (step 4 leftovers before Phase 6) |
 | 3     | Folder rename                          | 5     | 5    | [Done]        |
 | 4     | Schema system upgrade                  | 6     | 5    | [Done] (step 6 needs Anthropic credit, before Phase 6) |
-| 5     | Mobile app catches up with web         | 8     | 0    | [In progress] |
+| 5     | Mobile app catches up with web         | 8     | 7    | [In progress] (step 8: phone test left) |
 | 6     | Hardening, cleanup, go live            | 6     | 0    | [Pending]     |
-|       | Total                                  | 40    | 23   |               |
+|       | Total                                  | 40    | 30   |               |
 
 "Done" counts only steps the owner has committed. A step that is delivered but not yet committed is not counted.
 Step counts can change if a step is added or split. Then update this table and say so in docs/history. (Phase 1 went from 6 to 7 steps on 2026-11-12.)
@@ -124,18 +124,18 @@ Audit result: mobile has none of these (0 files): website+app kind, auto-detect,
 Mobile must match web in features, but with a mobile-friendly layout.
 
 1. [Done, owner approved the mockups 2026-11-14] Plan screen by screen (what web has, how it looks on a phone). Mockups first, owner approves.
-2. [Owner said step 2 is complete, 2026-11-15; no CI result seen by me] Align shared API layer (types, async generate, error handling).
-3. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Home: kinds, auto-detect, images, background generation.
-4. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Project screen: tabs, chat edit with preview Accept/Reject.
-5. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Check and Fix (preview), Git push, Vercel preview.
-6. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Account, plans, admin parity check.
-7. [Analysed 2026-11-15, NO code changed, owner decides: see docs/LATEST-STEP.md] TypeScript version alignment.
-8. Verify: mobile CI green, test on a real phone.
+2. [Done, CI green 2026-11-15] Align shared API layer (types, async generate, error handling).
+3. [Done, CI green 2026-11-15] Home: kinds, auto-detect, images, background generation.
+4. [Done, CI green 2026-11-15] Project screen: tabs, chat edit with preview Accept/Reject.
+5. [Done, CI green 2026-11-15] Check and Fix (preview), Git push, Vercel preview.
+6. [Done, CI green 2026-11-15] Account, plans, admin parity check.
+7. [Done, owner chose option 1 on 2026-11-15: leave versions as they are, no code changed: docs/history/phase-5-step-7-typescript.md] TypeScript version alignment.
+8. [Partly done 2026-11-15] Verify: mobile CI green (done: mobile-tests #7 and web-tests #421 green on commit 478f79b), test on a real phone (owner, left; generation and edit need Anthropic credit).
 
 ## Phase 6: Hardening, cleanup, go live
 
-1. Security review (auth, CORS, rate limits, secrets, webhook, image upload limits, the PHP hacking news point the owner mentioned).
-2. Cleanup: web diagnostics folder, unused files, test routes, deploy hooks (only when site is final).
+1. [Delivered 2026-11-15, review only, no code changed, waiting for commit] Security review (auth, CORS, rate limits, secrets, webhook, image upload limits, the PHP hacking news point the owner mentioned). Result: docs/history/phase-6-step-1-security-review.md
+2. [Delivered 2026-11-15, waiting for commit] Cleanup: web diagnostics folder, unused files, test routes, deploy hooks (only when site is final). Result: docs/history/phase-6-step-2-cleanup.md
 3. Check the unverified items list (helper chat, mic, edit by chat, Check and fix, Preview, Git push).
 4. Anthropic funds step, real generation test per kind.
 5. Go live checklist (env variables, Sentry, Inngest keys, Neon production, Lemon Squeezy).

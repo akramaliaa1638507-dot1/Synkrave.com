@@ -7,6 +7,7 @@ import { useState } from "react";
 import { CategoryPicker } from "@/components/home/category-picker";
 import { GenerationPanel } from "@/components/home/generation-panel";
 import { KindLine, type KindLineMode } from "@/components/home/kind-line";
+import { LowCreditsBanner } from "@/components/home/low-credits-banner";
 import { ModelPicker } from "@/components/home/model-picker";
 import { MAX_PROMPT_CHARS, PromptCard } from "@/components/home/prompt-card";
 import { TemplateSheet } from "@/components/home/template-sheet";
@@ -295,6 +296,8 @@ export function HomeScreen({ user }: { user: AuthUser }) {
       <h1 className="hidden text-3xl font-semibold tracking-tight md:block">
         Turn ideas <span className="text-brand">into blueprints.</span>
       </h1>
+
+      <LowCreditsBanner credits={user.credits} />
 
       {catalog === undefined && templates.isPending && (
         <div className="flex items-center gap-3 rounded-xl border bg-card p-4 text-sm text-muted-foreground" aria-busy="true">
