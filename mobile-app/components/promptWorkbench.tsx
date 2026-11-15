@@ -1,5 +1,5 @@
 import { Feather } from "@expo/vector-icons";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   ActivityIndicator,
   FlatList,
@@ -81,6 +81,14 @@ export interface PromptWorkbenchProps {
   onUpgradePress?: () => void;
   /** When set, the template card shows a "Change" button. */
   onChangeTemplate?: () => void;
+  /** Buttons drawn in the box's footer, next to the counter (camera and gallery). */
+  footerSlot?: ReactNode;
+  /** Drawn right under the box: attached pictures and the "Looks like X" line. */
+  belowBoxSlot?: ReactNode;
+  /** Replaces the label of the Generate button while something else is busy (for example reading photos). */
+  busyLabel?: string;
+  /** Keeps Generate tappable while the prompt is empty, so the parent can say what is missing. */
+  allowEmptySubmit?: boolean;
 }
 
 export function PromptWorkbench({
@@ -97,6 +105,10 @@ export function PromptWorkbench({
   canUseFreeform,
   onUpgradePress,
   onChangeTemplate,
+  footerSlot,
+  belowBoxSlot,
+  busyLabel,
+  allowEmptySubmit = false,
 }: PromptWorkbenchProps) {
   const colors = useColors();
   const toast = useToast();
@@ -120,7 +132,9 @@ export function PromptWorkbench({
   // (canUseFreeform) — otherwise the box below isn't even shown, and submitting must not be
   // possible via any other path (e.g. pressing Enter in a hidden field).
   const canSubmit =
-    template !== null && !isGenerating && (!isFreeform ? true : canUseFreeform && prompt.trim() !== "");
+    template !== null &&
+    !isGenerating &&
+    (!isFreeform ? true : canUseFreeform && (allowEmptySubmit || prompt.trim() !== ""));
 
   const languageLabel = VOICE_LANGUAGES.find((language) => language.value === voiceLanguage)?.label ?? voiceLanguage;
   const visibleLanguages = useMemo(() => {
@@ -359,27 +373,32 @@ export function PromptWorkbench({
                   </Text>
                 ) : null}
               </View>
-              {voiceSupported ? (
-                <Pressable
-                  accessibilityLabel={listening ? "Stop voice input" : "Start voice input"}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: listening, disabled: isGenerating }}
-                  disabled={isGenerating}
-                  onPress={toggleVoice}
-                  style={({ pressed }) => [
-                    styles.micButton,
-                    { backgroundColor: listening ? colors.primary : colors.accent, opacity: pressed ? 0.8 : 1 },
-                  ]}
-                >
-                  <Feather
-                    name={listening ? "square" : "mic"}
-                    size={18}
-                    color={listening ? colors.primaryForeground : colors.foreground}
-                  />
-                </Pressable>
-              ) : null}
+              <View style={styles.footerRight}>
+                {footerSlot}
+                {voiceSupported ? (
+                  <Pressable
+                    accessibilityLabel={listening ? "Stop voice input" : "Start voice input"}
+                    accessibilityRole="button"
+                    accessibilityState={{ selected: listening, disabled: isGenerating }}
+                    disabled={isGenerating}
+                    onPress={toggleVoice}
+                    style={({ pressed }) => [
+                      styles.micButton,
+                      { backgroundColor: listening ? colors.primary : colors.accent, opacity: pressed ? 0.8 : 1 },
+                    ]}
+                  >
+                    <Feather
+                      name={listening ? "square" : "mic"}
+                      size={18}
+                      color={listening ? colors.primaryForeground : colors.foreground}
+                    />
+                  </Pressable>
+                ) : null}
+              </View>
             </View>
           </View>
+
+          {belowBoxSlot}
 
           {voiceSupported ? (
             <View style={styles.voiceRow}>
@@ -438,7 +457,9 @@ export function PromptWorkbench({
         {isGenerating ? (
           <>
             <ActivityIndicator color={colors.primaryForeground} />
-            <Text style={[styles.generateText, { color: colors.primaryForeground }]}>Designing your blueprint</Text>
+            <Text style={[styles.generateText, { color: colors.primaryForeground }]}>
+              {busyLabel ?? "Designing your blueprint"}
+            </Text>
           </>
         ) : (
           <>
@@ -652,6 +673,11 @@ const styles = StyleSheet.create({
     flexDirection: "row",
     justifyContent: "space-between",
     marginTop: 10,
+  },
+  footerRight: {
+    alignItems: "center",
+    flexDirection: "row",
+    gap: 8,
   },
   footerLeft: {
     alignItems: "center",

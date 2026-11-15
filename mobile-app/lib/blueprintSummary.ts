@@ -36,6 +36,12 @@ export function summarizeBlueprint(blueprint: BlueprintView): string {
       return `${plural(countOf(blueprint, "triggers"), "trigger", "triggers")}, ${plural(countOf(blueprint, "steps"), "step", "steps")}`;
     case "agent":
       return `${plural(countOf(blueprint, "tools"), "tool", "tools")}, ${plural(countOf(blueprint, "guardrails"), "guardrail", "guardrails")}`;
+    case "app":
+      return `${plural(countOf(blueprint, "screens"), "screen", "screens")}, ${plural(countOf(blueprint, "models"), "model", "models")}`;
+    case "website_app":
+      return `${plural(countOf(blueprint, "pages"), "page", "pages")}, ${plural(countOf(blueprint, "screens"), "screen", "screens")}`;
+    case "web_platform":
+      return `${plural(countOf(blueprint, "pages"), "page", "pages")}, ${plural(countOf(blueprint, "models"), "model", "models")}`;
     default:
       return "ready";
   }

@@ -6,8 +6,10 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { EditPanel } from "@/components/EditPanel";
 import { GitSheet } from "@/components/GitSheet";
 import { OutputWorkspace } from "@/components/outputWorkspace";
+import { ProjectTabs, type ProjectTab } from "@/components/ProjectTabs";
 import { useToast } from "@/components/ui/Toast";
 import { VercelSheet } from "@/components/VercelSheet";
+import { CATEGORY_COPY } from "@/constants/categoryCopy";
 import { useColors } from "@/hooks/useColors";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
 import { useProjectZipDownload } from "@/hooks/useProjectZipDownload";
@@ -37,10 +39,12 @@ export default function ProjectScreen() {
   const [restoring, setRestoring] = useState(false);
   const [gitOpen, setGitOpen] = useState(false);
   const [vercelOpen, setVercelOpen] = useState(false);
+  const [tab, setTab] = useState<ProjectTab>("blueprint");
   const vercel = useVercelDeploy();
   const { state } = editing;
 
   useEffect(() => {
+    setTab("blueprint");
     if (projectId) {
       void editing.load(projectId);
     }
@@ -77,6 +81,9 @@ export default function ProjectScreen() {
       setRestoring(false);
     }
   };
+
+  const waitingPreview = state.turns.some((turn) => turn.status === "preview" || turn.status === "saving");
+  const kindLabel = state.kind === null ? null : (CATEGORY_COPY[state.kind]?.tab ?? state.kind);
 
   const loading = state.status === "opening" && state.blueprint === null;
   const loadFailed = state.status === "failed" && state.projectId === null;
@@ -140,6 +147,17 @@ export default function ProjectScreen() {
         ) : null}
       </View>
 
+      {result !== null ? (
+        <View style={styles.badges}>
+          {kindLabel !== null ? (
+            <Text style={[styles.badge, { color: colors.mutedForeground, borderColor: colors.border }]}>{kindLabel}</Text>
+          ) : null}
+          {state.revision !== null ? (
+            <Text style={[styles.badge, { color: colors.mutedForeground, borderColor: colors.border }]}>v{state.revision}</Text>
+          ) : null}
+        </View>
+      ) : null}
+
       {loading ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
 
       {loadFailed ? (
@@ -175,15 +193,32 @@ export default function ProjectScreen() {
             </View>
           ) : null}
 
-          <OutputWorkspace status="succeeded" result={result} error={null} startedAt={null} />
+          <ProjectTabs active={tab} onChange={setTab} attention={waitingPreview ? ["chat"] : []} />
 
-          {!archived ? (
+          {tab === "blueprint" ? (
+            <OutputWorkspace status="succeeded" result={result} error={null} startedAt={null} />
+          ) : null}
+
+          {tab !== "blueprint" && archived ? (
+            <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
+              <Text style={{ color: colors.mutedForeground, flex: 1 }}>
+                {tab === "chat" ? "Restore this project to ask for changes." : "Restore this project to use this tab."}
+              </Text>
+            </View>
+          ) : null}
+
+          {tab !== "blueprint" && !archived ? (
             <EditPanel
+              view={tab}
               state={state}
               canEdit={canEditByChat}
-              onSubmit={(instruction) => void editing.edit(instruction)}
+              onAsk={(instruction) => void editing.ask(instruction)}
+              onAccept={(turnId) => void editing.accept(turnId)}
+              onReject={(turnId) => void editing.reject(turnId)}
+              onRunAgain={(turnId) => void editing.runAgain(turnId)}
               onUpgradePress={openPlans}
-              onFix={editing.fix}
+              onFix={editing.askFix}
+              onFixStarted={() => setTab("chat")}
             />
           ) : null}
         </>
@@ -206,6 +241,8 @@ export default function ProjectScreen() {
 }
 
 const styles = StyleSheet.create({
+  badges: { flexDirection: "row", gap: 8, marginTop: -8 },
+  badge: { borderRadius: 999, borderWidth: 1, fontSize: 12, paddingHorizontal: 10, paddingVertical: 3 },
   topRow: { flexDirection: "row", alignItems: "center", gap: 12 },
   title: { fontSize: 22, fontWeight: "700", flex: 1 },
   card: { borderWidth: 1, padding: 16, gap: 12, flexDirection: "row", alignItems: "center" },

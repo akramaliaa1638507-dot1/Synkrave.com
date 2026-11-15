@@ -123,13 +123,13 @@ Audit result: mobile has none of these (0 files): website+app kind, auto-detect,
 (partly), Vercel preview (partly). Mobile also uses TypeScript 6.0 while the rest uses 5.9.
 Mobile must match web in features, but with a mobile-friendly layout.
 
-1. [Plan and mockups delivered 2026-11-14, waiting for owner approval] Plan screen by screen (what web has, how it looks on a phone). Mockups first, owner approves.
-2. Align shared API layer (types, async generate, error handling).
-3. Home: kinds, auto-detect, images.
-4. Project screen: tabs, chat edit with preview Accept/Reject.
-5. Check and Fix, Git push, Vercel preview.
-6. Account, plans, admin parity check.
-7. TypeScript version alignment.
+1. [Done, owner approved the mockups 2026-11-14] Plan screen by screen (what web has, how it looks on a phone). Mockups first, owner approves.
+2. [Owner said step 2 is complete, 2026-11-15; no CI result seen by me] Align shared API layer (types, async generate, error handling).
+3. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Home: kinds, auto-detect, images, background generation.
+4. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Project screen: tabs, chat edit with preview Accept/Reject.
+5. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Check and Fix (preview), Git push, Vercel preview.
+6. [Delivered 2026-11-15, NOT run: waiting for upload and CI] Account, plans, admin parity check.
+7. [Analysed 2026-11-15, NO code changed, owner decides: see docs/LATEST-STEP.md] TypeScript version alignment.
 8. Verify: mobile CI green, test on a real phone.
 
 ## Phase 6: Hardening, cleanup, go live

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
 import { useToast } from "@/components/ui/Toast";
-import { api, type GenerateInput } from "@/lib/api";
+import { api, type StartGenerationInput } from "@/lib/api";
 import {
   createGenerationController,
   type GenerationController,
@@ -11,7 +11,7 @@ import {
  * React access to blueprint generation.
  *
  *   const generation = useBlueprintGeneration(openPlans);
- *   generation.run({ templateId, prompt });
+ *   generation.run({ templateId, prompt, kind });
  *   generation.state.status   // "idle" | "running" | "succeeded" | "failed"
  *
  * `onUpgrade` is called when a plan-limit toast's "See plans" button is pressed.
@@ -20,7 +20,7 @@ import {
 
 export interface UseBlueprintGeneration {
   state: GenerationState;
-  run: (request: GenerateInput) => Promise<void>;
+  run: (request: StartGenerationInput) => Promise<void>;
   cancel: () => void;
   reset: () => void;
 }
@@ -49,7 +49,7 @@ export function useBlueprintGeneration(onUpgrade: () => void): UseBlueprintGener
   // A run must not outlive the screen that started it.
   useEffect(() => () => controller.reset(), [controller]);
 
-  const run = useCallback((request: GenerateInput) => controller.run(request), [controller]);
+  const run = useCallback((request: StartGenerationInput) => controller.run(request), [controller]);
   const cancel = useCallback(() => controller.cancel(), [controller]);
   const reset = useCallback(() => controller.reset(), [controller]);
 

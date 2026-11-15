@@ -3,6 +3,7 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
+import { AdminAiBalanceCard } from "@/components/AdminAiBalanceCard";
 import { useColors } from "@/hooks/useColors";
 import { api, userFacingMessage, type AdminStats } from "@/lib/api";
 
@@ -70,6 +71,8 @@ export default function AdminStatsScreen() {
         <Text style={[styles.error, { color: colors.destructive }]}>{error ?? "No data."}</Text>
       ) : (
         <ScrollView contentContainerStyle={{ paddingBottom: 48, gap: 12 }}>
+          <AdminAiBalanceCard />
+
           <Card>
             <Heading text="Users" />
             <Fact label="Total" value={String(stats.users.total)} />
@@ -92,6 +95,18 @@ export default function AdminStatsScreen() {
             <Fact label="Pending" value={String(stats.generations.pending30)} />
             <Fact label="AI cost, 7 days" value={usd(stats.generations.costUsd7)} />
             <Fact label="AI cost, 30 days" value={usd(stats.generations.costUsd30)} />
+            {stats.generations.discardedPreviews !== undefined ? (
+              <>
+                <Fact
+                  label="Discarded previews, 30 days"
+                  value={`${stats.generations.discardedPreviews.last30} previews, ${usd(stats.generations.discardedPreviews.costUsd30)}`}
+                />
+                <Fact
+                  label="Total AI cost, 30 days"
+                  value={usd(stats.generations.costUsd30 + stats.generations.discardedPreviews.costUsd30)}
+                />
+              </>
+            ) : null}
             <Text style={[styles.sub, { color: colors.mutedForeground }]}>Top models</Text>
             {stats.generations.topModels.length === 0 ? (
               <Text style={[styles.muted, { color: colors.mutedForeground }]}>No generations yet.</Text>

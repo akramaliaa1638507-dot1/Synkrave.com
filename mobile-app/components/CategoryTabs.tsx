@@ -5,7 +5,7 @@ import { useColors } from "@/hooks/useColors";
 import type { BlueprintKind, TemplateCategory } from "@/lib/api";
 
 /**
- * The three-way switch between Website, Automation and Agent blueprints. The categories come from
+ * The switch between blueprint kinds. Six fit on two rows on a phone. The categories come from
  * the server. This only draws them and reports the tap. Switching while a run is in flight is
  * blocked by the parent through `disabled`.
  */
@@ -48,7 +48,7 @@ export function CategoryTabs({ categories, active, onChange, disabled = false }:
               color={selected ? colors.primaryForeground : colors.mutedForeground}
             />
             <Text
-              numberOfLines={1}
+              numberOfLines={2}
               style={[styles.label, { color: selected ? colors.primaryForeground : colors.foreground }]}
             >
               {label}
@@ -61,7 +61,17 @@ export function CategoryTabs({ categories, active, onChange, disabled = false }:
 }
 
 const styles = StyleSheet.create({
-  row: { flexDirection: "row", gap: 8 },
-  tab: { alignItems: "center", borderRadius: 14, borderWidth: 1, flex: 1, gap: 6, paddingHorizontal: 6, paddingVertical: 12 },
-  label: { fontFamily: "Inter_600SemiBold", fontSize: 13 },
+  row: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  tab: {
+    alignItems: "center",
+    borderRadius: 14,
+    borderWidth: 1,
+    flexBasis: "30%",
+    flexGrow: 1,
+    gap: 6,
+    minWidth: 96,
+    paddingHorizontal: 6,
+    paddingVertical: 12,
+  },
+  label: { fontFamily: "Inter_600SemiBold", fontSize: 13, textAlign: "center" },
 });

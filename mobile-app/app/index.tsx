@@ -8,17 +8,22 @@ import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { EditPanel } from "@/components/EditPanel";
 import { Header } from "@/components/header";
 import { HelperChat } from "@/components/HelperChat";
+import { KindLine, type KindLineMode } from "@/components/KindLine";
 import { LowCreditsBanner } from "@/components/LowCreditsBanner";
 import { ModelPicker } from "@/components/ModelPicker";
 import { OutputWorkspace } from "@/components/outputWorkspace";
-import { PromptWorkbench } from "@/components/promptWorkbench";
+import { PhotoButtons, PhotoStrip } from "@/components/PhotoStrip";
+import { MAX_PROMPT_CHARS, PromptWorkbench } from "@/components/promptWorkbench";
+import { CATEGORY_COPY } from "@/constants/categoryCopy";
 import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
 import { useColors } from "@/hooks/useColors";
+import { useKindDetection } from "@/hooks/useKindDetection";
+import { usePhotoAttachments } from "@/hooks/usePhotoAttachments";
+import { api, userFacingMessage, type BlueprintKind, type GenerateResult, type Template } from "@/lib/api";
 import { useSession } from "@/lib/session";
-import type { BlueprintKind, GenerateResult, Template } from "@/lib/api";
 
 const openPlans = () => router.push("/plans");
 
@@ -32,6 +37,15 @@ export default function HomeScreen() {
   const [activeCategory, setActiveCategory] = useState<BlueprintKind>("website");
   const [prompt, setPrompt] = useState("");
   const [helpOpen, setHelpOpen] = useState(false);
+  // The kind the person chose (a tab, Change or an example). It wins over what the server detected.
+  const [chosenKind, setChosenKind] = useState<BlueprintKind | null>(null);
+  // The kinds question under the box: closed, opened by Change, or opened because the server was not sure.
+  const [chooser, setChooser] = useState<"closed" | "change" | "unsure">("closed");
+  const [checkingKind, setCheckingKind] = useState(false);
+  const [reading, setReading] = useState(false);
+  const [hint, setHint] = useState<string | null>(null);
+  const [photoNotice, setPhotoNotice] = useState<string | null>(null);
+  const photos = usePhotoAttachments();
   const generation = useBlueprintGeneration(openPlans);
   const { state: session } = useSession();
   const editing = useProjectEdit({ onUpgrade: openPlans, getModel: () => selectedModelId ?? undefined });
@@ -97,10 +111,20 @@ export default function HomeScreen() {
   // and then the screen behaves exactly as before: one list, original wording, no schemaVersion.
   const categories = catalog?.categories;
   const categoryMode = categories !== undefined && categories.length > 0;
+  const knownKind = (kind: BlueprintKind | null): kind is BlueprintKind =>
+    kind !== null && categories !== undefined && categories.some((item) => item.id === kind);
+
+  // While the free-text box is the selected template, its kind is the one the person chose, else the
+  // one the server detected a moment after typing stopped. A fixed template always sets its own kind.
+  const ownPrompt = selectedTemplate === null || selectedTemplate.promptMode === "freeform";
+  const detection = useKindDetection(prompt, ownPrompt && categoryMode);
+  const promptKind = ownPrompt ? (chosenKind ?? detection.kind) : null;
   const category: BlueprintKind | null = categoryMode
-    ? categories.some((item) => item.id === activeCategory)
-      ? activeCategory
-      : categories[0].id
+    ? knownKind(promptKind)
+      ? promptKind
+      : categories.some((item) => item.id === activeCategory)
+        ? activeCategory
+        : categories[0].id
     : null;
 
   // Templates shown for the current category (or all of them talking to an older server).
@@ -138,16 +162,154 @@ export default function HomeScreen() {
     setSelectedTemplate(template);
   };
 
-  const submit = () => {
-    if (!selectedTemplate) return;
-    generation.run({
-      templateId: selectedTemplate.id,
-      prompt,
-      model: selectedModelId ?? undefined,
-      // Only ask for a category blueprint when the server said it has categories.
-      ...(category !== null ? { schemaVersion: 2 as const } : {}),
-    });
+  // Tabs are the manual choice of kind. It wins over detection.
+  const handleTab = (kind: BlueprintKind) => {
+    setActiveCategory(kind);
+    setChosenKind(kind);
+    setChooser("closed");
   };
+
+  const changePrompt = (value: string) => {
+    setPrompt(value);
+    setHint(null);
+    setPhotoNotice(null);
+    if (value.trim() === "") {
+      setChosenKind(null);
+      setChooser("closed");
+    } else if (category !== null && CATEGORY_COPY[category].examples.includes(value)) {
+      // An example belongs to the kind it was listed under, so there is nothing to detect.
+      setChosenKind(category);
+    }
+  };
+
+  // The camera is off on the free plan (reading uses credits) and for a model that cannot read
+  // pictures. Before the model list loads the server decides.
+  const chosenModel = models.find((m) => m.id === selectedModelId) ?? models.find((m) => m.recommended);
+  const cameraBlockedReason: string | null =
+    session.user?.credits === null
+      ? "Reading photos is on paid plans. See plans to unlock it, or describe your idea in words."
+      : modelsStatus === "ready" && chosenModel?.supportsImages !== true
+        ? "This model can't read photos. Pick a different model."
+        : null;
+
+  // Pictures first: the AI reads them into the box and the person checks the text. Nothing is
+  // generated yet. On any failure the pictures stay and the server has charged nothing.
+  const readPhotos = async () => {
+    setReading(true);
+    setHint(null);
+    setPhotoNotice(null);
+    try {
+      const result = await api.readImages({
+        images: photos.payload(),
+        prompt,
+        model: selectedModelId ?? undefined,
+      });
+      const label = "From your photos: ";
+      const typed = prompt.trim();
+      const joined = typed === "" ? `${label}${result.text}` : `${typed}\n\n${label}${result.text}`;
+      const cut = joined.length > MAX_PROMPT_CHARS;
+      setPrompt(cut ? joined.slice(0, MAX_PROMPT_CHARS) : joined);
+      // The text changed, so the kind is worked out again from the new text.
+      setChosenKind(null);
+      setChooser("closed");
+      photos.clear();
+      const word = result.creditsCharged === 1 ? "credit was" : "credits were";
+      setPhotoNotice(
+        `${result.creditsCharged} ${word} used to read your photos. They are not saved. Check the text, then press Generate.${cut ? " The text was shortened to fit." : ""}`,
+      );
+      void refreshUser().catch(() => {});
+    } catch (error) {
+      setHint(userFacingMessage(error, "Couldn't read the photos. Nothing was charged. Try again."));
+    } finally {
+      setReading(false);
+    }
+  };
+
+  // Generate stays tappable: an empty prompt gets a short message instead of a greyed-out button.
+  // For the person's own prompt the kind is settled before any credit is used: the chosen one, else
+  // the detected one, else the server is asked now, else the person is asked.
+  const submit = async () => {
+    if (!selectedTemplate || isRunning || checkingKind || reading || photos.picking) return;
+    const model = selectedModelId ?? undefined;
+
+    if (selectedTemplate.promptMode === "freeform" && photos.items.length > 0) {
+      if (cameraBlockedReason !== null) {
+        setHint(cameraBlockedReason);
+        return;
+      }
+      await readPhotos();
+      return;
+    }
+
+    if (!categoryMode) {
+      // Older server: one list, no kinds.
+      setHint(null);
+      void generation.run({
+        templateId: selectedTemplate.id,
+        kind: null,
+        model,
+        ...(selectedTemplate.promptMode === "freeform" ? { prompt } : {}),
+      });
+      return;
+    }
+
+    if (selectedTemplate.promptMode !== "freeform") {
+      setHint(null);
+      void generation.run({ templateId: selectedTemplate.id, kind: selectedTemplate.category ?? category, model });
+      return;
+    }
+
+    if (prompt.trim() === "") {
+      setHint("Describe what you want to build first.");
+      return;
+    }
+
+    let kind: BlueprintKind | null = chosenKind ?? (detection.settled ? detection.kind : null);
+    if (kind === null && !detection.settled) {
+      setCheckingKind(true);
+      try {
+        kind = await api.detectKind(prompt.trim());
+      } catch {
+        kind = null;
+      } finally {
+        setCheckingKind(false);
+      }
+    }
+    if (!knownKind(kind)) {
+      setChooser("unsure");
+      return;
+    }
+
+    const target = catalog?.templates.find((item) => item.category === kind && item.promptMode === "freeform");
+    if (target === undefined) {
+      setChooser("unsure");
+      return;
+    }
+    if (target.locked) {
+      openPlans();
+      return;
+    }
+    setChosenKind(kind);
+    setHint(null);
+    void generation.run({ templateId: target.id, prompt: prompt.trim(), kind, model });
+  };
+
+  // The line under the box. It only exists for the person's own prompt: the question when it is
+  // open, otherwise once the prompt is long enough for the server to look at.
+  const shownKind = chosenKind ?? detection.kind;
+  const kindMode: KindLineMode | null =
+    !ownPrompt || !categoryMode
+      ? null
+      : chooser !== "closed"
+        ? "choose"
+        : !detection.active
+          ? null
+          : shownKind !== null
+            ? "sure"
+            : detection.settled
+              ? "choose"
+              : "checking";
+  const kindUnsure = kindMode === "choose" && chosenKind === null && (chooser === "unsure" || chooser === "closed");
 
   // Whether THIS ACCOUNT'S TIER can use freeform prompts, taken from the server's own `locked`
   // flag on the category's freeform template, not from which template is selected right now.
@@ -165,8 +327,8 @@ export default function HomeScreen() {
           <CategoryTabs
             categories={categories}
             active={category}
-            onChange={setActiveCategory}
-            disabled={isRunning}
+            onChange={handleTab}
+            disabled={isRunning || reading}
           />
         </View>
       ) : null}
@@ -180,10 +342,43 @@ export default function HomeScreen() {
         templatesError={templatesError}
         onRetryTemplates={reload}
         prompt={prompt}
-        onChangePrompt={setPrompt}
-        onSubmit={submit}
+        onChangePrompt={changePrompt}
+        onSubmit={() => void submit()}
         onCancel={generation.cancel}
-        isGenerating={isRunning}
+        isGenerating={isRunning || reading || checkingKind}
+        busyLabel={reading ? "Reading your photos" : checkingKind ? "Checking what this is" : undefined}
+        allowEmptySubmit
+        footerSlot={
+          <PhotoButtons
+            photos={photos}
+            disabled={isRunning || reading}
+            blockedReason={cameraBlockedReason}
+            onBlocked={setHint}
+          />
+        }
+        belowBoxSlot={
+          <View style={{ gap: 10 }}>
+            <PhotoStrip photos={photos} disabled={isRunning || reading} notice={photoNotice} />
+            {kindMode !== null ? (
+              <KindLine
+                mode={kindMode}
+                kind={chosenKind ?? detection.kind}
+                chosen={chosenKind !== null}
+                unsure={kindUnsure}
+                categories={categories ?? []}
+                onChange={() => setChooser("change")}
+                onChoose={(next) => {
+                  handleTab(next);
+                }}
+              />
+            ) : null}
+            {hint !== null ? (
+              <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 4 }}>
+                {hint}
+              </Text>
+            ) : null}
+          </View>
+        }
         canUseFreeform={canUseFreeform}
         onUpgradePress={openPlans}
       />
@@ -202,7 +397,7 @@ export default function HomeScreen() {
           result={shownResult}
           error={generation.state.error}
           startedAt={generation.state.startedAt}
-          onRetry={submit}
+          onRetry={() => void submit()}
           onCancel={generation.cancel}
         />
       </View>
@@ -210,9 +405,12 @@ export default function HomeScreen() {
         <EditPanel
           state={editing.state}
           canEdit={canEditByChat}
-          onSubmit={(instruction) => void editing.edit(instruction)}
+          onAsk={(instruction) => void editing.ask(instruction)}
+          onAccept={(turnId) => void editing.accept(turnId)}
+          onReject={(turnId) => void editing.reject(turnId)}
+          onRunAgain={(turnId) => void editing.runAgain(turnId)}
           onUpgradePress={openPlans}
-          onFix={editing.fix}
+          onFix={editing.askFix}
         />
       ) : null}
       {/* Every tier sees this — previously only visible on /plans, so most users never saw it. */}

@@ -11,10 +11,12 @@ import { CATEGORY_COPY } from "../lib/category-copy";
  * The backend decides which blueprint kinds exist. The website keeps its own hand-written copies
  * (types, labels, copy, checks). When a kind is added on the server and a copy here is forgotten,
  * the home screen can crash. These tests read the backend source as text and fail in CI the moment
- * the two lists differ. Tests run from the web-frontend folder, so the backend is one level up.
+ * the two lists differ. The mobile app has its own copies too, and they are checked here as well.
+ * Tests run from the web-frontend folder, so the backend and the mobile app are one level up.
  */
 const WEB_ROOT = process.cwd();
 const BACKEND_SRC = path.resolve(WEB_ROOT, "..", "backend", "src");
+const MOBILE_ROOT = path.resolve(WEB_ROOT, "..", "mobile-app");
 
 function read(root: string, relative: string): string {
   return readFileSync(path.join(root, relative), "utf8");
@@ -74,6 +76,21 @@ describe("the website knows every kind the backend has", () => {
     for (const kind of BACKEND_KINDS) {
       expect(blueprintStats({}, kind).length, kind).toBeGreaterThan(0);
     }
+  });
+
+  it("keeps the mobile app in step: same kinds (mobile-app/lib/api.ts)", () => {
+    expect(quoted(read(MOBILE_ROOT, "lib/api.ts"), /export const BLUEPRINT_KINDS = \[([^\]]*)\] as const;/)).toEqual(BACKEND_KINDS);
+  });
+
+  it("keeps the mobile app in step: copy for every kind (mobile-app/constants/categoryCopy.ts)", () => {
+    const block = /export const CATEGORY_COPY: Record<BlueprintKind, CategoryCopy> = \{([\s\S]*?)\n\};/.exec(
+      read(MOBILE_ROOT, "constants/categoryCopy.ts"),
+    );
+    if (block === null || block[1] === undefined) {
+      throw new Error("Could not find CATEGORY_COPY in the mobile app. The source layout changed: update this test.");
+    }
+    const keys = [...block[1].matchAll(/^ {2}([a-z_]+): \{/gm)].map((item) => item[1] as string).sort();
+    expect(keys).toEqual(BACKEND_KINDS);
   });
 
   it("checks every kind without throwing", () => {

@@ -1,6 +1,7 @@
 import { Feather } from "@expo/vector-icons";
 import { useEffect, useState, type ReactElement } from "react";
-import { ActivityIndicator, Pressable, StyleSheet, Text, TextInput, View } from "react-native";
+import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
+import { EditChat, creditsText } from "@/components/EditChat";
 import { useBlueprintCheck } from "@/hooks/useBlueprintCheck";
 import { useColors } from "@/hooks/useColors";
 import { useEditHistory } from "@/hooks/useEditHistory";
@@ -21,15 +22,14 @@ import { LEGACY_NOT_EDITABLE_MESSAGE, type EditState } from "@/lib/editControlle
  * Check & fix (only when `onFix` is passed):
  * - "Check blueprint" is free on every plan. It lists what is missing or unfinished.
  * - "Fix with AI" is paid. It sends the problems the server found to the same pipeline as chat
- *   edits and uses credits. The check result remembers the revision it was made on; once the
+ *   edits. The AI makes a preview first, and credits are taken only on Accept. The check result remembers the revision it was made on; once the
  *   blueprint moves on, the result is treated as out of date and Fix stays off until the person
- *   checks again. After a fix the check runs again by itself so what is left is visible.
+ *   checks again. A fix is a preview in the Chat: the person accepts or rejects it there. Once accepted the
+ *   blueprint has a new revision, so the old check result shows as out of date until it is run again.
  *
  * The chat history is loaded here (hooks/useEditHistory.ts) so every screen that shows this
  * panel gets it. It reloads by itself after each saved edit, because the revision changes.
  */
-
-export const MAX_EDIT_CHARS = 2000;
 
 /** How many earlier changes show before the person taps "Show all". */
 const COLLAPSED_COUNT = 3;
@@ -44,13 +44,25 @@ export interface EditPanelProps {
   state: EditState;
   /** From the account's plan (paid = monthly). The server still enforces it. */
   canEdit: boolean;
-  onSubmit: (instruction: string) => void;
+  /** Asks for a change. The AI makes a preview first, see components/EditChat.tsx. */
+  onAsk: (instruction: string) => void;
+  onAccept: (turnId: number) => void;
+  onReject: (turnId: number) => void;
+  onRunAgain: (turnId: number) => void;
   onUpgradePress: () => void;
   /**
-   * Runs the AI fix (useProjectEdit().fix). Omit it and the Check & fix section is not shown.
-   * It must resolve when the fix has finished, so the check can run again afterwards.
+   * Which part to show. The project screen shows one part per tab. The home screen shows all of them
+   * under the blueprint.
+   */
+  view?: "all" | "chat" | "check" | "history";
+  /**
+   * Starts the AI fix as a preview (useProjectEdit().askFix). Omit it and the Check & fix section
+   * is not shown. It resolves when the preview is ready. The result is a turn in the Chat, where
+   * the person accepts or rejects it.
    */
   onFix?: (issueIds?: string[]) => Promise<void>;
+  /** Called as soon as a fix starts, so the project screen can open the Chat tab. */
+  onFixStarted?: () => void;
 }
 
 function formatWhen(iso: string): string {
@@ -61,17 +73,25 @@ function formatWhen(iso: string): string {
   return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
 }
 
-function creditsText(count: number): string {
-  return `${count} credit${count === 1 ? "" : "s"}`;
-}
-
-export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: EditPanelProps) {
+export function EditPanel({
+  state,
+  canEdit,
+  onAsk,
+  onAccept,
+  onReject,
+  onRunAgain,
+  onUpgradePress,
+  onFix,
+  onFixStarted,
+  view = "all",
+}: EditPanelProps) {
   const colors = useColors();
-  const [text, setText] = useState("");
   const [expanded, setExpanded] = useState(false);
   const [issuesExpanded, setIssuesExpanded] = useState(false);
   const [fixing, setFixing] = useState(false);
   const busy = state.status === "editing";
+  // A preview waits for Accept or Reject. Fixing now would make it out of date.
+  const waiting = state.turns.some((turn) => turn.status === "preview" || turn.status === "saving");
 
   const history = useEditHistory({
     projectId: state.projectId,
@@ -83,14 +103,6 @@ export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: E
     projectId: state.projectId,
     enabled: onFix !== undefined && state.projectId !== null && state.revision !== null,
   });
-
-  // Clear the box only after a chat change was saved. A failed or conflicting edit keeps the
-  // text, and so does a fix, so a half-written request is never lost.
-  useEffect(() => {
-    if (state.lastEdit?.changed && state.lastEdit.source === "edit") {
-      setText("");
-    }
-  }, [state.lastEdit]);
 
   // A different project starts with its history and problem list folded again.
   useEffect(() => {
@@ -126,13 +138,12 @@ export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: E
       return;
     }
     setFixing(true);
+    onFixStarted?.();
     try {
       await onFix();
     } finally {
       setFixing(false);
     }
-    // Show what is left, whatever the outcome. The check is free.
-    void check.run();
   };
 
   let checkSection: ReactElement | null = null;
@@ -144,7 +155,7 @@ export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: E
     const hasProblems = result !== null && !stale && result.total > 0;
     const archived = state.projectStatus === "archived";
     const checkDisabled = check.loading || busy;
-    const fixDisabled = busy || check.loading || fixing || stale || archived;
+    const fixDisabled = busy || check.loading || fixing || stale || archived || waiting;
     const lastFix = state.error === null && state.lastEdit !== null && state.lastEdit.source === "fix" ? state.lastEdit : null;
 
     checkSection = (
@@ -234,7 +245,7 @@ export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: E
                 <Text style={[styles.note, { color: colors.mutedForeground }]}>
                   {archived
                     ? "Restore this project to fix it."
-                    : `Fix with AI uses credits, like a chat edit. It works on up to ${FIX_BATCH_SIZE} problems at a time, the most serious first, and you pay nothing if it changes nothing.`}
+                    : `Fix with AI works on up to ${FIX_BATCH_SIZE} problems at a time, the most serious first. You see the change first and pay only if you accept it.`}
                 </Text>
                 <Pressable
                   accessibilityRole="button"
@@ -284,137 +295,148 @@ export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: E
     );
   }
 
-  if (!canEdit) {
-    return (
-      <View style={card}>
-        <Text style={[styles.title, { color: colors.foreground }]}>Edit by chat</Text>
-        <Text style={[styles.note, { color: colors.mutedForeground }]}>
-          Ask for changes in plain language and the blueprint updates. Chat edits are on paid plans.
-        </Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={onUpgradePress}
-          style={[styles.button, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
-        >
-          <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>See plans</Text>
-        </Pressable>
-        {checkSection}
-      </View>
-    );
-  }
+  const upsell = (
+    <View style={styles.section0}>
+      <Text style={[styles.title, { color: colors.foreground }]}>Edit by chat</Text>
+      <Text style={[styles.note, { color: colors.mutedForeground }]}>
+        Ask for changes in plain language and the blueprint updates. Chat edits are on paid plans.
+      </Text>
+      <Pressable
+        accessibilityRole="button"
+        onPress={onUpgradePress}
+        style={[styles.button, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
+      >
+        <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>See plans</Text>
+      </Pressable>
+    </View>
+  );
 
-  const trimmed = text.trim();
-  const disabled = busy || trimmed.length === 0;
+  const archived = state.projectStatus === "archived";
+  const chatBlockedReason: string | null = archived
+    ? "Restore the project to ask for changes."
+    : waiting
+      ? "Accept or reject the preview first."
+      : null;
+
+  const chatSection = (
+    <EditChat
+      projectId={state.projectId}
+      turns={state.turns}
+      busy={busy}
+      disabledReason={chatBlockedReason}
+      latestRevision={state.revision}
+      onAsk={onAsk}
+      onAccept={onAccept}
+      onReject={onReject}
+      onRunAgain={onRunAgain}
+      onUpgradePress={onUpgradePress}
+    />
+  );
 
   const total = history.items.length;
   const canFold = total > COLLAPSED_COUNT;
   const visible: EditHistoryItem[] = expanded || !canFold ? history.items : history.items.slice(total - COLLAPSED_COUNT);
   const showHistory = total > 0 || history.loading || history.error !== null;
 
+  const historySection = showHistory ? (
+    <View style={[styles.history, { borderColor: colors.border, borderRadius: colors.radius }]}>
+      <View style={styles.historyHeader}>
+        <Text style={[styles.historyTitle, { color: colors.foreground }]}>Previous changes</Text>
+        {history.loading && total === 0 ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+        {canFold ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={expanded ? "Show fewer previous changes" : "Show all previous changes"}
+            onPress={() => setExpanded((value) => !value)}
+            hitSlop={8}
+          >
+            <Text style={[styles.link, { color: colors.primary }]}>{expanded ? "Show less" : `Show all (${total})`}</Text>
+          </Pressable>
+        ) : null}
+      </View>
+
+      {expanded && history.hasMore ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityState={{ disabled: history.loadingMore, busy: history.loadingMore }}
+          disabled={history.loadingMore}
+          onPress={() => void history.loadOlder()}
+          hitSlop={8}
+          style={styles.row}
+        >
+          {history.loadingMore ? <ActivityIndicator size="small" color={colors.primary} /> : null}
+          <Text style={[styles.link, { color: colors.primary }]}>Load older</Text>
+        </Pressable>
+      ) : null}
+
+      {visible.map((item) => {
+        const when = formatWhen(item.createdAt);
+        return (
+          <View key={item.id} style={styles.historyItem}>
+            <Text style={[styles.historyInstruction, { color: colors.foreground }]}>{item.instruction}</Text>
+            {item.summary ? <Text style={[styles.note, { color: colors.mutedForeground }]}>{item.summary}</Text> : null}
+            {when !== "" || item.revision !== null ? (
+              <Text style={[styles.meta, { color: colors.mutedForeground }]}>
+                {[when, item.revision !== null ? `Version ${item.revision}` : ""].filter((part) => part !== "").join(" · ")}
+              </Text>
+            ) : null}
+          </View>
+        );
+      })}
+
+      {history.error !== null ? (
+        <View style={styles.row}>
+          <Text style={[styles.note, styles.flex, { color: colors.destructive }]}>{history.error}</Text>
+          <Pressable accessibilityRole="button" onPress={history.reload} hitSlop={8}>
+            <Text style={[styles.link, { color: colors.primary }]}>Retry</Text>
+          </Pressable>
+        </View>
+      ) : null}
+    </View>
+  ) : (
+    <Text style={[styles.note, { color: colors.mutedForeground }]}>No saved changes yet.</Text>
+  );
+
+  const errorLine =
+    state.error !== null ? <Text style={[styles.note, { color: colors.destructive }]}>{state.error}</Text> : null;
+
+  // Without a paid plan there is no chat and no history, only the free check.
+  if (view === "chat") {
+    return <View style={card}>{canEdit ? (
+          <>
+            {chatSection}
+            {errorLine}
+          </>
+        ) : (
+          upsell
+        )}</View>;
+  }
+  if (view === "history") {
+    return (
+      <View style={card}>
+        {canEdit ? historySection : <Text style={[styles.note, { color: colors.mutedForeground }]}>Chat history is on paid plans.</Text>}
+      </View>
+    );
+  }
+  if (view === "check") {
+    return <View style={card}>{checkSection}</View>;
+  }
+
+  if (!canEdit) {
+    return (
+      <View style={card}>
+        {upsell}
+        {checkSection}
+      </View>
+    );
+  }
+
   return (
     <View style={card}>
       <Text style={[styles.title, { color: colors.foreground }]}>Edit by chat</Text>
-
-      {showHistory ? (
-        <View style={[styles.history, { borderColor: colors.border, borderRadius: colors.radius }]}>
-          <View style={styles.historyHeader}>
-            <Text style={[styles.historyTitle, { color: colors.foreground }]}>Previous changes</Text>
-            {history.loading && total === 0 ? <ActivityIndicator size="small" color={colors.primary} /> : null}
-            {canFold ? (
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={expanded ? "Show fewer previous changes" : "Show all previous changes"}
-                onPress={() => setExpanded((value) => !value)}
-                hitSlop={8}
-              >
-                <Text style={[styles.link, { color: colors.primary }]}>{expanded ? "Show less" : `Show all (${total})`}</Text>
-              </Pressable>
-            ) : null}
-          </View>
-
-          {expanded && history.hasMore ? (
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: history.loadingMore, busy: history.loadingMore }}
-              disabled={history.loadingMore}
-              onPress={() => void history.loadOlder()}
-              hitSlop={8}
-              style={styles.row}
-            >
-              {history.loadingMore ? <ActivityIndicator size="small" color={colors.primary} /> : null}
-              <Text style={[styles.link, { color: colors.primary }]}>Load older</Text>
-            </Pressable>
-          ) : null}
-
-          {visible.map((item) => {
-            const when = formatWhen(item.createdAt);
-            return (
-              <View key={item.id} style={styles.historyItem}>
-                <Text style={[styles.historyInstruction, { color: colors.foreground }]}>{item.instruction}</Text>
-                {item.summary ? (
-                  <Text style={[styles.note, { color: colors.mutedForeground }]}>{item.summary}</Text>
-                ) : null}
-                {when !== "" || item.revision !== null ? (
-                  <Text style={[styles.meta, { color: colors.mutedForeground }]}>
-                    {[when, item.revision !== null ? `Version ${item.revision}` : ""].filter((part) => part !== "").join(" · ")}
-                  </Text>
-                ) : null}
-              </View>
-            );
-          })}
-
-          {history.error !== null ? (
-            <View style={styles.row}>
-              <Text style={[styles.note, styles.flex, { color: colors.destructive }]}>{history.error}</Text>
-              <Pressable accessibilityRole="button" onPress={history.reload} hitSlop={8}>
-                <Text style={[styles.link, { color: colors.primary }]}>Retry</Text>
-              </Pressable>
-            </View>
-          ) : null}
-        </View>
-      ) : null}
-
-      <TextInput
-        value={text}
-        onChangeText={setText}
-        editable={!busy}
-        multiline
-        maxLength={MAX_EDIT_CHARS}
-        placeholder="e.g. Add a pricing page, or rename Orders to Purchases"
-        placeholderTextColor={colors.mutedForeground}
-        style={[
-          styles.input,
-          { color: colors.foreground, borderColor: colors.input, borderRadius: colors.radius, backgroundColor: colors.background },
-        ]}
-      />
-      {state.error !== null ? <Text style={[styles.note, { color: colors.destructive }]}>{state.error}</Text> : null}
-      {state.error === null && state.lastEdit !== null && state.lastEdit.source === "edit" ? (
-        <Text style={[styles.note, { color: colors.mutedForeground }]}>
-          {state.lastEdit.changed
-            ? `${state.lastEdit.summary || "Updated."} (${creditsText(state.lastEdit.creditsCharged)})`
-            : "Nothing changed, and no credits were used."}
-        </Text>
-      ) : null}
-      <Pressable
-        accessibilityRole="button"
-        accessibilityState={{ disabled, busy }}
-        disabled={disabled}
-        onPress={() => onSubmit(trimmed)}
-        style={[
-          styles.button,
-          { backgroundColor: colors.primary, borderRadius: colors.radius, opacity: disabled ? 0.5 : 1 },
-        ]}
-      >
-        {busy && !fixing ? (
-          <ActivityIndicator size="small" color={colors.primaryForeground} />
-        ) : (
-          <View style={styles.row}>
-            <Feather name="edit-3" size={16} color={colors.primaryForeground} />
-            <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>Apply change</Text>
-          </View>
-        )}
-      </Pressable>
-
+      {showHistory ? historySection : null}
+      {chatSection}
+      {errorLine}
       {checkSection}
     </View>
   );
@@ -422,6 +444,7 @@ export function EditPanel({ state, canEdit, onSubmit, onUpgradePress, onFix }: E
 
 const styles = StyleSheet.create({
   card: { borderWidth: 1, padding: 16, gap: 12 },
+  section0: { gap: 12 },
   row: { flexDirection: "row", alignItems: "center", gap: 8 },
   flex: { flex: 1 },
   title: { fontSize: 16, fontWeight: "600" },
@@ -433,7 +456,6 @@ const styles = StyleSheet.create({
   historyTitle: { fontSize: 14, fontWeight: "600", flex: 1 },
   historyItem: { gap: 2 },
   historyInstruction: { fontSize: 14, lineHeight: 19, fontWeight: "500" },
-  input: { borderWidth: 1, minHeight: 72, padding: 12, fontSize: 15, textAlignVertical: "top" },
   button: { alignItems: "center", justifyContent: "center", paddingVertical: 12, paddingHorizontal: 16, minHeight: 44 },
   buttonText: { fontSize: 15, fontWeight: "600" },
   section: { borderWidth: 1, padding: 12, gap: 10 },

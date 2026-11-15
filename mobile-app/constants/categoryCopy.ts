@@ -7,7 +7,7 @@ import type { BlueprintKind } from "@/lib/api";
  */
 
 export interface CategoryCopy {
-  /** Short enough for a three-way tab on a phone. */
+  /** Short enough for a tab on a phone. */
   tab: string;
   subtitle: string;
   placeholder: string;
@@ -46,6 +46,39 @@ export const CATEGORY_COPY: Record<BlueprintKind, CategoryCopy> = {
       "Receptionist that books dental appointments",
       "Internal HR assistant that answers policy questions",
       "Sales assistant that qualifies inbound leads",
+    ],
+  },
+  app: {
+    tab: "App",
+    subtitle: "Describe the app. We'll plan its screens, data and API routes (React Native with Expo).",
+    placeholder: "Describe the mobile app you want to build...",
+    examples: [
+      "Booking app for a barber shop",
+      "Habit tracker with daily reminders",
+      "Delivery app for a local bakery",
+      "Study planner for university students",
+    ],
+  },
+  website_app: {
+    tab: "Website + App",
+    subtitle: "Describe the product. We'll plan a Next.js website and a mobile app that share one backend.",
+    placeholder: "Describe the website and the app you want to build...",
+    examples: [
+      "Gym with a public site and a members app",
+      "Clinic site with a patient appointments app",
+      "Restaurant site with an ordering app",
+      "Online school with a course site and a learning app",
+    ],
+  },
+  web_platform: {
+    tab: "Web Platform",
+    subtitle: "Describe the website with sign-in and data. We'll plan its pages, data and API (no mobile app).",
+    placeholder: "Describe the website with login you want to build...",
+    examples: [
+      "Members-only gym site with class booking",
+      "Customer portal where clients sign in to see invoices",
+      "Property listings site with agent accounts",
+      "Booking portal for a salon with staff and customer logins",
     ],
   },
 };

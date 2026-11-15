@@ -9,12 +9,17 @@ import {
   type BlueprintView,
   type CallOptions,
   type CreateProjectResult,
+  type EditAccepted,
+  type EditPreview,
   type EditProjectInput,
+  type EditRejected,
+  type FixPreview,
   type EditProjectResult,
   type FixProjectInput,
   type FixProjectResult,
   type ProjectView,
 } from "./api";
+import { diffBlueprints, type DiffLine } from "./blueprintDiff";
 
 /**
  * The chat-edit state machine, with no React so it can be tested alone.
@@ -24,7 +29,13 @@ import {
  *   load(projectId)     opens a project that already exists (from the projects list)
  *   edit(instruction)   sends one chat edit against the revision the person is looking at
  *   fix(issueIds?)      asks the AI to fix problems found by the blueprint check, against the
- *                       revision the person is looking at (Bug Fixer)
+ *                       revision the person is looking at (Bug Fixer). Saves at once (the fix
+ *                       preview comes in Phase 5 step 5).
+ *   ask(instruction)    a chat edit in two steps, like the website: the AI makes a PREVIEW (nothing is
+ *                       saved, no credits are taken), then accept(turnId) saves it and takes the
+ *                       credits, or reject(turnId) drops it. Each question and its answer is a "turn"
+ *                       in `state.turns`. Only one turn may wait for Accept or Reject at a time.
+ *   runAgain(turnId)    asks the same question again (after a stale or expired preview)
  *
  * status:
  *   idle      nothing open, or ready for the next edit
@@ -42,8 +53,46 @@ import {
  *   - a no-op (changed: false): a warning, since nothing changed and nothing was charged
  */
 
+/**
+ * Where one change request is:
+ *   pending    the AI is working on the preview
+ *   preview    the result is shown and waits for Accept or Reject (nothing saved, nothing charged)
+ *   saving     Accept was pressed and the server is saving
+ *   saved      saved as a new version, credits taken
+ *   rejected   dropped by the person
+ *   unchanged  the AI found nothing to change
+ *   stale      the project moved to a newer version first, nothing saved or charged
+ *   expired    the preview waited too long, nothing saved or charged
+ *   error      something else went wrong
+ */
+export type TurnStatus = "pending" | "preview" | "saving" | "saved" | "rejected" | "unchanged" | "stale" | "expired" | "error";
+
+/** One question and its answer in the edit chat. Kept in memory only (History keeps the saved ones). */
+export interface ChatTurn {
+  id: number;
+  /** What the person asked. For a fix, the label "Check & fix: N issues". */
+  instruction: string;
+  /** True for a turn made by Check and fix. "Run again" then asks for a new fix, not a chat edit. */
+  isFix?: boolean;
+  status: TurnStatus;
+  /** The server's id of the preview, needed for Accept and Reject. */
+  proposalId?: string;
+  summary?: string;
+  lines?: DiffLine[];
+  fromRevision?: number;
+  revision?: number;
+  /** The price shown with the preview, then the amount taken once saved. */
+  credits?: number;
+  error?: string;
+  /** A problem with the last Accept or Reject. The preview stays open so the person can try again. */
+  notice?: string;
+  needsUpgrade?: boolean;
+}
+
 export interface EditState {
   status: "idle" | "opening" | "editing" | "failed";
+  /** The edit chat of the open project, oldest first. Empty when a project is opened. */
+  turns: ChatTurn[];
   projectId: string | null;
   projectName: string | null;
   projectStatus: "active" | "archived" | null;
@@ -61,6 +110,7 @@ export interface EditState {
 
 export const INITIAL_EDIT_STATE: EditState = {
   status: "idle",
+  turns: [],
   projectId: null,
   projectName: null,
   projectStatus: null,
@@ -74,6 +124,7 @@ export const INITIAL_EDIT_STATE: EditState = {
 export const LEGACY_NOT_EDITABLE_MESSAGE =
   "This blueprint was made with an older version of Synkrave and can't be edited by chat. Generate a new one to use chat edits.";
 const CONFLICT_MESSAGE = "This blueprint changed somewhere else. I loaded the latest version. Please repeat your request.";
+const WAITING_MESSAGE = "Accept or reject the preview first.";
 const FIX_CONFLICT_MESSAGE = "This blueprint changed somewhere else. I loaded the latest version. Run the check again.";
 
 export interface EditApi {
@@ -82,7 +133,11 @@ export interface EditApi {
     get(projectId: string, options?: CallOptions): Promise<ProjectView>;
     edit(projectId: string, input: EditProjectInput, options?: CallOptions): Promise<EditProjectResult>;
     fix(projectId: string, input: FixProjectInput, options?: CallOptions): Promise<FixProjectResult>;
+    previewEdit(projectId: string, input: EditProjectInput, options?: CallOptions): Promise<EditPreview>;
+    previewFix(projectId: string, input: FixProjectInput, options?: CallOptions): Promise<FixPreview>;
   };
+  acceptEdit(proposalId: string, options?: CallOptions): Promise<EditAccepted>;
+  rejectEdit(proposalId: string, options?: CallOptions): Promise<EditRejected>;
 }
 
 export interface EditNotifier {
@@ -111,8 +166,21 @@ export interface EditController {
   open(generationId: string): Promise<void>;
   /** Opens an existing project by id. Ignored while busy. */
   load(projectId: string): Promise<void>;
-  /** Sends one chat edit. Ignored while busy. */
+  /** Sends one chat edit and saves it at once. Ignored while busy. The chat uses ask() instead. */
   edit(instruction: string): Promise<void>;
+  /** Asks for a change and shows a preview as a new turn. Ignored while busy or while a preview waits. */
+  ask(instruction: string): Promise<void>;
+  /**
+   * Check and fix as a preview: the AI proposes fixes as a new turn, nothing is saved or charged
+   * until accept. Pass issue ids to fix only those. Ignored while busy or while a preview waits.
+   */
+  askFix(issueIds?: string[]): Promise<void>;
+  /** Saves the previewed change of this turn and takes its credits. */
+  accept(turnId: number): Promise<void>;
+  /** Drops the previewed change of this turn. Nothing was saved or charged. */
+  reject(turnId: number): Promise<void>;
+  /** Asks the same question again, on the latest version. */
+  runAgain(turnId: number): Promise<void>;
   /**
    * Asks the AI to fix problems found by the blueprint check. Pass the chosen issue ids, or
    * nothing to fix the most serious ones first. Costs credits like an edit. Ignored while busy.
@@ -194,6 +262,11 @@ export function createEditController(deps: EditControllerDeps): EditController {
     }
     if (state.revision === null) {
       setState({ ...state, status: "failed", error: LEGACY_NOT_EDITABLE_MESSAGE });
+      return;
+    }
+
+    if (hasWaitingTurn()) {
+      setState({ ...state, status: "failed", error: WAITING_MESSAGE });
       return;
     }
 
@@ -282,7 +355,137 @@ export function createEditController(deps: EditControllerDeps): EditController {
     }
   }
 
-  return {
+  let turnCounter = 0;
+
+  function hasWaitingTurn(): boolean {
+    return state.turns.some((turn) => turn.status === "preview" || turn.status === "saving");
+  }
+
+  /** Changes one turn (and optionally the rest of the state) in one step. */
+  function patchTurn(id: number, patch: Partial<ChatTurn>, extra: Partial<EditState> = {}): void {
+    setState({
+      ...state,
+      ...extra,
+      turns: state.turns.map((turn) => (turn.id === id ? { ...turn, ...patch } : turn)),
+    });
+  }
+
+  function needsUpgrade(error: unknown): boolean {
+    return isUpgradeRequired(error) || (isApiError(error) && error.code === "plan_limit_reached");
+  }
+
+  /** After a version conflict: show the newest version so the next try starts from it. */
+  async function reloadLatest(projectId: string, runIdAtStart: number): Promise<Partial<EditState> | null> {
+    try {
+      const latest = await deps.api.projects.get(projectId);
+      if (runIdAtStart !== runId) {
+        return null;
+      }
+      return fromProject(latest);
+    } catch {
+      return {};
+    }
+  }
+
+  /** The turn label of Check and fix. The server writes the same words into History on Accept. */
+  function fixLabel(count: number | undefined): string {
+    return count === undefined ? "Check & fix" : `Check & fix: ${count} ${count === 1 ? "issue" : "issues"}`;
+  }
+
+  interface PreviewSpec {
+    label: string;
+    isFix: boolean;
+    send(projectId: string, baseRevision: number, model: string | undefined, signal: AbortSignal): Promise<EditPreview>;
+  }
+
+  /** One preview (chat edit or fix): a new turn, then the AI's proposal. Nothing is saved or charged. */
+  async function startPreview(spec: PreviewSpec): Promise<void> {
+    if (state.status === "opening" || state.status === "editing") {
+      return;
+    }
+    if (state.projectId === null) {
+      setState({ ...state, status: "failed", error: "Save this blueprint as a project before editing it." });
+      return;
+    }
+    if (state.revision === null) {
+      setState({ ...state, status: "failed", error: LEGACY_NOT_EDITABLE_MESSAGE });
+      return;
+    }
+    if (hasWaitingTurn()) {
+      setState({ ...state, status: "failed", error: WAITING_MESSAGE });
+      return;
+    }
+
+    const projectId = state.projectId;
+    const fromRevision = state.revision;
+    const before = state.blueprint;
+    const model = deps.getModel?.();
+    const id = (turnCounter += 1);
+    const run = begin("editing");
+    setState({
+      ...state,
+      turns: [...state.turns, { id, instruction: spec.label, ...(spec.isFix ? { isFix: true } : {}), status: "pending" }],
+    });
+
+    try {
+      const result = await spec.send(projectId, fromRevision, model, run.signal);
+      if (run.id !== runId) {
+        return;
+      }
+      abort = null;
+
+      if (!result.changed || result.proposalId === null) {
+        patchTurn(id, { status: "unchanged" }, { status: "idle" });
+        return;
+      }
+      const issueIds = (result as Partial<FixPreview>).issueIds;
+      patchTurn(
+        id,
+        {
+          status: "preview",
+          proposalId: result.proposalId,
+          summary: result.summary,
+          lines: diffBlueprints(before, result.blueprint),
+          fromRevision,
+          revision: result.revision,
+          credits: result.credits,
+          ...(spec.isFix && issueIds !== undefined ? { instruction: fixLabel(issueIds.length) } : {}),
+        },
+        { status: "idle" },
+      );
+    } catch (error) {
+      if (run.id !== runId) {
+        return;
+      }
+      abort = null;
+
+      if (isSilent(error)) {
+        // Signed out or cancelled: the turn is dropped, there is nothing to show.
+        setState({ ...state, status: "idle", turns: state.turns.filter((turn) => turn.id !== id) });
+        return;
+      }
+      if (isRevisionConflict(error)) {
+        const latest = await reloadLatest(projectId, run.id);
+        if (latest === null) {
+          return;
+        }
+        patchTurn(id, { status: "stale" }, { ...latest, status: "idle" });
+        return;
+      }
+      if (spec.isFix && isNothingToFix(error)) {
+        // Not a failure: the server found nothing to do and charged nothing.
+        patchTurn(id, { status: "unchanged" }, { status: "idle" });
+        return;
+      }
+      patchTurn(
+        id,
+        { status: "error", error: userFacingMessage(error), needsUpgrade: needsUpgrade(error) },
+        { status: "idle" },
+      );
+    }
+  }
+
+  const controller: EditController = {
     getState: () => state,
 
     subscribe(listener) {
@@ -373,6 +576,155 @@ export function createEditController(deps: EditControllerDeps): EditController {
       });
     },
 
+    async ask(instruction) {
+      const text = instruction.trim();
+      if (state.status !== "opening" && state.status !== "editing" && text.length === 0) {
+        setState({ ...state, status: "failed", error: "Tell me what you'd like to change." });
+        return;
+      }
+      await startPreview({
+        label: text,
+        isFix: false,
+        send: (projectId, baseRevision, model, signal) =>
+          deps.api.projects.previewEdit(projectId, { instruction: text, baseRevision, ...(model ? { model } : {}) }, { signal }),
+      });
+    },
+
+    async askFix(issueIds) {
+      await startPreview({
+        label: fixLabel(issueIds !== undefined && issueIds.length > 0 ? issueIds.length : undefined),
+        isFix: true,
+        send: (projectId, baseRevision, model, signal) =>
+          deps.api.projects.previewFix(
+            projectId,
+            {
+              baseRevision,
+              ...(issueIds !== undefined && issueIds.length > 0 ? { issueIds } : {}),
+              ...(model ? { model } : {}),
+            },
+            { signal },
+          ),
+      });
+    },
+
+    async accept(turnId) {
+      const turn = state.turns.find((item) => item.id === turnId);
+      if (
+        turn === undefined ||
+        turn.status !== "preview" ||
+        turn.proposalId === undefined ||
+        state.status === "opening" ||
+        state.status === "editing"
+      ) {
+        return;
+      }
+      const projectId = state.projectId;
+      const run = begin("editing");
+      patchTurn(turnId, { status: "saving", notice: undefined });
+
+      try {
+        const result = await deps.api.acceptEdit(turn.proposalId, { signal: run.signal });
+        if (run.id !== runId) {
+          return;
+        }
+        abort = null;
+        patchTurn(
+          turnId,
+          { status: "saved", revision: result.revision, credits: result.creditsCharged },
+          {
+            status: "idle",
+            error: null,
+            kind: result.kind as BlueprintKind,
+            revision: result.revision,
+            blueprint: result.blueprint as BlueprintView,
+            lastEdit: {
+              changed: true,
+              summary: result.summary,
+              creditsCharged: result.creditsCharged,
+              source: turn.isFix === true ? "fix" : "edit",
+            },
+          },
+        );
+        deps.notifier.success(turn.isFix === true ? "Blueprint fixed" : "Blueprint updated", result.summary || undefined);
+      } catch (error) {
+        if (run.id !== runId) {
+          return;
+        }
+        abort = null;
+
+        if (isApiError(error)) {
+          if (error.code === "revision_conflict" && projectId !== null) {
+            const latest = await reloadLatest(projectId, run.id);
+            if (latest === null) {
+              return;
+            }
+            patchTurn(turnId, { status: "stale" }, { ...latest, status: "idle" });
+            return;
+          }
+          if (error.code === "proposal_expired") {
+            patchTurn(turnId, { status: "expired" }, { status: "idle" });
+            return;
+          }
+          if (
+            error.code === "proposal_rejected" ||
+            error.code === "proposal_not_found" ||
+            error.code === "proposal_already_accepted"
+          ) {
+            patchTurn(turnId, { status: "error", error: error.message }, { status: "idle" });
+            return;
+          }
+        }
+        // The server put the preview back to open, so Accept can be pressed again.
+        patchTurn(
+          turnId,
+          isSilent(error)
+            ? { status: "preview" }
+            : { status: "preview", notice: userFacingMessage(error), needsUpgrade: needsUpgrade(error) },
+          { status: "idle" },
+        );
+      }
+    },
+
+    async reject(turnId) {
+      const turn = state.turns.find((item) => item.id === turnId);
+      if (
+        turn === undefined ||
+        turn.status !== "preview" ||
+        turn.proposalId === undefined ||
+        state.status === "opening" ||
+        state.status === "editing"
+      ) {
+        return;
+      }
+      const run = begin("editing");
+      try {
+        await deps.api.rejectEdit(turn.proposalId, { signal: run.signal });
+        if (run.id !== runId) {
+          return;
+        }
+        abort = null;
+        patchTurn(turnId, { status: "rejected", notice: undefined }, { status: "idle" });
+      } catch (error) {
+        if (run.id !== runId) {
+          return;
+        }
+        abort = null;
+        patchTurn(turnId, isSilent(error) ? {} : { notice: userFacingMessage(error) }, { status: "idle" });
+      }
+    },
+
+    async runAgain(turnId) {
+      const turn = state.turns.find((item) => item.id === turnId);
+      if (turn === undefined) {
+        return;
+      }
+      if (turn.isFix === true) {
+        await controller.askFix();
+      } else {
+        await controller.ask(turn.instruction);
+      }
+    },
+
     async fix(issueIds) {
       if (state.status === "opening" || state.status === "editing") {
         return;
@@ -404,4 +756,5 @@ export function createEditController(deps: EditControllerDeps): EditController {
       setState(INITIAL_EDIT_STATE);
     },
   };
-    }
+  return controller;
+}

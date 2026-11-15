@@ -1,32 +1,28 @@
 # LATEST STEP (read this first)
 
-Phase 5, step 1: plan, screen by screen, with phone mockups. NO code yet. The owner must approve first.
-Phase 4 is finished: steps 1 to 5 done and green (backend-tests #121 and #122, web-tests #420). Only step 6 (one real generation per kind) is left, it needs Anthropic credit. See docs/history/phase-4-schema-upgrade.md.
-Not reported yet by the owner: how the Vercel preview of next-migration looks (the home screen should show the new Web Platform tab).
-When the next step starts, this file moves into docs/history/ as `phase-5-step-1-plan.md`.
+Phase 5, step 7: TypeScript version alignment (mobile 6.0.3, backend and web 5.9.3). Analysis only. NO code was changed. The owner decides the direction.
+Status: Analysed 2026-11-15. Steps 3 to 6 were delivered the same day and are not yet confirmed by CI.
+Next: step 8 (verify: mobile CI green, test on a real phone). That step needs the owner: upload, CI results, a phone.
+When the next step starts, this file moves into docs/history/ as `phase-5-step-7-typescript.md`.
 
-## Where the mobile app stands today (read from the file list and the Phase 5 audit, nothing was run)
-Mobile has: sign in, home (promptWorkbench, CategoryTabs, BlueprintCatalog, ModelPicker), result view (outputWorkspace), chat edit (EditPanel, no preview), Git and Vercel sheets (partly), account, plans, admin, helper chat, feedback.
-Mobile lacks (audit): the kinds website_app and web_platform, auto-detect of the kind, edit preview with Accept and Reject, fix preview, reading images, async generate (start then poll status), the full Git push and Vercel preview flows. It also uses TypeScript 6.0, the rest uses 5.9.
+## Where each part stands
+- mobile-app: typescript ~6.0.3 (package.json). It extends expo/tsconfig.base. A mobile package-lock.json exists in the repo and the mobile CI runs `npm ci` with NO lockfile refresh step (on purpose, see the comment in .github/workflows/mobile-tests.yml).
+- backend: typescript ~5.9.3. tsconfig has `moduleResolution: "node"`. Runs on Vercel (express, src/app.ts), so a TypeScript change can also affect the production build.
+- web-frontend: typescript ~5.9.3. `next build` type checks, so a TypeScript change can also affect the production build.
+- The three parts share no compiled code. The shared pieces are copies (kinds, blueprint-diff) kept in step by hand or by web-frontend/tests/kind-drift.test.ts. So different versions cause no direct break today.
 
-## Screen plan (what web has, the gap, the phone layout)
-| Screen | Web has | Gap on mobile | Phone layout |
-|---|---|---|---|
-| Home | 6 kind chips, auto-detect line, templates, prompt box with camera, gallery and microphone, model picker, async generate | 2 new kinds, auto-detect, images, async generate | Chips wrap on two rows, one prompt box, action row under it, templates as a list |
-| Project | tabs Diagram, Details, Chat, Check, History, Git, Vercel | History, preview in Chat, diagram per kind, 4 chips per kind | Header with kind badge, 4 tabs and More |
-| Chat edit | preview card, "Preview only. Not saved yet", Accept (costs credits) or Reject | the whole preview flow | Preview card inside the chat, two equal buttons |
-| Check and fix | local check plus fix preview | fix preview and the web_platform checks | List of issues, "Check again" and "Fix with preview" |
-| Git, Vercel | push sheet, preview deploy | full flows | Bottom sheets |
-| Account, plans, admin | parity with web | parity check only | Unchanged layout |
-Mockups for Home, Project (chat preview) and Check and fix were shown in chat on 2026-11-14.
+## What I tested (sandbox has TypeScript 6.0.3 but none of the project packages)
+- backend tsconfig under 6.0.3: fails at once with TS5107, "moduleResolution=node10 is deprecated". Moving backend to 6.0 needs a tsconfig change. Adding `ignoreDeprecations: "6.0"` is not possible while 5.9 is installed (5.9 only accepts "5.0"). The other way, switching to `node16` resolution, can change how packages with an `exports` map (drizzle, inngest, zod) resolve their types. I cannot test that here.
+- web tsconfig under 6.0.3: no config error. The other errors in my run only come from missing packages in the sandbox, so they say nothing.
+- Not tested, because I cannot: typescript-eslint support for 6.0 (backend lint), Next 16.4 type checking on 6.0, any new 6.0 type errors in backend or web code.
 
-## Proposed order (the ROADMAP steps)
-2 shared API layer (types for 6 kinds, async generate, preview endpoints, error handling), 3 Home, 4 Project and chat preview, 5 Check, Git, Vercel, 6 account, plans, admin parity, 7 TypeScript alignment, 8 verify on a real phone.
-Each code step comes with the mobile CI (typecheck) and I say plainly what was not run. Mobile CI only type checks today: no audit, no build. A real `expo export` check is added in step 8.
+## Options
+1. Leave it (my recommendation). Cost: none. Mobile stays on the version Expo pinned. Revisit when Expo or Next force a change, or in Phase 6.
+2. Move backend and web up to ~6.0.3. Their CI refreshes the lockfile by itself, so package.json is enough there. Needs the backend tsconfig change above. Risks: a red backend or web build in production, typescript-eslint and Next support unknown, new 6.0 errors unknown. I would do it as its own step, one part at a time (web first), with the owner watching CI before the next part.
+3. Move mobile down to ~5.9.3. Not recommended: Expo pinned 6.0, and the mobile lockfile has to be rewritten by hand because the mobile CI cannot refresh it.
 
-## Decisions needed from the owner
-1. Approve the three mockups and this plan (or say what to change).
-2. TypeScript (needed only at step 7): move mobile down to 5.9 like web and backend, or move everything up to 6.0. My view: decide at step 7 after the screens work, because mobile is the one that needs Expo's matching version.
+## Needed from the owner
+One answer: option 1, 2 or 3. Until then nothing changes.
 
 ## Verified
-- Read only. No code was written in this step.
+- Read only for package.json, tsconfig and CI files. The 6.0.3 config test above was run in the sandbox. No project code was changed in this step.

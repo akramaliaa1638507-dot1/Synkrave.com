@@ -2,7 +2,7 @@ import type { KindBlueprintView } from "./api";
 import type { BlueprintCheck, BlueprintStat, CheckIssue, CheckLevel } from "./blueprintCheck";
 
 /**
- * Local checks for category blueprints (website, automation, agent). Like blueprintCheck.ts for
+ * Local checks for category blueprints (website, automation, agent, app, website_app, web_platform). Like blueprintCheck.ts for
  * the original shape: instant, free, never changes the blueprint, every read is defensive.
  *
  * What these deliberately do NOT repeat: duplicate ids, unknown references, a missing home page,
@@ -61,8 +61,15 @@ function finish(report: Report, stats: BlueprintStat[]): BlueprintCheck {
   return { ok: !report.issues.some((issue) => issue.level === "error"), stats, issues: report.issues };
 }
 
-function checkWebsite(doc: Rec): BlueprintCheck {
-  const report = reporter();
+interface WebsiteParts {
+  pages: Rec[];
+  sections: Rec[];
+  forms: Rec[];
+  integrations: Rec[];
+}
+
+/** The website half of the checks. Used alone for a website and together with the app or data half. */
+function collectWebsite(doc: Rec, report: Report): WebsiteParts {
   const pages = list(doc, "pages");
   const sections = list(doc, "sections");
   const forms = list(doc, "forms");
@@ -91,11 +98,98 @@ function checkWebsite(doc: Rec): BlueprintCheck {
     report.add("warning", `${dangling.length} button(s) have a label but nowhere to go.`);
   }
 
+  return { pages, sections, forms, integrations };
+}
+
+function checkWebsite(doc: Rec): BlueprintCheck {
+  const report = reporter();
+  const { pages, sections, forms, integrations } = collectWebsite(doc, report);
   return finish(report, [
     { label: "Pages", value: pages.length },
     { label: "Sections", value: sections.length },
     { label: "Forms", value: forms.length },
     { label: "Integrations", value: integrations.length },
+  ]);
+}
+
+/** The data half shared by app, website_app and web_platform: models, endpoints and sign-in. */
+function collectData(doc: Rec, report: Report): { models: Rec[]; endpoints: Rec[] } {
+  const models = list(doc, "models");
+  const endpoints = list(doc, "endpoints");
+
+  if (models.length === 0) {
+    report.add("error", "No data models were generated.");
+  }
+  const used = new Set<string>(endpoints.map((endpoint) => text(endpoint["model_id"])));
+  const unused = models.filter((model) => !used.has(text(model["id"])));
+  if (unused.length > 0) {
+    report.add("warning", `Not used by any endpoint: ${named(unused.map((model, index) => labelOf(model, `Model ${index + 1}`)))}.`);
+  }
+  if (models.length > 0 && endpoints.length === 0) {
+    report.add("warning", "There are data models but no API endpoints.");
+  }
+
+  const stack = isRecord(doc["stack"]) ? doc["stack"] : {};
+  if (text(stack["login"]) === "none") {
+    const needSignIn = endpoints.filter((endpoint) => text(endpoint["auth"]) !== "public").length;
+    if (needSignIn > 0) {
+      report.add("warning", `Sign-in is off, but ${needSignIn} ${needSignIn === 1 ? "endpoint needs" : "endpoints need"} a signed-in person.`);
+    }
+  }
+  return { models, endpoints };
+}
+
+/** The screens half of an app. */
+function collectScreens(doc: Rec, report: Report): { screens: Rec[]; blocks: Rec[] } {
+  const screens = list(doc, "screens");
+  const blocks = list(doc, "blocks");
+
+  if (screens.length === 0) {
+    report.add("error", "No screens were generated.");
+  }
+  const withBlocks = new Set(blocks.map((block) => text(block["screen_id"])));
+  const bare = screens.filter((screen) => !withBlocks.has(text(screen["id"])));
+  if (screens.length > 0 && bare.length > 0) {
+    report.add("warning", `Nothing on ${named(bare.map((screen, index) => labelOf(screen, `Screen ${index + 1}`)))}.`);
+  }
+  return { screens, blocks };
+}
+
+function checkApp(doc: Rec): BlueprintCheck {
+  const report = reporter();
+  const { screens, blocks } = collectScreens(doc, report);
+  const { models, endpoints } = collectData(doc, report);
+  return finish(report, [
+    { label: "Screens", value: screens.length },
+    { label: "Blocks", value: blocks.length },
+    { label: "Models", value: models.length },
+    { label: "Endpoints", value: endpoints.length },
+  ]);
+}
+
+function checkWebsiteApp(doc: Rec): BlueprintCheck {
+  const report = reporter();
+  const { pages, sections } = collectWebsite(doc, report);
+  const { screens } = collectScreens(doc, report);
+  const { models, endpoints } = collectData(doc, report);
+  return finish(report, [
+    { label: "Pages", value: pages.length },
+    { label: "Sections", value: sections.length },
+    { label: "Screens", value: screens.length },
+    { label: "Models", value: models.length },
+    { label: "Endpoints", value: endpoints.length },
+  ]);
+}
+
+function checkWebPlatform(doc: Rec): BlueprintCheck {
+  const report = reporter();
+  const { pages, sections } = collectWebsite(doc, report);
+  const { models, endpoints } = collectData(doc, report);
+  return finish(report, [
+    { label: "Pages", value: pages.length },
+    { label: "Sections", value: sections.length },
+    { label: "Models", value: models.length },
+    { label: "Endpoints", value: endpoints.length },
   ]);
 }
 
@@ -236,6 +330,12 @@ export function checkKindBlueprint(blueprint: KindBlueprintView): BlueprintCheck
       return checkAutomation(blueprint);
     case "agent":
       return checkAgent(blueprint);
+    case "app":
+      return checkApp(blueprint);
+    case "website_app":
+      return checkWebsiteApp(blueprint);
+    case "web_platform":
+      return checkWebPlatform(blueprint);
     default:
       return { ok: true, stats: [], issues: [] };
   }

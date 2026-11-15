@@ -44,7 +44,9 @@ export interface TemplateDomain {
   label: string;
 }
 
-export type BlueprintKind = "website" | "automation" | "agent";
+/** Must list the same kinds as BLUEPRINT_KINDS in backend/src/db/schema/blueprint-common.ts (a web test compares them). */
+export const BLUEPRINT_KINDS = ["website", "automation", "agent", "app", "website_app", "web_platform"] as const;
+export type BlueprintKind = (typeof BLUEPRINT_KINDS)[number];
 
 export interface TemplateCategory {
   id: BlueprintKind;
@@ -80,6 +82,8 @@ export interface ModelDefinition {
   provider: "anthropic" | "google" | "openai" | "fable";
   status: "active" | "coming_soon";
   recommended: boolean;
+  /** True when the model can read pictures. Missing on an older server. */
+  supportsImages?: boolean;
 }
 
 export interface ModelCatalog {
@@ -296,6 +300,118 @@ export interface FixProjectInput {
 /** The same shape as an edit result, plus the problems this run worked on. */
 export interface FixProjectResult extends EditProjectResult {
   issueIds: string[];
+}
+
+// ---------------------------------------------------------------------------
+// Background generation, kind detection, photo reading, previewed edits and fixes.
+// Written by hand from backend/src/routes: generateAsync.ts, detectKind.ts, readImages.ts,
+// projectEditPreview.ts and projectFixPreview.ts. Keep in step with them. The web app has the
+// same contracts in web-frontend/lib/api/.
+// ---------------------------------------------------------------------------
+
+export interface StartGenerationInput {
+  templateId: string;
+  /** Only for a describe-your-own template. */
+  prompt?: string | undefined;
+  /** The blueprint category. Null means an older server without categories. */
+  kind: BlueprintKind | null;
+  model?: string | undefined;
+}
+
+export interface StartGenerationResponse {
+  success: true;
+  generationId: string;
+  status: "pending";
+  model: string;
+  pollAfterMs: number;
+}
+
+export type GenerationStatusResponse =
+  | { success: true; status: "pending"; generationId: string; createdAt: string }
+  | { success: false; status: "failed"; generationId: string; message: string }
+  | {
+      success: true;
+      status: "completed";
+      generationId: string;
+      model: string;
+      /** False when the model answered but the blueprint failed the server's checks. */
+      usable: boolean;
+      schemaVersion?: 2;
+      kind?: BlueprintKind;
+      blueprint: BlueprintView;
+    };
+
+/** Shorter prompts are not worth asking the server about. Same number as MIN_DETECT_CHARS in the backend. */
+export const MIN_DETECT_CHARS = 12;
+
+/** Must equal MAX_IMAGES in backend/src/routes/readImages.ts. */
+export const MAX_PHOTOS = 3;
+
+export interface PhotoPayload {
+  mediaType: "image/jpeg" | "image/png" | "image/webp";
+  /** Base64 only, no data: prefix. */
+  data: string;
+}
+
+export interface ReadImagesInput {
+  images: PhotoPayload[];
+  prompt?: string | undefined;
+  model?: string | undefined;
+}
+
+export interface ReadImagesResult {
+  text: string;
+  creditsCharged: number;
+}
+
+export interface EditEstimate {
+  success: true;
+  /** The most the edit can cost. The real price is shown with the preview. */
+  maxCredits: number;
+  balance: number;
+  enough: boolean;
+}
+
+/** A previewed edit or fix: nothing is saved and no credits are taken until Accept. */
+export interface EditPreview {
+  success: true;
+  /** False when the model found nothing to change: no proposal, no charge. */
+  changed: boolean;
+  proposalId: string | null;
+  projectId: string;
+  kind: string;
+  baseRevision: number;
+  /** The version the project gets if the change is accepted. */
+  revision: number;
+  summary: string;
+  applied: number;
+  /** What Accept will take. */
+  credits: number;
+  /** ISO time after which Accept is refused. Null when there is no proposal. */
+  expiresAt: string | null;
+  blueprint: unknown;
+}
+
+export interface FixPreview extends EditPreview {
+  issueIds: string[];
+}
+
+export interface EditAccepted {
+  success: true;
+  /** True when this proposal had already been saved: nothing was saved or charged this time. */
+  replayed: boolean;
+  generationId: string;
+  projectId: string;
+  kind: string;
+  revision: number;
+  summary: string;
+  creditsCharged: number;
+  blueprint: unknown;
+}
+
+export interface EditRejected {
+  success: true;
+  status: "rejected" | "stale" | "expired";
 }
 
 export class ApiError extends Error {
@@ -600,10 +716,26 @@ export interface AdminStats {
     pending30: number;
     costUsd7: number;
     costUsd30: number;
+    /** Previews that were rejected, went stale or expired: the provider cost is ours. Not in costUsd7/30. Missing on an older backend. */
+    discardedPreviews?: { last7: number; last30: number; costUsd7: number; costUsd30: number };
     topModels: { model: string; count: number; costUsd: number }[];
   };
   projects: { total: number; new7: number };
   feedback: { total: number; unread: number; averageRating: number };
+}
+
+/** Estimated AI provider balance. GET /api/admin/ai-balance (backend routes/adminStats.ts). Entered by hand, so it is an estimate. */
+export interface AdminAiBalance {
+  configured: boolean;
+  topUpUsd?: number;
+  toppedUpAt?: string;
+  note?: string | null;
+  spentSinceUsd?: number;
+  remainingUsd?: number;
+  spent7Usd: number;
+  dailyRateUsd: number;
+  /** Whole days at the 7-day average rate. null when nothing was spent in 7 days. */
+  daysLeft?: number | null;
 }
 
 // ---------------------------------------------------------------------------
@@ -778,6 +910,86 @@ export const api = {
   },
 
   /** Sends feedback. Throws ApiError "feedback_limit" (429) if this person already sent some in the last 24 hours. */
+  /** Starts a generation that runs in the background. Answers at once. Then poll generationStatus. */
+  async startGeneration(input: StartGenerationInput, options: CallOptions = {}): Promise<StartGenerationResponse> {
+    return request({
+      ...options,
+      method: "POST",
+      path: "/api/generate/start",
+      auth: true,
+      body: {
+        templateId: input.templateId,
+        ...(input.prompt !== undefined ? { prompt: input.prompt } : {}),
+        ...(input.model !== undefined ? { model: input.model } : {}),
+        ...(input.kind !== null ? { schemaVersion: 2 } : {}),
+      },
+    });
+  },
+
+  /** pending, failed (the credit is already refunded) or completed with the blueprint. */
+  async generationStatus(generationId: string, options: CallOptions = {}): Promise<GenerationStatusResponse> {
+    return request({
+      ...options,
+      method: "GET",
+      path: `/api/generate/${encodeURIComponent(generationId)}/status`,
+      auth: true,
+    });
+  },
+
+  /** What a prompt looks like, asked before Generate. Free, no AI. Null means "not sure, ask the person". */
+  async detectKind(prompt: string, options: CallOptions = {}): Promise<BlueprintKind | null> {
+    return request({
+      ...options,
+      method: "POST",
+      path: "/api/generate/detect-kind",
+      auth: true,
+      body: { prompt },
+      parse: (data: any) =>
+        typeof data?.kind === "string" && (BLUEPRINT_KINDS as readonly string[]).includes(data.kind)
+          ? (data.kind as BlueprintKind)
+          : null,
+    });
+  },
+
+  /** Reads photos into text. Paid plans only. It spends credits. The server does not keep the pictures. */
+  async readImages(input: ReadImagesInput, options: CallOptions = {}): Promise<ReadImagesResult> {
+    return request({
+      ...options,
+      method: "POST",
+      path: "/api/generate/read-images",
+      auth: true,
+      body: {
+        images: input.images,
+        ...(input.prompt !== undefined && input.prompt.trim() !== "" ? { prompt: input.prompt.trim() } : {}),
+        ...(input.model !== undefined ? { model: input.model } : {}),
+      },
+      parse: (data: any) => ({
+        text: typeof data?.text === "string" ? data.text : "",
+        creditsCharged: typeof data?.creditsCharged === "number" ? data.creditsCharged : 0,
+      }),
+    });
+  },
+
+  /** Saves a previewed edit or fix and takes its credits. */
+  async acceptEdit(proposalId: string, options: CallOptions = {}): Promise<EditAccepted> {
+    return request({
+      ...options,
+      method: "POST",
+      path: `/api/edit-proposals/${encodeURIComponent(proposalId)}/accept`,
+      auth: true,
+    });
+  },
+
+  /** Drops a previewed edit or fix. Nothing was saved and nothing was charged. */
+  async rejectEdit(proposalId: string, options: CallOptions = {}): Promise<EditRejected> {
+    return request({
+      ...options,
+      method: "POST",
+      path: `/api/edit-proposals/${encodeURIComponent(proposalId)}/reject`,
+      auth: true,
+    });
+  },
+
   async submitFeedback(input: SubmitFeedbackInput, options: CallOptions = {}): Promise<void> {
     return request({
       ...options,
@@ -861,6 +1073,47 @@ export const api = {
      * with code legacy_blueprint_not_editable / blueprint_invalid (422) for blueprints that can't
      * be checked.
      */
+    /** The most a chat edit can cost, before the model runs. */
+    async estimateEdit(projectId: string, instruction: string, options: CallOptions = {}): Promise<EditEstimate> {
+      return request({
+        ...options,
+        method: "POST",
+        path: `/api/projects/${encodeURIComponent(projectId)}/edit/estimate`,
+        auth: true,
+        body: { instruction },
+      });
+    },
+
+    /** Runs a chat edit and shows the result. Nothing is saved or charged until api.acceptEdit. */
+    async previewEdit(projectId: string, input: EditProjectInput, options: CallOptions = {}): Promise<EditPreview> {
+      return request({
+        ...options,
+        method: "POST",
+        path: `/api/projects/${encodeURIComponent(projectId)}/edit/preview`,
+        auth: true,
+        body: {
+          instruction: input.instruction,
+          baseRevision: input.baseRevision,
+          ...(input.model !== undefined ? { model: input.model } : {}),
+        },
+      });
+    },
+
+    /** Runs a fix and shows the result. Accept or reject it through api.acceptEdit / api.rejectEdit. */
+    async previewFix(projectId: string, input: FixProjectInput, options: CallOptions = {}): Promise<FixPreview> {
+      return request({
+        ...options,
+        method: "POST",
+        path: `/api/projects/${encodeURIComponent(projectId)}/fix/preview`,
+        auth: true,
+        body: {
+          baseRevision: input.baseRevision,
+          ...(input.issueIds !== undefined ? { issueIds: input.issueIds } : {}),
+          ...(input.model !== undefined ? { model: input.model } : {}),
+        },
+      });
+    },
+
     async check(projectId: string, options: CallOptions = {}): Promise<BlueprintCheckResult> {
       return request({
         ...options,
@@ -1040,6 +1293,27 @@ export const api = {
         method: "GET",
         path: "/api/admin/stats",
         auth: true,
+      });
+    },
+
+    /** The estimated balance on the AI provider: the last entered top-up minus the cost recorded since. */
+    async getAiBalance(options: CallOptions = {}): Promise<AdminAiBalance> {
+      return request({
+        ...options,
+        method: "GET",
+        path: "/api/admin/ai-balance",
+        auth: true,
+      });
+    },
+
+    /** Enters what the admin now has on the AI provider. Resets the estimate to this amount. */
+    async addAiTopup(input: { amountUsd: number; note?: string }, options: CallOptions = {}): Promise<void> {
+      await request<unknown>({
+        ...options,
+        method: "POST",
+        path: "/api/admin/ai-balance",
+        auth: true,
+        body: input,
       });
     },
   },
