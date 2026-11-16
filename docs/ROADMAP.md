@@ -136,7 +136,7 @@ Mobile must match web in features, but with a mobile-friendly layout.
 
 1. [Delivered 2026-11-15, review only, no code changed, waiting for commit] Security review (auth, CORS, rate limits, secrets, webhook, image upload limits, the PHP hacking news point the owner mentioned). Result: docs/history/phase-6-step-1-security-review.md
 2. [Delivered 2026-11-15, waiting for commit] Cleanup: web diagnostics folder, unused files, test routes, deploy hooks (only when site is final). Result: docs/history/phase-6-step-2-cleanup.md
-3. Check the unverified items list (helper chat, mic, edit by chat, Check and fix, Preview, Git push).
-4. Anthropic funds step, real generation test per kind.
-5. Go live checklist (env variables, Sentry, Inngest keys, Neon production, Lemon Squeezy).
-6. Merge gate: next-migration must be up to date with `main` (see Phase 1 step 6). Owner approves, merge `next-migration` into `main`, verify production.
+3. [Delivered 2026-11-15, code side only, waiting for commit] Check the unverified items list (helper chat, mic, edit by chat, Check and fix, Preview, Git push). Live checks left. Result: docs/history/phase-6-step-3-verify-unverified.md
+4. [Postponed by owner 2026-11-15: no Anthropic credit] Anthropic funds step, real generation test per kind. Plan: docs/history/phase-6-step-4-anthropic-funds.md
+5. [Delivered 2026-11-15 as a checklist, waiting for commit; owner ticks it] Go live checklist (env variables, Sentry, Inngest keys, Neon production, Lemon Squeezy). Result: docs/history/phase-6-step-5-go-live-checklist.md
+6. [Plan only, needs owner "yes"] Merge gate: next-migration must be up to date with `main` (see Phase 1 step 6). Owner approves, merge `next-migration` into `main`, verify production. Plan: docs/history/phase-6-step-6-merge-gate-plan.md

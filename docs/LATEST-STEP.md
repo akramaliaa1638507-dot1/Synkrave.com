@@ -1,18 +1,21 @@
 # LATEST STEP (read this first)
 
-Phase 6, step 2: cleanup. Delivered 2026-11-15. The project was already clean, so the step is small. Details: docs/history/phase-6-step-2-cleanup.md.
-Status: NOT run anywhere. The one code change (web Home) is not typechecked or built here. web-tests will show it.
-Earlier today: the owner committed the step 7 ZIP (commit 478f79b). web-tests #421 and mobile-tests #7 green. The owner chose TypeScript option 1: leave versions as they are (Phase 5 step 7 closed). Phase 6 step 1 (security review, docs only) was delivered in the previous ZIP and is not confirmed as committed.
-Phase 5 step 8 is half done: CI green (done), phone test left (owner).
-Next: Phase 6 step 3 (check the unverified items: helper chat, mic, edit by chat, Check and fix, Preview, Git push). Most of it needs the owner on a real phone or a real account, and Anthropic credit.
-When the next step starts, this file moves into docs/history/ as `phase-6-step-2-notes.md`.
+Phase 6, steps 3 to 6 handled in one go on 2026-11-15, because the owner asked to finish the phase quickly and has no Anthropic credit for now. Index: docs/history/phase-6-final-checks.md.
 
-## What changed
-- web-frontend/components/home/home-screen.tsx: the low-credits notice (already written, never shown) now appears under the title.
-- web-frontend/.env.example: 4 variables explained, 1 note.
-- docs only: the cleanup report, roadmap, index, step 7 decision.
+- Step 3 (check the unverified items): done on the code side. Two new backend test files add checks that run BEFORE any model call: tests/db/helper-chat-route.test.ts and tests/db/edit-preview-route.test.ts. NOT run here (no packages in my sandbox). Live checks left: see the table in docs/history/phase-6-step-3-verify-unverified.md.
+- Step 4 (Anthropic funds step): postponed by the owner (no credit). The plan for the day is in docs/history/phase-6-step-4-anthropic-funds.md.
+- Step 5 (go-live checklist): written as a checklist for the owner to tick: docs/history/phase-6-step-5-go-live-checklist.md.
+- Step 6 (merge gate): plan only, nothing done. It needs the owner's "yes, merge" and one answer (A or B): docs/history/phase-6-step-6-merge-gate-plan.md.
+
+Status: the commit of steps 1 to 5 of Phase 6 is pending (steps 1 and 2 were delivered earlier and are not confirmed as committed). This ZIP contains all of them.
+Open question for the owner: the "PHP hacking news" point (written nowhere), and for step 6: has anything important gone into `main` since 2026-11-12?
 
 ## Owner steps
-1. Upload the ZIP with `repo-update` (no lockfile). Check web-tests. If red, send the log: I name the file first, then you send that file.
-2. To see the notice: on a paid account with 10 percent of credits or less left, or none left, the website Home should show a card "Your credits are running low" or "You're out of credits". On Free nothing appears.
-3. Optional: the mobile phone test from Phase 5 step 8.
+1. Upload this ZIP with `repo-update` (no lockfile). It adds 2 backend test files, so backend-tests will run. If anything is red, send the log: I name the file first, then you send that file.
+2. Tick the go-live checklist (step 5) when you are ready. Send me what you see for any line you are unsure about.
+3. When there is Anthropic credit: step 4. When you decide to merge: step 6.
+4. Optional, any time: the phone test from Phase 5 step 8.
+
+## Verified
+- Read the code of each Phase 6 item. Syntax parse of the two new tests. Nothing else changed in code.
+- NOT run: the new tests, any live check.
