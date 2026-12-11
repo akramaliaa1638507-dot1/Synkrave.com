@@ -303,7 +303,8 @@ router.get(
     if (job === undefined || job.userId !== user.id) {
       throw new HttpError(404, "not_found", "That build doesn't exist.");
     }
-    const files = await db
+    // `db` is typed as any (a lazy Proxy, src/db/client.ts), so the row type is written out here.
+    const files: Array<{ path: string; bytes: number; groupKey: string }> = await db
       .select({ path: buildFiles.path, bytes: buildFiles.bytes, groupKey: buildFiles.groupKey })
       .from(buildFiles)
       .where(eq(buildFiles.jobId, job.id));

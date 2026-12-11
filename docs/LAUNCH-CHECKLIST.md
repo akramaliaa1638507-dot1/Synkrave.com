@@ -61,4 +61,4 @@ Switches: `MODE_A_ALLOWLIST=*` (you can keep named emails next to it). `*` only 
 6. Lint in CI is still not blocking (it has never been cleaned up).
 
 ## If the dependency audit turns CI red
-That means a known high or critical security problem in a package. Tell me the package name from the `audit` job log, or merge the Dependabot pull request for it if one exists. Only in a real emergency, put `continue-on-error: true` back on that job and write the reason here.
+That means a known high or critical security problem in a package. First try the `fix-dependencies` workflow (Actions tab, Run workflow): it fixes what it can on a new branch and prints a link; open it, create the pull request, merge only when all tests are green. If it says something is still left, send me that log. Only in a real emergency, put `continue-on-error: true` back on that job and write the reason here.
