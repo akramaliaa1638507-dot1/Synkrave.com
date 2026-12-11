@@ -1,0 +1,36 @@
+name: load-check
+
+# Phase 21, part 2. Manual: open the Actions tab, pick "load-check", tap "Run workflow".
+# FREE: it never calls a model, never signs in and needs no secret. It sends about 400 light requests
+# to the address you give (health checks, a few sign-ins with a made-up address that does not exist).
+# Read the result in the "Run the check" step. Thresholds are guesses (backend/scripts/load-check.mjs).
+on:
+  workflow_dispatch:
+    inputs:
+      base_url:
+        description: "Site address (https, no path)"
+        default: "https://www.synkrave.com"
+      requests:
+        description: "Health requests (300 is light)"
+        default: "300"
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Run the check
+        env:
+          BASE_URL: ${{ inputs.base_url }}
+          LOAD_COUNT: ${{ inputs.requests }}
+          LOAD_CONCURRENCY: "20"
+        run: node backend/scripts/load-check.mjs "$BASE_URL"

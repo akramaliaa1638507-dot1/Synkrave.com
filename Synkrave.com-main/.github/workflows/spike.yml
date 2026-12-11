@@ -1,0 +1,100 @@
+name: spike-generate-and-build
+
+# SPIKE ONLY (phase 8). Manual: open the Actions tab, pick "spike-generate-and-build", tap "Run workflow".
+# It costs real money (Anthropic API). Needs the repository secret ANTHROPIC_API_KEY.
+# Use a SEPARATE API key made only for this, and set a spend limit on it in the Anthropic Console if it offers one.
+# Nothing here runs on push or pull request.
+on:
+  workflow_dispatch:
+    inputs:
+      model:
+        description: "Model to measure"
+        type: choice
+        default: claude-fable-5-2
+        options:
+          - claude-fable-5-2
+          - claude-opus-5-5
+          - claude-sonnet-5-5
+          - claude-haiku-5-5
+          - claude-fable-5-1
+      runs:
+        description: "Runs per job (1 is the cheapest first try)"
+        default: "1"
+      targets:
+        description: "Comma list: web,expo,agent,automation"
+        default: "web,expo,agent,automation"
+      max_usd:
+        description: "Hard spending stop for the whole run, in US dollars"
+        default: "8"
+
+permissions:
+  contents: read
+
+jobs:
+  # Job 1 has the API key. It runs ONLY our own script and never runs generated code.
+  generate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: backend/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - name: Generate projects and measure cost
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          SPIKE_MODEL: ${{ inputs.model }}
+          SPIKE_RUNS: ${{ inputs.runs }}
+          SPIKE_TARGETS: ${{ inputs.targets }}
+          SPIKE_MAX_USD: ${{ inputs.max_usd }}
+          SPIKE_OUT: spike-out
+        run: npx tsx spike/run-spike.ts
+      - name: Show the report in the run summary
+        if: always()
+        run: |
+          if [ -f spike-out/report.md ]; then cat spike-out/report.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-generated
+          path: backend/spike-out
+          if-no-files-found: ignore
+
+  # Job 2 runs code written by a model (npm install, next build). It has NO secrets and no write rights.
+  build-check:
+    needs: generate
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: actions/download-artifact@v4
+        with:
+          name: spike-generated
+          path: spike-out
+      - name: Try to build every generated project
+        run: bash backend/spike/build-check.sh spike-out
+      - name: Show build results in the run summary
+        if: always()
+        run: |
+          if [ -f spike-out/build-results.md ]; then cat spike-out/build-results.md >> "$GITHUB_STEP_SUMMARY"; fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: spike-build-results
+          path: spike-out
+          if-no-files-found: ignore

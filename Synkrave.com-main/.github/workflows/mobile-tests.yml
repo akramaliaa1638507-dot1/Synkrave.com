@@ -1,0 +1,50 @@
+name: mobile-tests
+
+# Mobile app (Expo / React Native). The folder is `mobile-app` (renamed from `frontend` in Phase 3).
+# Only a type check for now. A native build (EAS) is not part of this workflow.
+
+on:
+  push:
+    branches: [main, next-migration]
+    paths:
+      - "mobile-app/**"
+      - ".github/workflows/mobile-tests.yml"
+  pull_request:
+    paths:
+      - "mobile-app/**"
+      - ".github/workflows/mobile-tests.yml"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-tests-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mobile-app
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.head_ref || github.ref_name }}
+          persist-credentials: false
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: mobile-app/package-lock.json
+
+      # Exact, lockfile-based install. Fails if package.json and package-lock.json disagree.
+      # There is no lockfile refresh step here on purpose: Expo packages have strict peer
+      # dependencies and an automatic rewrite could fail or change versions by itself.
+      - run: npm ci --no-audit --no-fund
+
+      # tsconfig.json has "strict": true. The first run may show type errors that were never
+      # checked before. That is information, not a new break: they get fixed in a later step.
+      - run: npm run typecheck

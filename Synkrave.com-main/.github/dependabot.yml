@@ -1,0 +1,45 @@
+# Dependabot: weekly dependency updates, grouped so we get few pull requests.
+# NOTE: GitHub only reads this file from the DEFAULT branch (main). On other branches it does nothing
+# until the file reaches main (Phase 6 merge gate).
+# NOTE: Phase 3 renamed web to web-frontend and frontend to mobile-app. The directories below use the new names.
+version: 2
+updates:
+  - package-ecosystem: "npm"
+    directory: "/backend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    groups:
+      backend-minor-and-patch:
+        update-types: ["minor", "patch"]
+    ignore:
+      # Express 5 is done by hand in Phase 2.
+      - dependency-name: "express"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@types/express"
+        update-types: ["version-update:semver-major"]
+
+  - package-ecosystem: "npm"
+    directory: "/web-frontend"
+    schedule:
+      interval: "weekly"
+      day: "monday"
+    open-pull-requests-limit: 3
+    groups:
+      web-minor-and-patch:
+        update-types: ["minor", "patch"]
+
+  # Mobile app (Expo): packages must match the Expo SDK version, so automatic version bumps are off.
+  # A limit of 0 turns off version updates only. Security updates still arrive.
+  - package-ecosystem: "npm"
+    directory: "/mobile-app"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 0
+
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "monthly"
+    open-pull-requests-limit: 2

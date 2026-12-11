@@ -1,0 +1,51 @@
+{
+  "expo": {
+    "name": "synkrave",
+    "slug": "synkrave",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "synkrave",
+    "userInterfaceStyle": "dark",
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.synkrave.app",
+      "infoPlist": {
+        "NSCameraUsageDescription": "Synkrave uses the camera so you can photograph a sketch or screenshot and turn it into a prompt. Photos are not saved.",
+        "NSMicrophoneUsageDescription": "synkrave uses the microphone for multilingual voice-to-code prompts.",
+        "NSPhotoLibraryUsageDescription": "Synkrave reads the photos you choose so they can be turned into a prompt. Photos are not saved."
+      }
+    },
+    "android": {
+      "package": "com.synkrave.app",
+      "versionCode": 1,
+      "permissions": [
+        "CAMERA",
+        "RECORD_AUDIO",
+        "READ_MEDIA_IMAGES"
+      ],
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#080A0F"
+      }
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "cameraPermission": "Synkrave uses the camera so you can photograph a sketch or screenshot and turn it into a prompt. Photos are not saved.",
+          "photosPermission": "Synkrave reads the photos you choose so they can be turned into a prompt. Photos are not saved.",
+          "microphonePermission": false
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
