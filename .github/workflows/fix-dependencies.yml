@@ -1,6 +1,6 @@
 name: fix-dependencies
 
-# Fixes known security problems in packages, without touching main (added 2026-12-11 after the first
+# Fixes known security problems in packages, without touching the working branch (added 2026-12-11 after the first
 # blocking audit found 1 critical and 3 high problems in the backend).
 # Manual: Actions tab, "fix-dependencies", "Run workflow". It:
 #   1. backend: moves zod from 3.25 to 4.6.7 or newer (the code already imports "zod/v4", which zod 4 keeps),
@@ -9,8 +9,13 @@ name: fix-dependencies
 #   3. prints what is still left
 #   4. pushes the changes to a NEW branch and prints a link. Open the link, tap "Create pull request".
 #      The normal tests then run on that pull request. Merge it only when they are all green.
+# It also runs by itself once, when this file arrives in a push to next-migration (so no button is needed).
 on:
   workflow_dispatch:
+  push:
+    branches: [next-migration]
+    paths:
+      - ".github/workflows/fix-dependencies.yml"
 
 permissions:
   contents: write
