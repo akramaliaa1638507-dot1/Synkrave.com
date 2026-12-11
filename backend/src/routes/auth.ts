@@ -347,7 +347,7 @@ router.post(
       throw invalidCredentials();
     }
 
-    const { disabledAt, ...storedUser } = account;
+    const { disabledAt: _disabledAt, ...storedUser } = account;
 
     // Keep the profile photo in step with the Google account on every Google sign-in. If Google
     // sent no usable photo, whatever is already stored stays as it is.

@@ -183,7 +183,7 @@ function tint(hex: string, amount: number): string {
 
 /** A font family list that cannot break out of the declaration. Unknown names fall back to system fonts. */
 function fontStack(name: string, fallback: string): string {
-  const clean = (name ?? "").replace(/[^A-Za-z0-9 \-]/g, "").trim().slice(0, 60);
+  const clean = (name ?? "").replace(/[^A-Za-z0-9 -]/g, "").trim().slice(0, 60);
   return clean === "" ? fallback : `"${clean}", ${fallback}`;
 }
 

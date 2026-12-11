@@ -51,7 +51,7 @@ export function siteFile(spec: StoredBuildSpec): string {
   ].join("\n");
 }
 
-export function layoutFile(spec: StoredBuildSpec): string {
+export function layoutFile(_spec: StoredBuildSpec): string {
   return `import "./globals.css";
 import type { Metadata } from "next";
 import type { ReactNode } from "react";

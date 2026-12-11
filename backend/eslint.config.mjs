@@ -20,6 +20,9 @@ export default tseslint.config(
       "@typescript-eslint/no-misused-promises": "error",
       "@typescript-eslint/no-explicit-any": "warn",
       "@typescript-eslint/no-unused-vars": ["error", { argsIgnorePattern: "^_", varsIgnorePattern: "^_" }],
+      // Off on purpose: every control-character pattern in src exists to REMOVE control characters from
+      // untrusted text (prompts, file paths, export names). The rule cannot tell that apart from a mistake.
+      "no-control-regex": "off",
     },
   },
 );

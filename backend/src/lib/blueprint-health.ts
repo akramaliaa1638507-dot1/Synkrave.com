@@ -3,7 +3,6 @@ import type { AppBlueprint } from "../db/schema/app-blueprint";
 import { findUnreachableSteps, type AutomationBlueprint } from "../db/schema/automation-blueprint";
 import type { BlueprintKind } from "../db/schema/blueprint-common";
 import { KIND_COLLECTIONS, KIND_OBJECT_FIELDS, type KindBlueprint } from "../db/schema/blueprint-kinds";
-import type { WebsiteAppBlueprint } from "../db/schema/website-app-blueprint";
 import type { WebPlatformBlueprint } from "../db/schema/web-platform-blueprint";
 import type { WebsiteBlueprint } from "../db/schema/website-blueprint";
 
