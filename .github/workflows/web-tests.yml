@@ -98,13 +98,13 @@ jobs:
       # BACKEND_URL has a default.
       - run: npm run build
 
-  # Reports known security problems in production dependencies (high and critical only).
-  # NOT blocking yet: continue-on-error keeps the run green, but open this job's log to read
-  # the result. When it has been clean for a while, remove continue-on-error to make it blocking.
+  # Known security problems in production dependencies (high and critical only).
+  # BLOCKING since phase 21 part 2: a high or critical finding makes the run red. To unblock, update the
+  # package (Dependabot usually opens the pull request). In a real emergency only, put
+  # "continue-on-error: true" back under timeout-minutes, and write down why in docs/LAUNCH-CHECKLIST.md.
   audit:
     runs-on: ubuntu-latest
     timeout-minutes: 10
-    continue-on-error: true
     permissions:
       contents: read
     defaults:

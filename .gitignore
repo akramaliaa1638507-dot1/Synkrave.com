@@ -48,3 +48,6 @@ Thumbs.db
 # Replit
 .cache/
 .local/
+
+# phase 8 spike output (generated, never commit)
+spike-out/

@@ -75,7 +75,7 @@ const SCHEMAS: Record<BlueprintKind, z.ZodType> = {
 };
 
 /** Closes every object to unknown keys, drops $schema and defaults. Mutates `node`. */
-function tidy(node: unknown): void {
+export function tidy(node: unknown): void {
   if (Array.isArray(node)) {
     node.forEach(tidy);
     return;

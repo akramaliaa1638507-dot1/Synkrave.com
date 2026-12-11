@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
+import { pushBuildToGit, type ExportExtras } from "@/lib/api/build";
 import { ApiError } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describe-error";
 import {
@@ -28,11 +29,13 @@ const STALE_CONNECTION_CODES = new Set(["github_not_connected", "bitbucket_not_c
  *   busy          which action is running: connecting, disconnecting, pushing, or none
  *   pushing       the provider being pushed to, or null
  */
-export function useGitPush(userId: string, projectId: string, sheetOpen: boolean) {
+export function useGitPush(userId: string, projectId: string, sheetOpen: boolean, source: "project" | "build" = "project") {
   const queryClient = useQueryClient();
   const connectionsKey = ["git-connections", userId] as const;
   const [results, setResults] = useState<Partial<Record<GitProvider, GitPushResult>>>({});
   const [errors, setErrors] = useState<Partial<Record<GitProvider, string>>>({});
+  /** Builds only: the environment variables the pushed project needs, from the last push. */
+  const [extras, setExtras] = useState<ExportExtras | null>(null);
 
   const setError = (provider: GitProvider, message: string | null) =>
     setErrors((current) => {
@@ -85,7 +88,14 @@ export function useGitPush(userId: string, projectId: string, sheetOpen: boolean
   });
 
   const push = useMutation({
-    mutationFn: (input: { provider: GitProvider; options: GitPushOptions }) => pushToGit(input.provider, projectId, input.options),
+    mutationFn: async (input: { provider: GitProvider; options: GitPushOptions }): Promise<GitPushResult> => {
+      if (source === "build") {
+        const pushed = await pushBuildToGit(projectId, input.provider, input.options);
+        setExtras({ envVars: pushed.envVars, warnings: pushed.warnings });
+        return pushed.result;
+      }
+      return pushToGit(input.provider, projectId, input.options);
+    },
     onMutate: (input) => {
       setError(input.provider, null);
       clearResult(input.provider);
@@ -108,6 +118,7 @@ export function useGitPush(userId: string, projectId: string, sheetOpen: boolean
     busy,
     working: busy !== "none",
     pushing: push.isPending ? (push.variables?.provider ?? null) : null,
+    extras,
     connect: (provider: GitProvider, input: { token: string; email?: string }) => connect.mutate({ provider, ...input }),
     disconnect: (provider: GitProvider) => disconnect.mutate(provider),
     push: (provider: GitProvider, options: GitPushOptions) => push.mutate({ provider, options }),

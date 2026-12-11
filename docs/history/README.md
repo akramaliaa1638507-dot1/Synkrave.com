@@ -1,25 +1,26 @@
 # History
 
-One file per STEP: `phase-<P>-step-<S>-<short-name>.md`.
+From the phases-only upgrade (phase 7 onward): one file per PHASE, named with the real number, for example `phase-7-report.md`.
 
 ## Where files live
-- The newest finished step: `docs/LATEST-STEP.md` (outside this folder, so it is read first).
-- All older steps: this folder.
-- Phase 0 has one combined file (phase-0-planning.md). Phases 1 to 5 have an index (phase-1-safety-net.md, phase-2-express5.md, phase-3-folder-rename.md, phase-4-schema-upgrade.md, phase-5-mobile-catches-up.md).
+- The newest finished phase report: `docs/LATEST-PHASE.md` (outside this folder, so it is read first).
+- All older phase reports: this folder. Never delete anything here. Do not open it unless debugging.
+- Old files from phases 0 to 6 keep their old names (one file per step). Phases 1 to 5 have an index file (phase-1-safety-net.md and so on).
+  The last old step report is phase-6-steps-3-to-6-last-step-report.md (it used to be docs/LATEST-STEP.md).
 
-## When a new step starts
-1. Move the content of `docs/LATEST-STEP.md` into `docs/history/phase-<P>-step-<S>-<name>.md`.
-2. Write a new `docs/LATEST-STEP.md` for the new step.
-3. Update the progress tracker in docs/ROADMAP.md and the phase index if there is one.
+## When a new phase is delivered
+1. Move the content of `docs/LATEST-PHASE.md` into `docs/history/` as `phase-<its real number>-report.md`, for example `phase-7-report.md`.
+2. Write a new `docs/LATEST-PHASE.md` for the new phase.
+3. Update the tracker in docs/ROADMAP.md and the log in docs/PROJECT-BRIEF.md.
 
 ## Template
 ```
-# Phase P, step S: Name
+# Phase 7: Name (use the real number)
 Status: Done (date) / In progress
 
-## What was done
-## Files (new or changed)
-## Verified (ran / typechecked / read only, CI result)
-## Decisions
-## Left over
+## Built
+## Tested
+## NOT tested
+## Open problems
 ```
+End with the real numbers, for example: Phase 7 complete. Write next for phase 8.

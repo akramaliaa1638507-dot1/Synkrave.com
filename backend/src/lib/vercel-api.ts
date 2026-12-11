@@ -79,6 +79,10 @@ export interface DeployOptions {
   target?: "preview" | "production";
   /** How long to wait for the build before returning the current state. Capped at 15 seconds. */
   waitMs?: number;
+  /** Framework preset for the project. Left out = no framework (a static site), as the preview always was. */
+  framework?: "nextjs";
+  /** Stored as deployment metadata. Default "synkrave-preview". */
+  source?: string;
 }
 
 /* -------------------------------------------------------------------------- */
@@ -330,8 +334,9 @@ export async function deployPreviewToVercel(options: DeployOptions): Promise<Dep
     name: projectName,
     files: files.map((file) => ({ file: file.path, data: file.content, encoding: "utf-8" })),
     // framework null = no framework, so Vercel serves the folder as plain static files.
-    projectSettings: { framework: null },
-    meta: { source: "synkrave-preview" },
+    // "nextjs" is used for generated Next.js projects (phase 18).
+    projectSettings: { framework: options.framework ?? null },
+    meta: { source: options.source ?? "synkrave-preview" },
   };
   if (options.target === "production") {
     body["target"] = "production";

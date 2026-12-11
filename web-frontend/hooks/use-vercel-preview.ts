@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
+import { deployBuildToVercel, fetchBuildDeployment, type ExportExtras } from "@/lib/api/build";
 import { ApiError, isTransient } from "@/lib/api/client";
 import { describeApiError } from "@/lib/api/describe-error";
 import {
@@ -35,10 +36,12 @@ const MAX_BLIPS = 3;
  *
  * Leaving the screen stops the checking.
  */
-export function useVercelPreview(userId: string, projectId: string, sheetOpen: boolean) {
+export function useVercelPreview(userId: string, projectId: string, sheetOpen: boolean, source: "project" | "build" = "project") {
   const queryClient = useQueryClient();
   const connectionKey = ["vercel-connection", userId] as const;
   const [deployment, setDeployment] = useState<VercelDeployment | null>(null);
+  /** Builds only: the environment variables the deployed project needs. */
+  const [extras, setExtras] = useState<ExportExtras | null>(null);
   /** Checks left. 0 with an unfinished deployment means "stopped waiting". */
   const [budget, setBudget] = useState(0);
   const [error, setError] = useState<string | null>(null);
@@ -79,7 +82,14 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
   });
 
   const deploy = useMutation({
-    mutationFn: () => deployToVercel(projectId),
+    mutationFn: async (): Promise<VercelDeployment> => {
+      if (source === "build") {
+        const started = await deployBuildToVercel(projectId);
+        setExtras({ envVars: started.envVars, warnings: started.warnings });
+        return started.deployment;
+      }
+      return deployToVercel(projectId);
+    },
     onMutate: () => {
       setError(null);
       setDeployment(null);
@@ -107,7 +117,7 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
     if (deployment === null || !waiting || budget <= 0) return;
     let cancelled = false;
     const timer = window.setTimeout(() => {
-      fetchVercelDeployment(projectId, deployment.deploymentId).then(
+      (source === "build" ? fetchBuildDeployment : fetchVercelDeployment)(projectId, deployment.deploymentId).then(
         (next) => {
           if (cancelled) return;
           blips.current = 0;
@@ -132,7 +142,7 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
       cancelled = true;
       window.clearTimeout(timer);
     };
-  }, [deployment, waiting, budget, projectId]);
+  }, [deployment, waiting, budget, projectId, source]);
 
   const working = connect.isPending || disconnect.isPending || deploy.isPending;
   const building = waiting && budget > 0;
@@ -148,6 +158,7 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
   return {
     connection,
     deployment,
+    extras,
     failed,
     building,
     stillBuilding,
