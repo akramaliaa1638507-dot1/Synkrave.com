@@ -2,6 +2,7 @@ import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/auth";
 import admin from "./admin";
 import adminBuildCosts from "./adminBuildCosts";
+import adminModeA from "./adminModeA";
 import adminFailures from "./adminFailures";
 import adminStats from "./adminStats";
 import auth from "./auth";
@@ -106,6 +107,7 @@ router.use("/admin", admin);
 router.use("/admin", adminStats);
 router.use("/admin", adminFailures);
 router.use("/admin", adminBuildCosts);
+router.use("/admin", adminModeA);
 
 router.use(billing);
 router.use(webhooks);
