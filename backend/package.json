@@ -26,7 +26,7 @@
     "express-rate-limit": "^8.0.0",
     "inngest": "^4.0.0",
     "postgres": "^3.4.5",
-    "zod": "^3.25.76"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@electric-sql/pglite": "^0.3.0",
@@ -41,6 +41,7 @@
     "vitest": "^3.2.4"
   },
   "overrides": {
-    "body-parser": "^2.4.0"
+    "body-parser": "^2.4.0",
+    "zod": "$zod"
   }
 }
