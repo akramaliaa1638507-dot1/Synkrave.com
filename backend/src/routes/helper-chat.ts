@@ -40,7 +40,6 @@ import { getAuth, requireAuth } from "../middleware/auth";
 const router = Router();
 
 const DAY_UTC = sql<string>`(now() at time zone 'utc')::date`;
-const MICRO_PER_USD = 1_000_000;
 
 const turnSchema = z.strictObject({
   role: z.enum(["user", "assistant"]),

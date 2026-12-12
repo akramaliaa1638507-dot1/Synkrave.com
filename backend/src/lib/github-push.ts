@@ -35,6 +35,8 @@ export interface PushOptions {
   visibility: "private" | "public";
   description?: string;
   files: ExportFile[];
+  /** Commit message. Default "Export blueprint via Synkrave". */
+  message?: string;
 }
 
 export interface PushResult {
@@ -155,7 +157,7 @@ export async function pushToGitHub(options: PushOptions): Promise<PushResult> {
 
   const commitResult = expectStatus(
     await api(token, "POST", `/repos/${owner}/${repo}/git/commits`, {
-      message: "Export blueprint via Synkrave",
+      message: (options.message ?? "Export blueprint via Synkrave").slice(0, 200),
       tree: newTreeSha,
       parents: [headSha],
     }),

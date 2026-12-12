@@ -4,7 +4,9 @@ import { Archive, ArrowLeft, LoaderCircle, RotateCcw } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
+import { useBuilds, useModeA } from "@/hooks/use-build";
 import { useProjects, useSetProjectStatus } from "@/hooks/use-projects";
+import type { BuildSummary } from "@/lib/api/build";
 import { describeApiError } from "@/lib/api/describe-error";
 import type { ProjectStatus, ProjectSummary } from "@/lib/api/projects";
 import { cn } from "@/lib/utils";
@@ -39,6 +41,10 @@ export function ProjectsScreen({ userId }: { userId: string }) {
   const [filter, setFilter] = useState<ProjectStatus>("active");
   const [notice, setNotice] = useState<{ tone: "ok" | "error"; text: string } | null>(null);
   const projects = useProjects(userId, filter);
+  // Mode A testers also see their builds in the Active tab. For everyone else both stay empty and nothing changes.
+  const modeA = useModeA(userId);
+  const builds = useBuilds(userId, modeA.available && filter === "active");
+  const buildList = filter === "active" ? (builds.data ?? []) : [];
   const setStatus = useSetProjectStatus(userId);
   const busyId = setStatus.isPending ? (setStatus.variables?.id ?? null) : null;
 
@@ -99,7 +105,7 @@ export function ProjectsScreen({ userId }: { userId: string }) {
         </div>
       )}
 
-      {projects.data !== undefined && projects.data.length === 0 && (
+      {projects.data !== undefined && projects.data.length === 0 && buildList.length === 0 && (
         <p className="text-sm text-muted-foreground">
           {filter === "active" ? "No projects yet. Generate a blueprint and it shows up here." : "Nothing archived."}
         </p>
@@ -118,7 +124,40 @@ export function ProjectsScreen({ userId }: { userId: string }) {
           ))}
         </ul>
       )}
+
+      {buildList.length > 0 && (
+        <>
+          <h2 className="pt-2 text-sm font-semibold text-muted-foreground">Builds</h2>
+          <ul className="flex flex-col gap-3">
+            {buildList.map((build) => (
+              <BuildRow key={build.id} build={build} />
+            ))}
+          </ul>
+        </>
+      )}
     </div>
+  );
+}
+
+const BUILD_TARGET_LABEL: Record<string, string> = { web: "Website", expo: "Mobile app", agent: "AI Agent", automation: "Automation" };
+const BUILD_STATUS_LABEL: Record<string, string> = { pending: "Starting", running: "Building", completed: "Ready", failed: "Didn't finish" };
+
+function BuildRow({ build }: { build: BuildSummary }) {
+  const when = whenText(build.createdAt);
+  const target = BUILD_TARGET_LABEL[build.target] ?? build.target;
+  const status = BUILD_STATUS_LABEL[build.status] ?? build.status;
+  return (
+    <li className="flex items-center gap-3 rounded-xl border bg-card p-4">
+      <Link
+        href={`/build/${encodeURIComponent(build.id)}`}
+        aria-label={`Open ${build.name}`}
+        className="flex min-w-0 flex-1 flex-col gap-1 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      >
+        <span className="truncate text-base font-semibold">{build.name}</span>
+        <span className="text-[13px] text-muted-foreground">{`${target} · ${status}${when === "" ? "" : ` · ${when}`}`}</span>
+      </Link>
+      {(build.status === "pending" || build.status === "running") && <LoaderCircle aria-hidden="true" className="size-[18px] shrink-0 animate-spin text-brand" />}
+    </li>
   );
 }
 

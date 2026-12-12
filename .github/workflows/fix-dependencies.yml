@@ -1,0 +1,62 @@
+name: fix-dependencies
+
+# Fixes known security problems in packages, without touching the working branch (added 2026-12-11 after the first
+# blocking audit found 1 critical and 3 high problems in the backend).
+# Manual: Actions tab, "fix-dependencies", "Run workflow". It:
+#   1. backend: moves zod from 3.25 to 4.6.7 or newer (the code already imports "zod/v4", which zod 4 keeps),
+#      makes Inngest use that same zod (override), then runs "npm audit fix" (safe updates only)
+#   2. web-frontend: runs "npm audit fix" (safe updates only)
+#   3. prints what is still left
+#   4. pushes the changes to a NEW branch and prints a link. Open the link, tap "Create pull request".
+#      The normal tests then run on that pull request. Merge it only when they are all green.
+# It also runs by itself once, when this file arrives in a push to next-migration (so no button is needed).
+on:
+  workflow_dispatch:
+  push:
+    branches: [next-migration]
+    paths:
+      - ".github/workflows/fix-dependencies.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Backend - zod 4 and safe fixes
+        working-directory: backend
+        run: |
+          npm pkg set dependencies.zod="^4.6.7"
+          npm pkg set 'overrides.zod=$zod'
+          npm install --no-audit --no-fund
+          npm audit fix --no-fund || true
+
+      - name: Web - safe fixes
+        working-directory: web-frontend
+        run: npm audit fix --no-fund || true
+
+      - name: What is left (high and critical, production only)
+        run: |
+          (cd backend && npm audit --omit=dev --audit-level=high) && echo "BACKEND CLEAN" || echo "BACKEND STILL HAS HIGH OR CRITICAL: send this log"
+          (cd web-frontend && npm audit --omit=dev --audit-level=high) && echo "WEB CLEAN" || echo "WEB STILL HAS HIGH OR CRITICAL: send this log"
+
+      - name: Push a branch for review
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          BRANCH="fix-dependencies-${{ github.run_number }}"
+          git checkout -b "$BRANCH"
+          git add backend/package.json backend/package-lock.json web-frontend/package.json web-frontend/package-lock.json
+          if git diff --cached --quiet; then echo "Nothing changed, nothing to push."; exit 0; fi
+          git commit -m "Fix vulnerable dependencies (npm audit fix, zod 4)"
+          git push origin "$BRANCH"
+          echo ""
+          echo "OPEN THIS LINK and tap 'Create pull request':"
+          echo "https://github.com/${{ github.repository }}/compare/${{ github.ref_name }}...$BRANCH?expand=1"

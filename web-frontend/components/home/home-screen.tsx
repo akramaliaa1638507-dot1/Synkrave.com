@@ -3,6 +3,7 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { ChevronRight, CircleAlert, LayoutGrid, LoaderCircle, RefreshCw } from "lucide-react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { CategoryPicker } from "@/components/home/category-picker";
 import { GenerationPanel } from "@/components/home/generation-panel";
@@ -12,6 +13,7 @@ import { ModelPicker } from "@/components/home/model-picker";
 import { MAX_PROMPT_CHARS, PromptCard } from "@/components/home/prompt-card";
 import { TemplateSheet } from "@/components/home/template-sheet";
 import { Button } from "@/components/ui/button";
+import { useModeA, useStartBuild } from "@/hooks/use-build";
 import { useGeneration } from "@/hooks/use-generation";
 import { useGreeting } from "@/hooks/use-greeting";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
@@ -56,12 +58,16 @@ import { CATEGORY_COPY } from "@/lib/category-copy";
 export function HomeScreen({ user }: { user: AuthUser }) {
   const templates = useTemplates(user.id);
   const generation = useGeneration();
+  // Mode A testers only: the white button starts a real build instead of a blueprint. Everyone else is unchanged.
+  const modeA = useModeA(user.id);
+  const startBuild = useStartBuild(user.id);
+  const router = useRouter();
   const models = useModels();
   const greeting = useGreeting(user.displayName);
   const keyboardHeight = useKeyboardHeight();
   const [modelChoice, setModelChoice] = useState<string | null>(null);
   const modelList = models.data?.models ?? [];
-  const busy = generation.isBusy;
+  const busy = generation.isBusy || startBuild.isPending;
   const [categoryChoice, setCategoryChoice] = useState<BlueprintKind>("website");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [prompt, setPrompt] = useState("");
@@ -215,6 +221,17 @@ export function HomeScreen({ user }: { user: AuthUser }) {
     }
     if (prompt.trim() === "") {
       setHint("Describe what you want to build first.");
+      return;
+    }
+    if (modeA.available) {
+      setHint(null);
+      startBuild.mutate(
+        { prompt: prompt.trim() },
+        {
+          onSuccess: ({ jobId }) => router.push(`/build/${encodeURIComponent(jobId)}`),
+          onError: (error) => setHint(describeApiError(error)),
+        },
+      );
       return;
     }
 
@@ -384,7 +401,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             className="h-12 w-full shrink-0 rounded-xl text-base"
           >
             {(busy || checkingKind || reading) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-            {reading ? "Reading your photos" : "Generate Blueprint"}
+            {reading ? "Reading your photos" : modeA.available && selected?.promptMode === "freeform" ? "Build" : "Generate Blueprint"}
           </Button>
 
           {keyboardHeight === 0 && (

@@ -1,9 +1,16 @@
 import { Router } from "express";
 import { requireAuth, requireRole } from "../middleware/auth";
 import admin from "./admin";
+import adminBuildCosts from "./adminBuildCosts";
+import adminModeA from "./adminModeA";
 import adminFailures from "./adminFailures";
 import adminStats from "./adminStats";
 import auth from "./auth";
+import build from "./build";
+import buildEdits from "./buildEdits";
+import buildExport from "./buildExport";
+import buildList from "./buildList";
+import buildPricing from "./buildPricing";
 import billing from "./billing";
 import cron from "./cron";
 import database from "./database";
@@ -58,12 +65,19 @@ import webhooks from "./webhooks";
  *              GET/PUT/DELETE /api/git/connections,
  *              GET/PUT/DELETE /api/vercel/connection,
  *              POST /api/feedback,
+ *              Mode A (off by default, 404 unless switched on and allowlisted, see codegen/flags.ts):
+ *              POST /api/build/route, POST /api/build/spec, GET /api/build/spec/:id,
+ *              GET /api/build/builds, GET /api/build/pricing,
+ *              GET /api/build/jobs/:id/export.zip, POST /api/build/jobs/:id/export/github,
+ *              POST /api/build/jobs/:id/deploy/vercel, GET /api/build/jobs/:id/deploy/vercel/:deploymentId,
+ *              POST/GET /api/build/jobs/:id/edits, POST /api/build/jobs/:id/edits/:editId/(accept|reject|undo),
  *              GET /api/helper-chat/status, POST /api/helper-chat (free helper chatbot, daily limit)
  *   admin    GET  /api/health/database
  *            GET  /api/admin/users, PATCH /api/admin/users/:id
  *            GET  /api/admin/feedback, PATCH /api/admin/feedback/:id
  *            GET  /api/admin/stats
  *            GET  /api/admin/failures
+ *            GET  /api/admin/build-costs
  *
  * There is no ambient auth middleware here or in app.ts — every non-public route applies
  * requireAuth itself (see the route file). Mounting a router below does not imply it's
@@ -92,6 +106,8 @@ router.use("/admin", ...requireRole("admin"));
 router.use("/admin", admin);
 router.use("/admin", adminStats);
 router.use("/admin", adminFailures);
+router.use("/admin", adminBuildCosts);
+router.use("/admin", adminModeA);
 
 router.use(billing);
 router.use(webhooks);
@@ -120,6 +136,11 @@ router.use(gitConnections);
 router.use(vercelConnections);
 router.use(feedback);
 router.use(helperChat);
+router.use(build);
+router.use(buildEdits);
+router.use(buildExport);
+router.use(buildList);
+router.use(buildPricing);
 
 router.use(models);
 router.use(templates);
