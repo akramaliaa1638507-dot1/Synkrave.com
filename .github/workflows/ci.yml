@@ -5,8 +5,9 @@ name: CI
 #   [ Format ] [ Unused code ] [ Browser tests ] [ Dependency audit ]      (advisory: never stop the run)
 # ci-ok is the ONE result to look at. It is green only when all seven blocking jobs are green.
 #
-# The three older workflows (backend-tests, web-tests, mobile-tests) still run next to this one for now.
-# When this CI has been green for a while they can be switched off, so every check runs only once.
+# The three older workflows (backend-tests, web-tests, mobile-tests) are retired: they only start by hand now, so
+# every check runs ONCE. Their one extra duty, keeping package-lock.json in step with package.json on main and
+# next-migration (a bot commit marked [skip ci]), now lives in the Test job below.
 on:
   push:
     branches: [main, next-migration]
@@ -30,6 +31,9 @@ jobs:
     name: Test (${{ matrix.package }})
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    # Write access is only for the lock-file refresh below. It is used on main and next-migration only.
+    permissions:
+      contents: write
     strategy:
       fail-fast: false
       matrix:
@@ -40,16 +44,42 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          # A pull request would otherwise check out a temporary merge commit that cannot be pushed to.
+          ref: ${{ github.head_ref || github.ref_name }}
           persist-credentials: false
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: ${{ matrix.package }}/package-lock.json
-      # Backend only: line up the lock file with package.json (not committed), as backend-tests does.
-      - name: Sync lock file with package.json (backend)
-        if: matrix.package == 'backend'
-        run: npm install --package-lock-only --no-audit --no-fund
+      # package-lock.json must match package.json for `npm ci`. This step rewrites the lock file from package.json.
+      # On main and next-migration it also commits the change back ([skip ci], so it starts nothing), as the old
+      # backend-tests and web-tests did, so nobody has to run npm install by hand. Elsewhere (for example a
+      # Dependabot pull request) it only syncs the copy used in this run.
+      - name: Sync package-lock.json (commit back on main and next-migration)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ github.head_ref || github.ref_name }}
+          PACKAGE: ${{ matrix.package }}
+          CAN_COMMIT: ${{ github.ref_name == 'main' || github.ref_name == 'next-migration' || github.head_ref == 'next-migration' }}
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          if git diff --quiet -- package-lock.json; then
+            echo "package-lock.json is already in sync."
+          elif [ "$CAN_COMMIT" = "true" ]; then
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add package-lock.json
+            git commit -m "chore(${PACKAGE}): refresh package-lock.json [skip ci]"
+            remote="https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git"
+            # The backend and the web job can push at the same moment, so retry after pulling the other one's commit.
+            for attempt in 1 2 3 4; do
+              if git pull --rebase --quiet "$remote" "$BRANCH" && git push "$remote" "HEAD:refs/heads/${BRANCH}"; then break; fi
+              echo "push attempt $attempt failed, retrying"; sleep $((attempt * 3))
+            done
+          else
+            echo "package-lock.json differs, but this branch is not allowed to commit. Using the synced copy for this run only."
+          fi
       - run: npm ci --no-audit --no-fund
       - run: npm test
 
@@ -74,7 +104,9 @@ jobs:
         run: npm run lint
       - name: Web install
         working-directory: web-frontend
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          npm ci --no-audit --no-fund
       - name: Web lint
         working-directory: web-frontend
         run: npm run lint
@@ -100,7 +132,9 @@ jobs:
         run: npm run typecheck
       - name: Web install
         working-directory: web-frontend
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          npm ci --no-audit --no-fund
       - name: Web typecheck
         working-directory: web-frontend
         run: npm run typecheck
@@ -142,7 +176,9 @@ jobs:
       # Web: no env vars needed, BACKEND_URL has a default.
       - name: Web install
         working-directory: web-frontend
-        run: npm ci --no-audit --no-fund
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          npm ci --no-audit --no-fund
       - name: Web build
         working-directory: web-frontend
         run: npm run build
@@ -290,8 +326,11 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: web-frontend/package-lock.json
-      - run: npm ci --no-audit --no-fund
+      - name: Web install
         working-directory: web-frontend
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          npm ci --no-audit --no-fund
       - run: npm run build
         working-directory: web-frontend
       # A real headless Chromium, installed next to the script only (nothing is added to the app).

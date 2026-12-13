@@ -1,132 +1,13 @@
-name: web-tests
+name: web-tests (retired)
 
+# Retired 2026-12-12. The web checks now run once, in the workflow named CI (ci.yml): Test, Lint, Typecheck, Build,
+# Browser tests and (advisory) Dependency audit. The package-lock.json refresh moved into CI's Test job.
+# It starts by hand only (Actions tab, Run workflow). Uploads cannot delete files, so the file stays.
 on:
-  push:
-    branches: [main, next-migration]
-    paths:
-      - "web-frontend/**"
-      # The drift test reads these backend and mobile files (the lists of blueprint kinds).
-      - "backend/src/db/schema/blueprint-common.ts"
-      - "backend/src/config/template-types.ts"
-      - "mobile-app/lib/api.ts"
-      - "mobile-app/constants/categoryCopy.ts"
-      - ".github/workflows/web-tests.yml"
-  pull_request:
-    paths:
-      - "web-frontend/**"
-      # The drift test reads these backend and mobile files (the lists of blueprint kinds).
-      - "backend/src/db/schema/blueprint-common.ts"
-      - "backend/src/config/template-types.ts"
-      - "mobile-app/lib/api.ts"
-      - "mobile-app/constants/categoryCopy.ts"
-      - ".github/workflows/web-tests.yml"
-
-# Default is read-only. Only the first job (the one with the lockfile refresh step) gets write access.
-permissions:
-  contents: read
-
-concurrency:
-  group: web-tests-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
-
-env:
-  NEXT_TELEMETRY_DISABLED: "1"
+  workflow_dispatch:
 
 jobs:
-  check:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
-    permissions:
-      contents: write
-    defaults:
-      run:
-        working-directory: web-frontend
     steps:
-      - uses: actions/checkout@v4
-        with:
-          # A pull request would otherwise check out a temporary merge commit that cannot be pushed to.
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
-
-      # No npm cache here on purpose: on the very first run in a folder there is no lockfile yet, and
-      # setup-node fails when the cache file it is told about is missing. The cache is switched on
-      # below, after the refresh step has made sure the lockfile exists.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      # Same idea as the backend workflow: rewrite the lockfile from package.json and commit it back,
-      # so nobody has to run npm install by hand. Runs on main and next-migration.
-      # `git status --porcelain` (not `git diff`) so a lockfile that does not exist yet is also caught.
-      - name: Refresh package-lock.json (main and next-migration)
-        if: github.ref_name == 'main' || github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          npm install --package-lock-only --no-audit --no-fund
-          if [ -z "$(git status --porcelain -- package-lock.json)" ]; then
-            echo "package-lock.json is already in sync."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "chore(web): refresh package-lock.json [skip ci]"
-            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
-          fi
-
-      # The lockfile exists now, so the npm cache can be used.
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: web-frontend/package-lock.json
-
-      # Exact, lockfile-based install. Fails if package.json and package-lock.json disagree.
-      - run: npm ci --no-audit --no-fund
-
-      # Blocking since it passed clean on next-migration (run 46).
-      - name: Lint
-        run: npm run lint
-
-      - run: npm run typecheck
-
-      # Unit tests for plain functions (tests/*.test.ts), run with Vitest.
-      - run: npm test
-
-      # Enforced. Also type-checks every route and compiles the Tailwind CSS. No env vars needed:
-      # BACKEND_URL has a default.
-      - run: npm run build
-
-  # Known security problems in production dependencies (high and critical only).
-  # BLOCKING since phase 21 part 2: a high or critical finding makes the run red. To unblock, update the
-  # package (Dependabot usually opens the pull request). In a real emergency only, put
-  # "continue-on-error: true" back under timeout-minutes, and write down why in docs/LAUNCH-CHECKLIST.md.
-  audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: web-frontend
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      # npm audit needs a lockfile. This job runs at the same time as the check job, so on the very
-      # first run in a folder the lockfile is not committed yet. Make a temporary one (not committed).
-      - name: Make a temporary lockfile if none exists
-        run: |
-          if [ ! -f package-lock.json ]; then
-            npm install --package-lock-only --no-audit --no-fund
-          fi
-
-      - name: npm audit (production dependencies)
-        run: npm audit --omit=dev --audit-level=high
+      - run: echo "web-tests is retired. See the workflow named CI (ci.yml)."

@@ -1,131 +1,13 @@
-name: backend-tests
+name: backend-tests (retired)
 
+# Retired 2026-12-12. The backend checks now run once, in the workflow named CI (ci.yml): Test, Lint, Typecheck,
+# Build, Database, Secret scan and (advisory) Dependency audit. The package-lock.json refresh moved into CI's Test job.
+# It starts by hand only (Actions tab, Run workflow). Uploads cannot delete files, so the file stays.
 on:
-  push:
-    branches: [main, next-migration]
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-tests.yml"
-  pull_request:
-    paths:
-      - "backend/**"
-      - ".github/workflows/backend-tests.yml"
-
-# Default is read-only. Only the first job (the one with the lockfile refresh step) gets write access.
-permissions:
-  contents: read
-
-concurrency:
-  group: backend-tests-${{ github.head_ref || github.ref_name }}
-  cancel-in-progress: true
+  workflow_dispatch:
 
 jobs:
-  test:
+  retired:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
-    permissions:
-      contents: write
-    defaults:
-      run:
-        working-directory: backend
     steps:
-      - uses: actions/checkout@v4
-        with:
-          # A pull request would otherwise check out a temporary merge commit that cannot be pushed to.
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-          cache-dependency-path: backend/package-lock.json
-
-      # package-lock.json must match package.json for `npm ci`. While the migration branch adds
-      # dependencies, this step rewrites the lockfile from package.json and commits it back, so
-      # nobody has to run npm install by hand. It never runs on main or on other branches.
-      - name: Refresh package-lock.json (main and next-migration)
-        if: github.ref_name == 'main' || github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
-        env:
-          GH_TOKEN: ${{ github.token }}
-          BRANCH: ${{ github.head_ref || github.ref_name }}
-        run: |
-          npm install --package-lock-only --no-audit --no-fund
-          if git diff --quiet -- package-lock.json; then
-            echo "package-lock.json is already in sync."
-          else
-            git config user.name "github-actions[bot]"
-            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-            git add package-lock.json
-            git commit -m "chore(backend): refresh package-lock.json [skip ci]"
-            git push "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" "HEAD:refs/heads/${BRANCH}"
-          fi
-
-      # Exact, lockfile-based install. Fails if package.json and package-lock.json disagree.
-      - run: npm ci --no-audit --no-fund
-
-      - run: npm test
-
-      # Enforced. tsconfig.json has "strict": true, so this is the full strict check. Any new type
-      # error, including a strict one, fails the build.
-      - run: npm run typecheck
-
-  # Known security problems in production dependencies (high and critical only).
-  # BLOCKING since phase 21 part 2: a high or critical finding makes the run red. To unblock, update the
-  # package (Dependabot usually opens the pull request). In a real emergency only, put
-  # "continue-on-error: true" back under timeout-minutes, and write down why in docs/LAUNCH-CHECKLIST.md.
-  audit:
-    runs-on: ubuntu-latest
-    timeout-minutes: 10
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      # The test job rewrites package-lock.json from package.json on main and next-migration and commits it
-      # (see above), but this job starts at the same moment and would read the OLD lock file. Do the same sync
-      # here, without committing, so the audit looks at the tree that package.json really asks for.
-      - name: Sync lockfile with package.json (main and next-migration)
-        if: github.ref_name == 'main' || github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
-        run: npm install --package-lock-only --no-audit --no-fund
-
-      - name: npm audit (production dependencies)
-        run: npm audit --omit=dev --audit-level=high
-
-  # Lint (backend/eslint.config.mjs). NOT blocking yet: it has never run on this code, so the first
-  # runs only show how many findings there are. Open this job's log to read them. When the count is
-  # small or zero, remove continue-on-error to make it blocking.
-  # It waits for the test job, because that job refreshes package-lock.json first.
-  lint:
-    needs: test
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    continue-on-error: true
-    permissions:
-      contents: read
-    defaults:
-      run:
-        working-directory: backend
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.head_ref || github.ref_name }}
-          persist-credentials: false
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-
-      - run: npm ci --no-audit --no-fund
-
-      - run: npm run lint
+      - run: echo "backend-tests is retired. See the workflow named CI (ci.yml)."
