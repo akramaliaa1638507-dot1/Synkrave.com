@@ -618,7 +618,8 @@ INSERT INTO schema_migrations (filename, note) VALUES
   ('2026-12-06_build_specs.sql', 'phase 9, Mode A build specs'),
   ('2026-12-06_build_jobs.sql', 'phase 10, Mode A build jobs and files'),
   ('2026-12-07_build_edits.sql', 'phase 17, Mode A chat fixes'),
-  ('2026-12-08_build_charges.sql', 'phase 19, Mode A credit ledger')
+  ('2026-12-08_build_charges.sql', 'phase 19, Mode A credit ledger'),
+  ('2026-12-12_mode_a_all_in_one.sql', 'the four Mode A files above in one statement, same tables')
 ON CONFLICT (filename) DO NOTHING;
 
 /* -------------------------------------------------------------------------- */
