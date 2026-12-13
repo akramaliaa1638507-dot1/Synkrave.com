@@ -92,6 +92,13 @@ jobs:
         with:
           node-version: 22
 
+      # The test job rewrites package-lock.json from package.json on main and next-migration and commits it
+      # (see above), but this job starts at the same moment and would read the OLD lock file. Do the same sync
+      # here, without committing, so the audit looks at the tree that package.json really asks for.
+      - name: Sync lockfile with package.json (main and next-migration)
+        if: github.ref_name == 'main' || github.ref_name == 'next-migration' || github.head_ref == 'next-migration'
+        run: npm install --package-lock-only --no-audit --no-fund
+
       - name: npm audit (production dependencies)
         run: npm audit --omit=dev --audit-level=high
 

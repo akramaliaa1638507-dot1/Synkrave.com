@@ -1,0 +1,13 @@
+name: ci-extra (retired)
+
+# Retired 2026-12-12. Its checks moved into ci.yml (workflow "CI"), laid out like the owner's other project.
+# This file stays only because uploads add and change files but never delete them. It no longer runs by
+# itself. It can be deleted on GitHub (open the file, trash icon, commit).
+on:
+  workflow_dispatch:
+
+jobs:
+  retired:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "ci-extra is retired. See the workflow named CI (ci.yml)."
