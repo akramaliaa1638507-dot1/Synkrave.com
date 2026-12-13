@@ -1,7 +1,7 @@
 name: CI
 
 # One CI run with the same shape as the owner's other project (2026-12-12):
-#   [ Test (2 jobs) ]  [ Lint ] [ Typecheck ] [ Build ] [ Mobile bundle ] [ Database ] [ Secret scan ]  -->  ci-ok
+#   [ Test (2 jobs) ]  [ Lint ] [ Typecheck ] [ Build (backend, web) ] [ Mobile bundle ] [ Database ] [ Secret scan ]  -->  ci-ok
 #   [ Format ] [ Unused code ] [ Browser tests ] [ Dependency audit ]      (advisory: never stop the run)
 # ci-ok is the ONE result to look at. It is green only when all seven blocking jobs are green.
 #
@@ -115,7 +115,7 @@ jobs:
         run: npm run typecheck
 
   build:
-    name: Build (web)
+    name: Build (backend, web)
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -125,13 +125,27 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: npm
-          cache-dependency-path: web-frontend/package-lock.json
-      - run: npm ci --no-audit --no-fund
+      # Backend: the server runs from source in production (tsx), so it has no build script. This step makes a
+      # real build anyway: it turns every file of src/ into JavaScript, in a temporary folder, and fails on any error.
+      - name: Backend install
+        working-directory: backend
+        run: |
+          npm install --package-lock-only --no-audit --no-fund
+          npm ci --no-audit --no-fund
+      - name: Backend build (compile src/ to JavaScript)
+        working-directory: backend
+        run: |
+          npx tsc --noEmit false --outDir /tmp/backend-dist
+          count=$(find /tmp/backend-dist -name '*.js' | wc -l)
+          echo "compiled $count JavaScript files"
+          test "$count" -gt 100
+      # Web: no env vars needed, BACKEND_URL has a default.
+      - name: Web install
         working-directory: web-frontend
-      # No env vars needed: BACKEND_URL has a default. The backend has no build step (it runs from source).
-      - run: npm run build
+        run: npm ci --no-audit --no-fund
+      - name: Web build
         working-directory: web-frontend
+        run: npm run build
 
   mobile-bundle:
     name: Mobile bundle
