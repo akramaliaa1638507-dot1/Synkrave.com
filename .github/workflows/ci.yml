@@ -9,7 +9,7 @@ name: CI
 # When this CI has been green for a while they can be switched off, so every check runs only once.
 on:
   push:
-    branches: [main]
+    branches: [main, next-migration]
   pull_request:
     branches: [main]
   workflow_dispatch:
