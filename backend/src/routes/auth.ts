@@ -14,6 +14,7 @@ import {
 } from "../lib/password";
 import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
 import { computeCreditLevel } from "../lib/creditLevel";
+import { planGoogleLink } from "../lib/google-link";
 import { clearSessionCookie, setSessionCookie, wantsCookieSession } from "../lib/sessionCookie";
 import { getTokenBalance } from "../lib/tokenWallet";
 import { getAuth, requireAuth } from "../middleware/auth";
@@ -310,14 +311,18 @@ router.post(
         if (byEmail.disabledAt !== null) {
           throw invalidCredentials();
         }
+        // Review R2-1: a password set by someone who never proved the email is removed, and their sessions end.
+        const plan = planGoogleLink(byEmail);
         const [updated] = await db
           .update(users)
           .set({
             googleSub: info.sub,
-            emailVerifiedAt: byEmail.emailVerifiedAt ?? new Date(),
+            emailVerifiedAt: plan.emailVerifiedAt,
+            ...(plan.clearPassword ? { passwordHash: null, failedLoginAttempts: 0, lockedUntil: null } : {}),
           })
           .where(eq(users.id, byEmail.id))
           .returning(publicUserColumns);
+        if (plan.revokeSessions) await revokeAllSessions(byEmail.id);
         account = { ...updated, disabledAt: null };
       } else {
         // 3. Brand new account.
