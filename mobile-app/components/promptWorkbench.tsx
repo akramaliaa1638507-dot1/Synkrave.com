@@ -89,6 +89,10 @@ export interface PromptWorkbenchProps {
   busyLabel?: string;
   /** Keeps Generate tappable while the prompt is empty, so the parent can say what is missing. */
   allowEmptySubmit?: boolean;
+  /** Replaces "Generate Blueprint" (Mode A testers). */
+  submitLabel?: string;
+  /** Hides Cancel while the busy work cannot be cancelled. */
+  hideCancel?: boolean;
 }
 
 export function PromptWorkbench({
@@ -109,6 +113,8 @@ export function PromptWorkbench({
   belowBoxSlot,
   busyLabel,
   allowEmptySubmit = false,
+  submitLabel,
+  hideCancel = false,
 }: PromptWorkbenchProps) {
   const colors = useColors();
   const toast = useToast();
@@ -444,7 +450,7 @@ export function PromptWorkbench({
       ) : null}
 
       <Pressable
-        accessibilityLabel="Generate blueprint"
+        accessibilityLabel={submitLabel ?? "Generate blueprint"}
         accessibilityRole="button"
         accessibilityState={{ busy: isGenerating, disabled: !canSubmit }}
         disabled={!canSubmit}
@@ -463,13 +469,13 @@ export function PromptWorkbench({
           </>
         ) : (
           <>
-            <Text style={[styles.generateText, { color: colors.primaryForeground }]}>Generate Blueprint</Text>
+            <Text style={[styles.generateText, { color: colors.primaryForeground }]}>{submitLabel ?? "Generate Blueprint"}</Text>
             <Feather name="arrow-up-right" size={20} color={colors.primaryForeground} />
           </>
         )}
       </Pressable>
 
-      {isGenerating ? (
+      {isGenerating && !hideCancel ? (
         <Pressable
           accessibilityRole="button"
           onPress={onCancel}

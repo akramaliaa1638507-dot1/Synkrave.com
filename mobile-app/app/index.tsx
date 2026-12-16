@@ -19,6 +19,8 @@ import { useModelCatalog } from "@/hooks/useModelCatalog";
 import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
+import { useModeA } from "@/hooks/useModeA";
+import { startBuildFromPrompt } from "@/lib/buildApi";
 import { useColors } from "@/hooks/useColors";
 import { useKindDetection } from "@/hooks/useKindDetection";
 import { usePhotoAttachments } from "@/hooks/usePhotoAttachments";
@@ -50,7 +52,9 @@ export default function HomeScreen() {
   const { state: session } = useSession();
   const editing = useProjectEdit({ onUpgrade: openPlans, getModel: () => selectedModelId ?? undefined });
 
-  const isRunning = generation.state.status === "running";
+  const modeA = useModeA();
+  const [startingBuild, setStartingBuild] = useState(false);
+  const isRunning = generation.state.status === "running" || startingBuild;
 
   // Credits change when a run or an edit finishes. Refresh the user then, so the low-credits
   // notice and the Upgrade button update at once instead of waiting for the next background check.
@@ -264,6 +268,21 @@ export default function HomeScreen() {
       return;
     }
 
+    // Mode A testers build a real project. The server works out the kind and says so if it cannot.
+    if (modeA) {
+      setHint(null);
+      setStartingBuild(true);
+      try {
+        const jobId = await startBuildFromPrompt(prompt.trim(), model);
+        router.push(`/build/${jobId}`);
+      } catch (error) {
+        setHint(userFacingMessage(error));
+      } finally {
+        setStartingBuild(false);
+      }
+      return;
+    }
+
     let kind: BlueprintKind | null = chosenKind ?? (detection.settled ? detection.kind : null);
     if (kind === null && !detection.settled) {
       setCheckingKind(true);
@@ -346,7 +365,9 @@ export default function HomeScreen() {
         onSubmit={() => void submit()}
         onCancel={generation.cancel}
         isGenerating={isRunning || reading || checkingKind}
-        busyLabel={reading ? "Reading your photos" : checkingKind ? "Checking what this is" : undefined}
+        busyLabel={reading ? "Reading your photos" : checkingKind ? "Checking what this is" : startingBuild ? "Starting your build" : undefined}
+        submitLabel={modeA && selectedTemplate?.promptMode === "freeform" ? "Build" : undefined}
+        hideCancel={startingBuild}
         allowEmptySubmit
         footerSlot={
           <PhotoButtons

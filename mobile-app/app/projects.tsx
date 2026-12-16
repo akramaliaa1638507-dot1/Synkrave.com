@@ -3,6 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BuildList } from "@/components/BuildList";
 import { useToast } from "@/components/ui/Toast";
 import { useColors } from "@/hooks/useColors";
 import { api, isUnauthenticated, userFacingMessage, type ProjectSummary } from "@/lib/api";
@@ -112,6 +113,8 @@ export default function ProjectsScreen() {
         {tab("active", "Active")}
         {tab("archived", "Archived")}
       </View>
+
+      {filter === "active" ? <BuildList /> : null}
 
       {state === "loading" ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
 

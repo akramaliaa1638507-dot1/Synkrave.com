@@ -19,7 +19,7 @@ Status values: [Pending] [In progress] [Done]
 | 9     | Platform-neutral build spec plus Mode A/B routing (flag)     | [Delivered 2026-12-06] |
 | 10    | Shared code generation pipeline (all four product types)     | [Delivered 2026-12-06] gate lifted by the owner, limits are placeholders |
 | 11    | Next.js generator (backend, no screens yet) plus file reading | [Delivered 2026-12-06] |
-| 12    | Mode A screens, first version, in the web app and the Synkrave Mobile App | [Web app part delivered 2026-12-09 at the owner's request, never run in a browser. Mobile app part POSTPONED by the owner (rule 19): do not start or suggest it until he asks] |
+| 12    | Mode A screens, first version, in the web app and the Synkrave Mobile App | [Web app part delivered 2026-12-09 at the owner's request, never run in a browser. Mobile app part asked for by the owner 2026-12-16: part A delivered, part B pending] |
 | 13    | Live preview of generated websites, in both apps             | [Postponed by the owner] UI plus needs Vercel Pro |
 | 14    | Expo mobile generator (backend; the preview part waits with phase 13) plus website plus app wiring | [Delivered 2026-12-06] |
 | 15    | AI agent generator (backend; the test chat screen waits for the UI phases) | [Delivered 2026-12-07] |
