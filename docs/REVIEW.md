@@ -129,3 +129,7 @@ Covered: account deletion, sign-in linking, email sending, error pages and crash
 **Checked and good in round 2:** error pages exist on the web (`error.tsx`, `global-error.tsx`, `not-found.tsx`); deletion asks for the password when the account has one; the Google check rejects tokens for another app, another issuer or an unverified email.
 
 **Still not reviewed:** how the screens look and read on a phone (needs the app, not code), admin pages, a load test with sign-in, the Inngest functions outside Mode A in depth, and quality of the tests themselves.
+
+2026-12-16: M3 drafted (legal pages cover builds). Still open: lawyer review, mobile copies older than web, R2-3 not described in the policy.
+2026-12-16: S4 route inventory test added.
+2026-12-16: R2-3 partly done (payment payloads emptied on deletion). Time limit, old rows, audit log still open.

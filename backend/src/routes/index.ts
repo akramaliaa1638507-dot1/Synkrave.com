@@ -15,6 +15,7 @@ import billing from "./billing";
 import cron from "./cron";
 import database from "./database";
 import detectKind from "./detectKind";
+import emailVerify from "./emailVerify";
 import feedback from "./feedback";
 import generate from "./generate";
 import generateAsync from "./generateAsync";
@@ -50,7 +51,7 @@ import webhooks from "./webhooks";
  *                 see routes/webhooks.ts and the raw-body exception in app.ts)
  *            GET  /api/cron/subscription-sweep (Vercel Cron, bearer CRON_SECRET, not
  *                 session-auth'd — see routes/cron.ts)
- *   signed in  everything else, including /api/generate, /api/templates, /api/models,
+ *   signed in  everything else, including POST /api/auth/verify-email(/send), /api/generate, /api/templates, /api/models,
  *              POST /api/generate/start, GET /api/generate/:id/status (async, Inngest job),
  *              POST /api/generate/detect-kind (what a prompt looks like, no credit, no AI),
  *              POST /api/generate/read-images (paid plans: the AI reads up to 3 photos into text, costs credits),
@@ -115,6 +116,7 @@ router.use(cron);
 
 router.use(auth);
 router.use(passwordReset);
+router.use(emailVerify);
 
 router.use("/generate", requireAuth);
 router.use(generate);

@@ -7,6 +7,7 @@ import { getPlan } from "../config/plans";
 import { blueprintKindOf, db, generationHistory, isUsableBlueprint } from "../db";
 import { failureDetail } from "../lib/failure-detail";
 import { failGeneration } from "../lib/generation-job";
+import { assertEmailVerified } from "../lib/emailVerification";
 import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQuota";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
 import { GENERATION_REQUESTED, inngest } from "../lib/inngest/client";
@@ -74,6 +75,7 @@ router.post(
     }
 
     await failStalePendingRuns(user.id);
+    await assertEmailVerified(user.id, user.tier);
     await assertWithinPlanLimit(user.id, user.tier, RUN_COST);
 
     let generationId: string;

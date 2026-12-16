@@ -7,6 +7,7 @@ import { getPlan } from "../config/plans";
 import { db, generationHistory, isUsableBlueprint } from "../db";
 import { generateBlueprint, generateKindBlueprint } from "../lib/anthropic";
 import { failureDetail } from "../lib/failure-detail";
+import { assertEmailVerified } from "../lib/emailVerification";
 import { assertWithinPlanLimit, failStalePendingRuns } from "../lib/generationQuota";
 import { consumeTokens, InsufficientTokensError, refundGeneration } from "../lib/tokenWallet";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
@@ -72,6 +73,7 @@ router.post(
     await failStalePendingRuns(user.id);
     // Fast pre-check only — reads balance, deducts nothing. The actual, race-safe
     // deduction happens via consumeTokens() below, after the pending row exists.
+    await assertEmailVerified(user.id, user.tier);
     await assertWithinPlanLimit(user.id, user.tier, RUN_COST);
 
     let generationId: string;
