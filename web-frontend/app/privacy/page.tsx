@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="28 October 2026"
+      updated="16 December 2026"
       note="Synkrave turns a written description into a database blueprint you can export. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
       other={{ href: "/terms", label: "Terms of Service" }}
     >
@@ -55,6 +55,9 @@ export default function Page() {
             <strong>Feedback:</strong> anything you send us through the in-app feedback form (a rating from 1 to 5 and an optional
             comment, together with your plan at the time) or by email to support. Our administrators can see feedback together with
             the email address of your account while the account exists.
+          </li>
+          <li>
+            <strong>Project builds:</strong> if you use project builds (currently open to testers only), we store the build description made from your prompt, the generated code files, your change requests and their history, and the size and cost of each AI call.
           </li>
         </List>
       </Section>
@@ -101,6 +104,9 @@ export default function Page() {
             <strong>GitHub, Bitbucket and Vercel (your own accounts):</strong> only if you connect them and ask us to push or deploy
             a project.
           </li>
+          <li>
+            <strong>Inngest:</strong> runs the background jobs that build projects. It receives job identifiers, progress and error summaries.
+          </li>
         </List>
         <p>We may also disclose information if the law requires it or to protect our rights and users.</p>
       </Section>
@@ -117,6 +123,7 @@ export default function Page() {
           not attach photos of people, ID documents, screens showing passwords or keys, or anything private. The text the AI reads
           from your photos is shown to you first and is kept like any other prompt once you generate.
         </p>
+        <p>For project builds and change requests, your description and the generated files needed for the task are sent to the AI provider.</p>
       </Section>
 
       <Section title="6. Storage and your sign-in on your device">
@@ -137,6 +144,7 @@ export default function Page() {
           IP address, and they are not removed when you delete your account. Lemon Squeezy may keep payment records as required by
           tax and accounting law. Copies in backups or logs may persist for a limited time after deletion.
         </p>
+        <p>Build descriptions, generated files and change history are also removed when you delete your account. Copies you pushed to GitHub or deployed to Vercel stay in your own accounts until you remove them.</p>
       </Section>
 
       <Section title="8. Security">

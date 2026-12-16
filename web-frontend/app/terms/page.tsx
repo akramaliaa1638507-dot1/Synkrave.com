@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="28 October 2026"
+      updated="16 December 2026"
       note="By creating an account or using Synkrave, you agree to these terms. If you do not agree, please do not use the service."
       other={{ href: "/privacy", label: "Privacy Policy" }}
     >
@@ -31,6 +31,7 @@ export default function Page() {
           project to GitHub or Bitbucket or deploy it to Vercel if you connect those accounts. The service is in beta. Features,
           limits and prices may change, and parts of it may be unavailable from time to time.
         </p>
+        <p>Testers may also build a working project (website, mobile app, AI agent or automation) from a description, ask for changes, and export or deploy it.</p>
       </Section>
 
       <Section title="3. Your account">
@@ -65,6 +66,9 @@ export default function Page() {
             Refunds: if you think you were charged in error or the service did not work for you, email us within 14 days of the
             charge. We review each request individually.
           </li>
+          <li>
+            Project builds: where a build or change request uses credits, the maximum is reserved when it starts and settled to the actual cost when it ends. A failed build is refunded in full, and so is a change request that produces nothing usable.
+          </li>
         </List>
       </Section>
 
@@ -79,6 +83,7 @@ export default function Page() {
           in a real system, especially for anything involving security, money or personal data. You are responsible for how you use
           it.
         </p>
+        <p>Generated code may contain errors or security gaps and is not tested on your behalf in a running system. You are responsible for reviewing, testing and running it, for your own accounts and keys, and for any charges those providers make.</p>
       </Section>
 
       <Section title="6. Acceptable use">

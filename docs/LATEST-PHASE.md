@@ -1,19 +1,19 @@
-# LATEST PHASE: 12, mobile app part B2, Deploy, Git, ZIP (2026-12-16)
+# LATEST PHASE: 21 follow-up, review item M3, legal pages (2026-12-16)
 
-The owner has not uploaded B1 and will upload several steps together later. This ZIP contains A, B1 and B2.
+Phase 12 mobile: owner uploaded it, CI #19 green (the mobile typecheck step only reports, result not seen).
 
 ## Built
-Build screen: Deploy (not for mobile app builds), Git (GitHub only), ZIP (browser only), list of environment variables after deploy or push.
+Privacy and Terms now cover project builds, in web and in mobile-app/public: what is stored, Inngest, AI processing, deletion, credits and refunds, generated code responsibility.
 
-Changed: mobile-app/lib/buildApi.ts, app/build/[id].tsx, hooks/useGitRemote.ts, hooks/useVercelDeploy.ts, components/GitSheet.tsx, components/VercelSheet.tsx, components/VercelDeployPanel.tsx, docs. New: docs/history/phase-12-mobile-part-b1-report.md. No backend, web, SQL or package change.
+Changed: web-frontend/app/privacy/page.tsx, web-frontend/app/terms/page.tsx, mobile-app/public/privacy.html, mobile-app/public/terms.html, docs. New: docs/history/phase-12-mobile-part-b2-report.md.
 
 ## Tested
-Syntax check only.
+Text only. Facts taken from the code.
 
 ## NOT tested
-Typecheck, bundle, phone, a real deploy, push or download. The project screen Deploy and Git use the changed files too, so check them as well.
+Build, how the pages look. No lawyer has read this.
 
 ## Open problems
-B1 and B2 have not been through CI.
+The mobile copies were already older than the web pages before this change (for example no photo reading text) and still are. Payment event payloads are kept after account deletion (R2-3) and the policy does not say so yet.
 
-Next: upload, check CI and the step "Mobile typecheck".
+Next: owner reads the new text, then a lawyer.

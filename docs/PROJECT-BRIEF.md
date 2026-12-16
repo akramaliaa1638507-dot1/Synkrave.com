@@ -184,6 +184,7 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-16 (review M3): Privacy and Terms updated for project builds, web and mobile copies. CI #19 (phase 12 mobile) green. No lawyer review yet.
 - 2026-12-16 (phase 12, mobile part B2): Deploy, Git, ZIP on the mobile build screen. Not uploaded yet (with B1). Syntax checked only.
 - 2026-12-16 (phase 12, mobile part B1): chat fixes on the mobile build screen. CI #18 (part A) green. Syntax checked only. Part B2 (Deploy, Git, ZIP) next.
 - 2026-12-16 (phase 12, mobile part A, owner asked for it): tester Build button, Builds list, build screen with progress and files. Syntax checked only. Part B (chat fixes, Deploy, Git, ZIP) is next. Owner reports round 2-1 CI green and merged.
