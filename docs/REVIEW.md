@@ -131,3 +131,4 @@ Covered: account deletion, sign-in linking, email sending, error pages and crash
 **Still not reviewed:** how the screens look and read on a phone (needs the app, not code), admin pages, a load test with sign-in, the Inngest functions outside Mode A in depth, and quality of the tests themselves.
 
 2026-12-16: M3 drafted (legal pages cover builds). Still open: lawyer review, mobile copies older than web, R2-3 not described in the policy.
+2026-12-16: S4 route inventory test added.

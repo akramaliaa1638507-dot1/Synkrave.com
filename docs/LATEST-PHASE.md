@@ -1,19 +1,17 @@
-# LATEST PHASE: 21 follow-up, review item M3, legal pages (2026-12-16)
+# LATEST PHASE: 21 follow-up, review item S4, route inventory test (2026-12-16)
 
-Phase 12 mobile: owner uploaded it, CI #19 green (the mobile typecheck step only reports, result not seen).
+M3: owner uploaded it, CI #20 green.
 
 ## Built
-Privacy and Terms now cover project builds, in web and in mobile-app/public: what is stored, Inngest, AI processing, deletion, credits and refunds, generated code responsibility.
-
-Changed: web-frontend/app/privacy/page.tsx, web-frontend/app/terms/page.tsx, mobile-app/public/privacy.html, mobile-app/public/terms.html, docs. New: docs/history/phase-12-mobile-part-b2-report.md.
+backend/tests/db/route-inventory.test.ts: every route that is not on the public list must answer 401 without a sign-in. No app code changed.
 
 ## Tested
-Text only. Facts taken from the code.
+Only the route count was checked locally. The test itself has not run.
 
 ## NOT tested
-Build, how the pages look. No lawyer has read this.
+The test run (no packages here). CI will run it.
 
 ## Open problems
-The mobile copies were already older than the web pages before this change (for example no photo reading text) and still are. Payment event payloads are kept after account deletion (R2-3) and the policy does not say so yet.
+The test reads routes written as router.get/post/put/patch/delete with a literal path. A route declared another way is not seen. It does not test that one user cannot read another user's data.
 
-Next: owner reads the new text, then a lawyer.
+Next: upload and check CI.
