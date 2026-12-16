@@ -52,7 +52,15 @@ export interface UseVercelDeploy {
 
 const CHECK_AGAIN_POLLS = 15;
 
-export function useVercelDeploy(): UseVercelDeploy {
+/** How a deploy is started and checked. The default is a saved project; a Mode A build passes its own. */
+export interface DeployTarget {
+  start: (id: string) => ReturnType<typeof deployToVercel>;
+  check: (id: string, deploymentId: string) => Promise<VercelDeployment>;
+}
+
+const PROJECT_TARGET: DeployTarget = { start: deployToVercel, check: getVercelDeployment };
+
+export function useVercelDeploy(target: DeployTarget = PROJECT_TARGET): UseVercelDeploy {
   const [connection, setConnection] = useState<VercelConnection | null>(null);
   const [status, setStatus] = useState<VercelStatus>("idle");
   const [busy, setBusy] = useState<VercelBusy>("none");
@@ -133,12 +141,12 @@ export function useVercelDeploy(): UseVercelDeploy {
 
   const depsFor = useCallback((projectId: string, myRun: number, start: DeployDeps["start"]): DeployDeps => ({
     start,
-    check: (deploymentId) => getVercelDeployment(projectId, deploymentId),
+    check: (deploymentId) => target.check(projectId, deploymentId),
     sleep: delay,
     isCancelled: () => runRef.current !== myRun,
     onUpdate: setDeployment,
     isTransient: isTransientError,
-  }), []);
+  }), [target]);
 
   const deploy = useCallback(
     async (projectId: string) => {
@@ -148,7 +156,7 @@ export function useVercelDeploy(): UseVercelDeploy {
       setDeployment(null);
       setStillBuilding(false);
 
-      const outcome = await run("deploying", () => runDeploy(depsFor(projectId, myRun, () => deployToVercel(projectId))));
+      const outcome = await run("deploying", () => runDeploy(depsFor(projectId, myRun, () => target.start(projectId))));
       if (outcome === null) {
         // A hard failure. Don't leave a half-built deployment on screen next to the error.
         setDeployment(null);
@@ -159,7 +167,7 @@ export function useVercelDeploy(): UseVercelDeploy {
       setStillBuilding(outcome.kind === "pending");
       return outcome.deployment;
     },
-    [run, depsFor],
+    [run, depsFor, target],
   );
 
   const checkAgain = useCallback(

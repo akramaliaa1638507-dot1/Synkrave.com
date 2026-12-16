@@ -1,19 +1,19 @@
-# LATEST PHASE: 12, mobile app part A (2026-12-16)
+# LATEST PHASE: 12, mobile app part B2, Deploy, Git, ZIP (2026-12-16)
 
-The owner approved the mockup and asked to start. He reports round 2-1 CI green and merged to main.
+The owner has not uploaded B1 and will upload several steps together later. This ZIP contains A, B1 and B2.
 
 ## Built
-Testers only: the Create button says Build and starts a Mode A build; a Builds list in My projects; a build screen with progress and file reading.
+Build screen: Deploy (not for mobile app builds), Git (GitHub only), ZIP (browser only), list of environment variables after deploy or push.
 
-Changed or new files (all in mobile-app/): lib/buildApi.ts, hooks/useModeA.ts, components/BuildList.tsx, app/build/[id].tsx (new); app/index.tsx, app/projects.tsx, components/promptWorkbench.tsx (changed). No backend, SQL or package change.
+Changed: mobile-app/lib/buildApi.ts, app/build/[id].tsx, hooks/useGitRemote.ts, hooks/useVercelDeploy.ts, components/GitSheet.tsx, components/VercelSheet.tsx, components/VercelDeployPanel.tsx, docs. New: docs/history/phase-12-mobile-part-b1-report.md. No backend, web, SQL or package change.
 
 ## Tested
-Syntax check only (tsc, packages not installed).
+Syntax check only.
 
 ## NOT tested
-Full typecheck, mobile bundle, running on a phone, a real build.
+Typecheck, bundle, phone, a real deploy, push or download. The project screen Deploy and Git use the changed files too, so check them as well.
 
 ## Open problems
-Part B is not built: chat fixes, Deploy, Git, ZIP. Mode A has never run with a real model. Starting a build cannot be cancelled.
+B1 and B2 have not been through CI.
 
-Next: send the CI result, then write next for part B.
+Next: upload, check CI and the step "Mobile typecheck".

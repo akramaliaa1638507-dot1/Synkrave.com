@@ -45,7 +45,11 @@ export interface UseGitRemote {
   clearMessages: () => void;
 }
 
-export function useGitRemote(provider: GitProvider): UseGitRemote {
+export function useGitRemote(
+  provider: GitProvider,
+  /** Replaces the project export (Mode A builds push from their own route). */
+  push?: (options: GitExportOptions) => Promise<GitExportResult>,
+): UseGitRemote {
   const [connection, setConnection] = useState<GitConnection | null>(null);
   const [status, setStatus] = useState<GitRemoteStatus>("idle");
   const [busy, setBusy] = useState<GitRemoteBusy>("none");
@@ -117,11 +121,11 @@ export function useGitRemote(provider: GitProvider): UseGitRemote {
   const exportProject = useCallback(
     async (projectId: string, options: GitExportOptions) => {
       setLastResult(null);
-      const result = await run("exporting", () => exportToGit(provider, projectId, options));
+      const result = await run("exporting", () => (push ? push(options) : exportToGit(provider, projectId, options)));
       if (result !== null) setLastResult(result);
       return result;
     },
-    [provider, run],
+    [provider, run, push],
   );
 
   const clearMessages = useCallback(() => {

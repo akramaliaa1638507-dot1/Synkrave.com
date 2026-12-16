@@ -26,12 +26,14 @@ export interface GitSheetProps {
   onClose: () => void;
   projectId: string;
   projectName: string;
+  /** Set for a Mode A build: GitHub only, pushed by this function. */
+  push?: Parameters<typeof useGitRemote>[1];
 }
 
-export function GitSheet({ visible, onClose, projectId, projectName }: GitSheetProps) {
+export function GitSheet({ visible, onClose, projectId, projectName, push }: GitSheetProps) {
   const colors = useColors();
   const [provider, setProvider] = useState<GitProvider>("github");
-  const github = useGitRemote("github");
+  const github = useGitRemote("github", push);
   const bitbucket = useGitRemote("bitbucket");
 
   const active = provider === "github" ? github : bitbucket;
@@ -58,7 +60,7 @@ export function GitSheet({ visible, onClose, projectId, projectName }: GitSheetP
       <View style={styles.overlay}>
         <View style={[styles.sheet, { backgroundColor: colors.card, borderColor: colors.border }]}>
           <View style={styles.tabs}>
-            {PROVIDERS.map((item) => {
+            {(push ? PROVIDERS.slice(0, 1) : PROVIDERS).map((item) => {
               const selected = item === provider;
               return (
                 <Pressable

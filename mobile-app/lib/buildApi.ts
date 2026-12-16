@@ -1,5 +1,9 @@
+import { Platform } from "react-native";
 import { ApiError } from "./api";
-import { authedJson } from "./authedFetch";
+import { authedJson, authedRequest } from "./authedFetch";
+import type { GitExportOptions, GitExportResult } from "./gitApi";
+import { projectZipFileName } from "./projectExport";
+import type { VercelDeployment, VercelDeployResult } from "./vercelApi";
 
 /**
  * Mode A builds (testers only). Mirrors web-frontend/lib/api/build.ts and backend/src/routes/build*.ts.
@@ -70,4 +74,78 @@ export async function fetchBuildName(specId: string): Promise<string> {
 export async function fetchBuildFile(jobId: string, path: string): Promise<string> {
   const data = (await authedJson("GET", `/api/build/jobs/${encodeURIComponent(jobId)}/file?path=${encodeURIComponent(path)}`)) as { content: string };
   return data.content;
+}
+
+export type FixStatus = "proposed" | "accepted" | "rejected" | "undone" | "failed";
+
+export interface Fix {
+  id: string;
+  status: FixStatus;
+  instruction: string;
+  summary: string | null;
+  note: string | null;
+  changes: { path: string; action: "created" | "changed" | "deleted" }[];
+  error?: { code: string | null; message: string | null };
+  decidedAt: string | null;
+}
+
+const editsPath = (jobId: string) => `/api/build/jobs/${encodeURIComponent(jobId)}/edits`;
+
+export async function fetchFixes(jobId: string): Promise<{ fixes: Fix[]; fixesLeft: number }> {
+  const data = (await authedJson("GET", editsPath(jobId))) as { editsLeft: number; edits: Fix[] };
+  return { fixes: data.edits, fixesLeft: data.editsLeft };
+}
+
+/** One paid AI call. Nothing changes in the files until the person accepts. */
+export async function proposeFix(jobId: string, instruction: string): Promise<void> {
+  await authedJson("POST", editsPath(jobId), { instruction });
+}
+
+export async function decideFix(jobId: string, fixId: string, action: "accept" | "reject" | "undo"): Promise<void> {
+  await authedJson("POST", `${editsPath(jobId)}/${encodeURIComponent(fixId)}/${action}`, {});
+}
+
+export interface EnvVar {
+  name: string;
+  note: string;
+  required: boolean;
+}
+
+export interface ExportExtras {
+  envVars: EnvVar[];
+  warnings: string[];
+}
+
+const jobPath = (jobId: string) => `/api/build/jobs/${encodeURIComponent(jobId)}`;
+
+/** Pushes the build to the person's own GitHub. Bitbucket is not available for builds. */
+export async function pushBuildToGithub(jobId: string, options: GitExportOptions): Promise<{ result: GitExportResult } & ExportExtras> {
+  const body: GitExportOptions = {};
+  if (options.repo !== undefined && options.repo.trim() !== "") body.repo = options.repo.trim();
+  if (options.visibility !== undefined) body.visibility = options.visibility;
+  return (await authedJson("POST", `${jobPath(jobId)}/export/github`, body)) as { result: GitExportResult } & ExportExtras;
+}
+
+export async function deployBuild(jobId: string): Promise<{ result: VercelDeployResult } & ExportExtras> {
+  return (await authedJson("POST", `${jobPath(jobId)}/deploy/vercel`, {})) as { result: VercelDeployResult } & ExportExtras;
+}
+
+export async function fetchBuildDeployment(jobId: string, deploymentId: string): Promise<VercelDeployment> {
+  const data = (await authedJson("GET", `${jobPath(jobId)}/deploy/vercel/${encodeURIComponent(deploymentId)}`)) as { result: VercelDeployment };
+  return data.result;
+}
+
+/** Browser only, the same limit as the project ZIP: the phone app has no file saving module. */
+export async function downloadBuildZip(jobId: string, name: string): Promise<"downloaded" | "unsupported"> {
+  if (Platform.OS !== "web" || typeof document === "undefined") return "unsupported";
+  const response = await authedRequest("GET", `${jobPath(jobId)}/export.zip`);
+  const url = URL.createObjectURL(await response.blob());
+  const anchor = document.createElement("a");
+  anchor.href = url;
+  anchor.download = projectZipFileName(name);
+  document.body.appendChild(anchor);
+  anchor.click();
+  document.body.removeChild(anchor);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return "downloaded";
 }

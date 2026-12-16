@@ -18,6 +18,7 @@ import { isOpenableDeploymentUrl, type VercelDeployment } from "@/lib/vercelApi"
  */
 
 export interface VercelDeployPanelProps {
+  build?: boolean;
   accountLogin: string;
   teamId: string | null;
   busy: VercelBusy;
@@ -54,6 +55,7 @@ export function VercelDeployPanel({
   onDeploy,
   onCheckAgain,
   onDisconnect,
+  build = false,
 }: VercelDeployPanelProps) {
   const colors = useColors();
   const working = busy !== "none";
@@ -63,15 +65,19 @@ export function VercelDeployPanel({
 
   return (
     <View style={styles.wrap}>
-      <Text style={[styles.title, { color: colors.foreground }]}>Deploy a preview</Text>
+      <Text style={[styles.title, { color: colors.foreground }]}>{build ? "Deploy your build" : "Deploy a preview"}</Text>
       <Text style={[styles.note, { color: colors.mutedForeground }]}>
         Connected as @{accountLogin}
         {teamId !== null ? ` · team ${teamId}` : ""}
       </Text>
-      <Text style={[styles.note, { color: colors.mutedForeground }]}>
+      {build ? (
+        <Text style={{ color: colors.mutedForeground, fontSize: 14 }}>This puts your build live in your own Vercel account. It is a production deploy.</Text>
+      ) : (
+        <Text style={[styles.note, { color: colors.mutedForeground }]}>
         Publishes a draft of your website to your Vercel account so you can look at it in a browser. Forms are not
         active in the preview, and the content comes straight from your blueprint.
       </Text>
+      )}
 
       {error !== null ? <Text style={[styles.note, { color: colors.destructive }]}>{error}</Text> : null}
 
@@ -144,7 +150,7 @@ export function VercelDeployPanel({
           <View style={styles.row}>
             <Feather name="upload-cloud" size={16} color={colors.primaryForeground} />
             <Text style={[styles.buttonText, { color: colors.primaryForeground }]}>
-              {deployment === null ? "Deploy preview" : "Deploy again"}
+              {deployment === null ? (build ? "Deploy" : "Deploy preview") : "Deploy again"}
             </Text>
           </View>
         )}

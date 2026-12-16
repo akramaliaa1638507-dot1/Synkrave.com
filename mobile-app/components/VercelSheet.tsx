@@ -26,9 +26,11 @@ export interface VercelSheetProps {
   onClose: () => void;
   projectId: string;
   vercel: UseVercelDeploy;
+  /** Wording for a Mode A build instead of a blueprint preview. */
+  build?: boolean;
 }
 
-export function VercelSheet({ visible, onClose, projectId, vercel }: VercelSheetProps) {
+export function VercelSheet({ visible, onClose, projectId, vercel, build }: VercelSheetProps) {
   const colors = useColors();
   const { status, busy, load } = vercel;
   const blocked = busy === "connecting" || busy === "disconnecting";
@@ -74,6 +76,7 @@ export function VercelSheet({ visible, onClose, projectId, vercel }: VercelSheet
 
             {status === "ready" && vercel.connection !== null ? (
               <VercelDeployPanel
+                build={build}
                 accountLogin={vercel.connection.accountLogin}
                 teamId={vercel.connection.teamId}
                 busy={busy}

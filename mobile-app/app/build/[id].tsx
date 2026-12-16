@@ -1,16 +1,21 @@
 import { Feather } from "@expo/vector-icons";
 import { useLocalSearchParams } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BuildFixes } from "@/components/BuildFixes";
+import { GitSheet } from "@/components/GitSheet";
+import { useToast } from "@/components/ui/Toast";
+import { VercelSheet } from "@/components/VercelSheet";
+import { useVercelDeploy, type DeployTarget } from "@/hooks/useVercelDeploy";
 import { useColors } from "@/hooks/useColors";
 import { userFacingMessage } from "@/lib/api";
-import { fetchBuild, fetchBuildFile, fetchBuildName, type BuildJob } from "@/lib/buildApi";
+import { deployBuild, downloadBuildZip, fetchBuild, fetchBuildDeployment, fetchBuildFile, fetchBuildName, pushBuildToGithub, type BuildJob, type ExportExtras } from "@/lib/buildApi";
 import { goBack } from "@/lib/goBack";
 
 const POLL_MS = 3000;
 
-/** One Mode A build: progress while it runs, then its files. Chat fixes, Deploy, Git and ZIP are part B. */
+/** One Mode A build: progress while it runs, then its files. Then chat fixes, Deploy, Git (GitHub) and ZIP. */
 export default function BuildScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const colors = useColors();
@@ -21,6 +26,53 @@ export default function BuildScreen() {
   const [openPath, setOpenPath] = useState<string | null>(null);
   const [content, setContent] = useState<string | null>(null);
   const wanted = useRef<string | null>(null);
+  const [tab, setTab] = useState<"files" | "changes">("files");
+  const [version, setVersion] = useState(0);
+
+  const toast = useToast();
+  const [sheet, setSheet] = useState<"deploy" | "git" | null>(null);
+  const [extras, setExtras] = useState<ExportExtras | null>(null);
+  const [zipping, setZipping] = useState(false);
+
+  const target = useMemo<DeployTarget>(
+    () => ({
+      start: async (jobId) => {
+        const data = await deployBuild(jobId);
+        setExtras(data);
+        return data.result;
+      },
+      check: fetchBuildDeployment,
+    }),
+    [],
+  );
+  const vercel = useVercelDeploy(target);
+  const push = useCallback(
+    async (options: Parameters<typeof pushBuildToGithub>[1]) => {
+      const data = await pushBuildToGithub(id, options);
+      setExtras(data);
+      return data.result;
+    },
+    [id],
+  );
+
+  const downloadZip = async () => {
+    setZipping(true);
+    try {
+      if ((await downloadBuildZip(id, name)) === "downloaded") toast.success("ZIP downloaded", "Look in your downloads.");
+      else toast.info("Open synkrave.com to download", "ZIP download works in the browser for now.");
+    } catch (e) {
+      toast.error("Couldn't download ZIP", userFacingMessage(e));
+    }
+    setZipping(false);
+  };
+
+  // After Accept or Undo: close the open file (its text is old) and load the file list again.
+  const filesChanged = () => {
+    wanted.current = null;
+    setOpenPath(null);
+    setContent(null);
+    setVersion((v) => v + 1);
+  };
 
   // Ask again until the build ends. A failed request is shown and retried, never treated as a failed build.
   useEffect(() => {
@@ -51,7 +103,7 @@ export default function BuildScreen() {
       alive = false;
       if (timer !== undefined) clearTimeout(timer);
     };
-  }, [id]);
+  }, [id, version]);
 
   const toggleFile = async (path: string) => {
     const next = openPath === path ? null : path;
@@ -73,6 +125,7 @@ export default function BuildScreen() {
 
   return (
     <ScrollView
+      keyboardShouldPersistTaps="handled"
       style={{ backgroundColor: colors.background }}
       contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 12 }}
     >
@@ -82,6 +135,41 @@ export default function BuildScreen() {
         </Pressable>
         <Text numberOfLines={1} style={{ flex: 1, color: colors.foreground, fontSize: 22, fontWeight: "700" }}>{name}</Text>
       </View>
+
+      {job?.status === "completed" ? (
+        <View style={{ flexDirection: "row", gap: 8 }}>
+          {[
+            ...(job.target === "expo" ? [] : [{ label: "Deploy", icon: "globe" as const, off: false, press: () => setSheet("deploy") }]),
+            { label: "Git", icon: "git-branch" as const, off: false, press: () => setSheet("git") },
+            { label: "ZIP", icon: "download" as const, off: zipping, press: () => void downloadZip() },
+          ].map((b) => (
+            <Pressable
+              key={b.label}
+              accessibilityRole="button"
+              disabled={b.off}
+              onPress={b.press}
+              style={{ flexDirection: "row", alignItems: "center", gap: 6, borderWidth: 1, borderColor: colors.border, borderRadius: colors.radius, paddingHorizontal: 14, minHeight: 40, opacity: b.off ? 0.5 : 1 }}
+            >
+              <Feather name={b.icon} size={16} color={colors.foreground} />
+              <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 13 }}>{b.label}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {extras !== null && (extras.envVars.length > 0 || extras.warnings.length > 0) ? (
+        <View style={[card, { gap: 8 }]}>
+          {extras.envVars.length > 0 ? (
+            <Text style={{ color: colors.foreground }}>Before it works, add these in your Vercel project (Settings, Environment Variables), then deploy again:</Text>
+          ) : null}
+          {extras.envVars.map((v) => (
+            <Text key={v.name} selectable style={{ color: colors.foreground, fontSize: 13 }}>{`${v.name}${v.required ? " (needed)" : ""}  ${v.note}`}</Text>
+          ))}
+          {extras.warnings.map((w) => (
+            <Text key={w} style={{ color: colors.destructive, fontSize: 13 }}>{w}</Text>
+          ))}
+        </View>
+      ) : null}
 
       {error !== null ? <Text style={{ color: colors.destructive }}>{error}</Text> : null}
       {job === null && error === null ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
@@ -102,7 +190,25 @@ export default function BuildScreen() {
         </View>
       ) : null}
 
-      {job?.status === "completed"
+      {job?.status === "completed" ? (
+        <View accessibilityRole="tablist" style={{ flexDirection: "row", borderBottomWidth: 1, borderColor: colors.border }}>
+          {(["files", "changes"] as const).map((t) => (
+            <Pressable
+              key={t}
+              accessibilityRole="tab"
+              accessibilityState={{ selected: tab === t }}
+              onPress={() => setTab(t)}
+              style={{ flex: 1, minHeight: 44, alignItems: "center", justifyContent: "center", borderBottomWidth: 2, borderColor: tab === t ? colors.primary : "transparent" }}
+            >
+              <Text style={{ color: tab === t ? colors.primary : colors.mutedForeground }}>{t === "files" ? "Files" : "Changes"}</Text>
+            </Pressable>
+          ))}
+        </View>
+      ) : null}
+
+      {job?.status === "completed" && tab === "changes" ? <BuildFixes jobId={id} onFilesChanged={filesChanged} /> : null}
+
+      {job?.status === "completed" && tab === "files"
         ? job.files.map((file) => (
             <View key={file.path} style={[card, { gap: 10 }]}>
               <Pressable
@@ -127,6 +233,9 @@ export default function BuildScreen() {
             </View>
           ))
         : null}
+
+      <GitSheet visible={sheet === "git"} onClose={() => setSheet(null)} projectId={id} projectName={name} push={push} />
+      <VercelSheet visible={sheet === "deploy"} onClose={() => setSheet(null)} projectId={id} vercel={vercel} build />
     </ScrollView>
   );
 }
