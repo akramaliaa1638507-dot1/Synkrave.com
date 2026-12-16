@@ -1,4 +1,4 @@
-import { db, emailInputSchema, insertUserSchema, publicUserColumns, users, type PublicUser } from "../db";
+import { db, emailInputSchema, insertUserSchema, publicUserColumns, users, webhookEvents, type PublicUser } from "../db";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
@@ -438,7 +438,7 @@ router.delete(
     }
 
     const [account] = await db
-      .select({ passwordHash: users.passwordHash })
+      .select({ email: users.email, passwordHash: users.passwordHash })
       .from(users)
       .where(eq(users.id, user.id))
       .limit(1);
@@ -453,7 +453,20 @@ router.delete(
       }
     }
 
-    await db.delete(users).where(eq(users.id, user.id));
+    // Stored payment events carry the person's name and email and are not linked to the user row, so
+    // nothing cascades to them. Empty the payload; the row stays so a redelivery is still recognised.
+    await db.transaction(async (tx: any) => {
+      await tx
+        .update(webhookEvents)
+        .set({ payload: {} })
+        .where(
+          or(
+            sql`${webhookEvents.payload} #>> '{meta,custom_data,user_id}' = ${user.id}`,
+            sql`lower(${webhookEvents.payload} #>> '{data,attributes,user_email}') = ${(account?.email ?? "").toLowerCase()}`,
+          ),
+        );
+      await tx.delete(users).where(eq(users.id, user.id));
+    });
     clearSessionCookie(req, res);
     res.status(204).end();
   }),

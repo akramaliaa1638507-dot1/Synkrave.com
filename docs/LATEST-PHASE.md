@@ -1,14 +1,19 @@
-# LATEST PHASE: 21 follow-up, user isolation test (2026-12-16)
+# LATEST PHASE: 21 follow-up, review item R2-3 (part), payment data on deletion (2026-12-16)
 
-S4: CI #21 green. The owner says Mode A is switched on, but he has no Anthropic credit, so no real build yet. All recent work is on next-migration, not on main.
+User isolation test: CI #22 green.
 
 ## Built
-backend/tests/db/user-isolation.test.ts: a second signed-in user must get 404 for another user's project and build. No app code changed.
+Deleting an account now empties the payload of that person's stored payment events (matched by user id or email).
+
+Changed: backend/src/routes/auth.ts, docs. New: backend/tests/db/account-deletion.test.ts, docs/history/phase-21-isolation-report.md. No SQL or package change.
 
 ## Tested
 Nothing run locally.
 
 ## NOT tested
-The test run (CI will run it). Export, deploy, fix and admin routes are not covered by it.
+The test run. Real Lemon Squeezy payloads.
+
+## Open problems
+R2-3 is only partly done: events of accounts deleted earlier are not cleaned, there is no time limit on stored payloads, and the audit log and feedback comments stay.
 
 Next: upload and check CI.
