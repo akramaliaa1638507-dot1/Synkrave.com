@@ -1,17 +1,14 @@
-# LATEST PHASE: 21 follow-up, review item S4, route inventory test (2026-12-16)
+# LATEST PHASE: 21 follow-up, user isolation test (2026-12-16)
 
-M3: owner uploaded it, CI #20 green.
+S4: CI #21 green. The owner says Mode A is switched on, but he has no Anthropic credit, so no real build yet. All recent work is on next-migration, not on main.
 
 ## Built
-backend/tests/db/route-inventory.test.ts: every route that is not on the public list must answer 401 without a sign-in. No app code changed.
+backend/tests/db/user-isolation.test.ts: a second signed-in user must get 404 for another user's project and build. No app code changed.
 
 ## Tested
-Only the route count was checked locally. The test itself has not run.
+Nothing run locally.
 
 ## NOT tested
-The test run (no packages here). CI will run it.
-
-## Open problems
-The test reads routes written as router.get/post/put/patch/delete with a literal path. A route declared another way is not seen. It does not test that one user cannot read another user's data.
+The test run (CI will run it). Export, deploy, fix and admin routes are not covered by it.
 
 Next: upload and check CI.
