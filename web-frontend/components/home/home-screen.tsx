@@ -12,6 +12,7 @@ import { LowCreditsBanner } from "@/components/home/low-credits-banner";
 import { ModelPicker } from "@/components/home/model-picker";
 import { MAX_PROMPT_CHARS, PromptCard } from "@/components/home/prompt-card";
 import { TemplateSheet } from "@/components/home/template-sheet";
+import { VerifyEmail } from "@/components/home/verify-email";
 import { Button } from "@/components/ui/button";
 import { useModeA, useStartBuild } from "@/hooks/use-build";
 import { useGeneration } from "@/hooks/use-generation";
@@ -386,6 +387,10 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             onDismiss={generation.reset}
             onRetrySave={() => void generation.retrySave()}
           />
+
+          {generation.state.phase === "failed" && generation.state.code === "email_not_verified" && (
+            <VerifyEmail onVerified={generation.reset} />
+          )}
 
           {hint !== null && (
             <p role="status" className="shrink-0 text-center text-sm text-muted-foreground">

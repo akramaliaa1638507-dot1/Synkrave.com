@@ -21,6 +21,7 @@ import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
 import { useModeA } from "@/hooks/useModeA";
 import { startBuildFromPrompt } from "@/lib/buildApi";
+import { VerifyEmail } from "@/components/VerifyEmail";
 import { useColors } from "@/hooks/useColors";
 import { useKindDetection } from "@/hooks/useKindDetection";
 import { usePhotoAttachments } from "@/hooks/usePhotoAttachments";
@@ -422,6 +423,7 @@ export default function HomeScreen() {
           onCancel={generation.cancel}
         />
       </View>
+      {generation.state.errorCode === "email_not_verified" ? <VerifyEmail onVerified={generation.reset} /> : null}
       {generation.state.status === "succeeded" ? (
         <EditPanel
           state={editing.state}

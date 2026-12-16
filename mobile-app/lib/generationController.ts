@@ -39,6 +39,8 @@ export interface GenerationState {
   status: GenerationStatus;
   result: GenerateResult | null;
   error: string | null;
+  /** The server's code for a refused start, when it sent one. */
+  errorCode?: string;
   /** Milliseconds since the epoch when the current run started. */
   startedAt: number | null;
 }
@@ -129,7 +131,8 @@ export function createGenerationController(deps: GenerationControllerDeps): Gene
 
   function fail(error: unknown): void {
     const message = userFacingMessage(error);
-    setState({ status: "failed", result: null, error: message, startedAt: null });
+    const code = (error as { code?: unknown } | null)?.code;
+    setState({ status: "failed", result: null, error: message, errorCode: typeof code === "string" ? code : undefined, startedAt: null });
 
     if (isUpgradeRequired(error)) {
       const onUpgrade = deps.onUpgrade;

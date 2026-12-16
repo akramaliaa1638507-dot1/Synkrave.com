@@ -31,7 +31,7 @@ export type GenerationState =
   | { phase: "starting" }
   | { phase: "running"; generationId: string }
   | { phase: "saving"; generationId: string }
-  | { phase: "failed"; message: string; generationId?: string }
+  | { phase: "failed"; message: string; generationId?: string; code?: string }
   | { phase: "completed"; generationId: string; kind: BlueprintKind | null; usable: boolean; projectId: string | null };
 
 const GIVE_UP_AFTER_MS = 6 * 60 * 1000;
@@ -161,7 +161,7 @@ export function useGeneration() {
       } catch (error) {
         if (signal.aborted) return;
         refreshCredits();
-        setState({ phase: "failed", message: describeGenerationError(error) });
+        setState({ phase: "failed", message: describeGenerationError(error), code: error instanceof ApiError ? error.code : undefined });
       } finally {
         if (controllerRef.current === controller) controllerRef.current = null;
       }
