@@ -184,6 +184,7 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-16 (review R2-2 part 1): email confirmation backend, off until EMAIL_VERIFICATION_FROM is set; screens not built. CI #23 green.
 - 2026-12-16 (review R2-3, part): account deletion empties that person's payment event payloads. Not run yet. CI #22 green.
 - 2026-12-16: user isolation test added, not run yet. CI #21 green. Real build waits for Anthropic credit. Work is on next-migration, not main.
 - 2026-12-16 (review S4): route inventory test added, not run yet. CI #20 (M3) green.

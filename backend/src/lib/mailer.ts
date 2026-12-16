@@ -122,3 +122,15 @@ export function buildPasswordResetEmail(
 
   return { subject, html, text };
 }
+
+export function buildEmailVerificationEmail(code: string, ttlMinutes: number): { subject: string; html: string; text: string } {
+  const text = [
+    "Confirm your Synkrave email",
+    "",
+    `Your verification code is: ${code}`,
+    "",
+    `It expires in ${ttlMinutes} minutes and can only be used once.`,
+    "If you did not create a Synkrave account, you can ignore this email.",
+  ].join("\n");
+  return { subject: `${code} is your Synkrave email code`, text, html: `<p>${text.replace(/\n/g, "<br />")}</p>` };
+}
