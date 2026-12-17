@@ -290,7 +290,7 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: ${{ env.NODE_VERSION }}
-      # Default Prettier style. Nobody chose a style yet, so this only counts the files that differ.
+      # Style: Prettier with .prettierrc.json. The "format" workflow applies it.
       - run: npx --yes prettier@3 --check "backend/src/**/*.ts" "web-frontend/app/**/*.{ts,tsx}" "web-frontend/components/**/*.{ts,tsx}"
 
   unused-code:
@@ -309,7 +309,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: backend
-      - run: npx --yes knip@5
+      # knip needs typescript next to it; the copy in backend/node_modules is not visible to npx.
+      - run: npx --yes -p typescript@5 -p knip@5 knip
         working-directory: backend
 
   browser-tests:
