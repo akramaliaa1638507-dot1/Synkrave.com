@@ -69,7 +69,12 @@ export async function generateBuildSpec(apiModelId: string, prompt: string, kind
 
   if (response.stop_reason === "max_tokens") {
     console.error("[build-spec] output hit max_tokens", { kind, outputTokens: usage.outputTokens });
-    throw new BuildSpecError(502, "spec_too_large", "That description made a spec that is too large. Try a shorter, more focused description.", usage);
+    throw new BuildSpecError(
+      502,
+      "spec_too_large",
+      "That description made a spec that is too large. Try a shorter, more focused description.",
+      usage,
+    );
   }
 
   const toolUse = response.content.find(

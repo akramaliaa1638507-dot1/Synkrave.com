@@ -84,9 +84,7 @@ export const MODELS: readonly ModelDefinition[] = [
   },
 ];
 
-const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(
-  MODELS.map((model) => [model.id, model]),
-);
+const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(MODELS.map((model) => [model.id, model]));
 
 /** The model /api/generate uses when the client doesn't specify one. */
 export const DEFAULT_MODEL_ID: string = MODELS.find((model) => model.recommended)?.id ?? MODELS[0].id;

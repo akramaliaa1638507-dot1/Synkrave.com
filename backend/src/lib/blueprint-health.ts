@@ -110,7 +110,12 @@ function blank(value: string): boolean {
 }
 
 function slug(text: string): string {
-  return text.toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "") || "item";
+  return (
+    text
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "_")
+      .replace(/^_+|_+$/g, "") || "item"
+  );
 }
 
 /** "TBD", "TODO", lorem ipsum, "[Your Company]" and similar leftovers. */
@@ -414,12 +419,7 @@ function checkWebsite(doc: WebsiteBlueprint, out: Collector): void {
       });
     }
     const target = section.cta_target;
-    if (
-      target !== "" &&
-      !target.startsWith("page_") &&
-      !isExternalTarget(target) &&
-      !pagePaths.has(target.split(/[?#]/)[0])
-    ) {
+    if (target !== "" && !target.startsWith("page_") && !isExternalTarget(target) && !pagePaths.has(target.split(/[?#]/)[0])) {
       out.add({
         code: "cta_target_unknown",
         severity: "warning",
@@ -644,7 +644,10 @@ function checkAutomation(doc: AutomationBlueprint, out: Collector): void {
       }
     }
     if (unknown.length > 0) {
-      const shown = unknown.slice(0, 2).map((ref) => `{{${short(ref, 30)}}}`).join(", ");
+      const shown = unknown
+        .slice(0, 2)
+        .map((ref) => `{{${short(ref, 30)}}}`)
+        .join(", ");
       out.add({
         code: "ref_unknown",
         severity: "warning",
@@ -983,10 +986,7 @@ export function checkBlueprintHealth(data: KindBlueprint): BlueprintHealthReport
  * so a client can never smuggle its own text into the AI request.
  */
 export function selectFixBatch(report: BlueprintHealthReport, wantedIds?: readonly string[]): HealthIssue[] {
-  const pool =
-    wantedIds === undefined
-      ? report.issues
-      : report.issues.filter((issue) => wantedIds.includes(issue.id));
+  const pool = wantedIds === undefined ? report.issues : report.issues.filter((issue) => wantedIds.includes(issue.id));
   return pool.slice(0, MAX_FIX_ISSUES);
 }
 

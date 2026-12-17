@@ -14,7 +14,8 @@ import { camelOf } from "./web-names";
 const ALLOWED_IMPORT =
   /^(?:\.{1,2}\/|@\/|react(?:\/|$)|react-native(?:\/|$)|expo-router(?:\/|$)|expo-status-bar$|react-native-safe-area-context$|@react-native-async-storage\/async-storage$)/;
 
-const HTML_TAG = /(?<![\w$])<(?:div|span|p|h[1-6]|img|button|input|form|ul|ol|li|a|section|main|nav|header|footer|label|textarea|select|table)[\s>/]/;
+const HTML_TAG =
+  /(?<![\w$])<(?:div|span|p|h[1-6]|img|button|input|form|ul|ol|li|a|section|main|nav|header|footer|label|textarea|select|table)[\s>/]/;
 const BROWSER_API = /\b(?:document|window|localStorage|sessionStorage)\./;
 
 function problem(path: string, code: string, message: string, severity: FileProblem["severity"] = "error"): FileProblem {
@@ -30,7 +31,13 @@ export function validateExpoFiles(files: readonly GeneratedFile[], spec: StoredB
 
     for (const specifier of importsOf(content)) {
       if (!ALLOWED_IMPORT.test(specifier)) {
-        problems.push(problem(path, "unknown_dependency", `Imports "${specifier}". Only react, react-native, expo-router, expo-status-bar, react-native-safe-area-context, async-storage and project files are allowed.`));
+        problems.push(
+          problem(
+            path,
+            "unknown_dependency",
+            `Imports "${specifier}". Only react, react-native, expo-router, expo-status-bar, react-native-safe-area-context, async-storage and project files are allowed.`,
+          ),
+        );
       }
     }
     if (path.endsWith(".tsx")) {

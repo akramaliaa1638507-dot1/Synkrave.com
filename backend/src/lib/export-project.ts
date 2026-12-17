@@ -10,14 +10,7 @@ import { appDocs, webPlatformDocs, websiteAppDocs } from "./export-docs-app";
 import { automationDocs } from "./export-docs-automation";
 import { legacyDocs } from "./export-docs-legacy";
 import { websiteDocs } from "./export-docs-website";
-import {
-  assembleBundle,
-  buildExportBundle,
-  type ExportBundle,
-  type ExportFile,
-  type ExportInput,
-  type ExportKind,
-} from "./export-bundle";
+import { assembleBundle, buildExportBundle, type ExportBundle, type ExportFile, type ExportInput, type ExportKind } from "./export-bundle";
 import { bullets } from "./export-markdown";
 
 /**
@@ -54,9 +47,7 @@ const README_ANCHOR = "## Keeping it up to date";
 
 /** Adds a "Documentation" section to the README so the new files are easy to find. */
 function withDocumentationLinks(readme: string, extra: ExportFile[]): string {
-  const links = extra
-    .filter((file) => file.path !== ".env.example")
-    .map((file) => `[\`${file.path}\`](${file.path})`);
+  const links = extra.filter((file) => file.path !== ".env.example").map((file) => `[\`${file.path}\`](${file.path})`);
   if (links.length === 0) {
     return readme;
   }
@@ -71,9 +62,7 @@ function withDocumentationLinks(readme: string, extra: ExportFile[]): string {
     "",
   ].join("\n");
 
-  return readme.includes(README_ANCHOR)
-    ? readme.replace(README_ANCHOR, `${section}${README_ANCHOR}`)
-    : `${readme}\n${section}`;
+  return readme.includes(README_ANCHOR) ? readme.replace(README_ANCHOR, `${section}${README_ANCHOR}`) : `${readme}\n${section}`;
 }
 
 export function buildProjectExport(input: ExportInput): ExportBundle {

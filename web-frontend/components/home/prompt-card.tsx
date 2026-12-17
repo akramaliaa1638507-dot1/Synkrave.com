@@ -368,22 +368,14 @@ function LockedCustom() {
     <div className="rounded-xl border bg-card p-4">
       <p className="text-xs font-semibold tracking-widest text-muted-foreground">CUSTOM BLUEPRINT</p>
       <UpsellRow>
-        Describing your own system in plain language unlocks on Starter and above. Pick a starter template
-        below, or upgrade to write your own prompt.
+        Describing your own system in plain language unlocks on Starter and above. Pick a starter template below, or upgrade to write your
+        own prompt.
       </UpsellRow>
     </div>
   );
 }
 
-function FixedTemplateCard({
-  template,
-  canUseFreeform,
-  onChange,
-}: {
-  template: Template;
-  canUseFreeform: boolean;
-  onChange: () => void;
-}) {
+function FixedTemplateCard({ template, canUseFreeform, onChange }: { template: Template; canUseFreeform: boolean; onChange: () => void }) {
   return (
     <div className="rounded-xl border bg-card p-4">
       <div className="flex items-center justify-between">

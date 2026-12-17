@@ -94,7 +94,13 @@ export function AdminAiBalanceCard({ userId }: { userId: string }) {
               <label htmlFor="ai-topup" className="text-xs text-muted-foreground">
                 Balance you now have on the AI provider, in dollars
               </label>
-              <Input id="ai-topup" inputMode="decimal" placeholder="50.00" value={amount} onChange={(event) => setAmount(event.target.value)} />
+              <Input
+                id="ai-topup"
+                inputMode="decimal"
+                placeholder="50.00"
+                value={amount}
+                onChange={(event) => setAmount(event.target.value)}
+              />
               {add.isError && (
                 <p role="status" className="text-[13px] text-destructive">
                   Couldn&apos;t save. {describeApiError(add.error)}
@@ -119,7 +125,8 @@ export function AdminAiBalanceCard({ userId }: { userId: string }) {
 
       <p className="text-xs leading-[17px] text-muted-foreground">
         The provider has no balance API, so this is an estimate: your last entered amount minus the cost recorded since. Helper chat and
-        anything else we do not record is not counted, so it can read high. You get an email when it falls below $10 or under 7 days left, repeated every 3 days until you enter a new top-up.
+        anything else we do not record is not counted, so it can read high. You get an email when it falls below $10 or under 7 days left,
+        repeated every 3 days until you enter a new top-up.
       </p>
     </section>
   );

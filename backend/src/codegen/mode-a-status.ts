@@ -25,8 +25,10 @@ export function buildModeAStatus({ env, user, tablesPresent }: ModeAStatusInput)
   const missingTables = MODE_A_TABLES.filter((name) => !tablesPresent.includes(name));
   const problems: string[] = [];
   if (!enabled) problems.push("MODE_A_ENABLED is not on for this deployment.");
-  if (enabled && !allowedForYou) problems.push("You are not on MODE_A_ALLOWLIST (add your email or user id), or * is set while MODE_A_CHARGING is off.");
-  if (missingTables.length > 0) problems.push(`These tables are missing in the database: ${missingTables.join(", ")}. Run the SQL files from backend/manual-sql.`);
+  if (enabled && !allowedForYou)
+    problems.push("You are not on MODE_A_ALLOWLIST (add your email or user id), or * is set while MODE_A_CHARGING is off.");
+  if (missingTables.length > 0)
+    problems.push(`These tables are missing in the database: ${missingTables.join(", ")}. Run the SQL files from backend/manual-sql.`);
   if (!env.ANTHROPIC_API_KEY?.trim()) problems.push("ANTHROPIC_API_KEY is not set, so builds cannot run.");
   return {
     success: true as const,
@@ -54,4 +56,3 @@ export function buildModeAStatus({ env, user, tablesPresent }: ModeAStatusInput)
     problems,
   };
 }
-

@@ -62,7 +62,13 @@ export function expoPlan(spec: StoredBuildSpec): FilePlanGroup[] {
 
   const groups: FilePlanGroup[] = [];
   if (hasData) {
-    groups.push({ key: "data", title: "Sample data", paths: ["lib/data.ts"], contextPaths: ["lib/types.ts"], instructions: dataInstructions(spec) });
+    groups.push({
+      key: "data",
+      title: "Sample data",
+      paths: ["lib/data.ts"],
+      contextPaths: ["lib/types.ts"],
+      instructions: dataInstructions(spec),
+    });
   }
   for (let i = 0; i < routes.length; i += SCREENS_PER_GROUP) {
     const chunk = routes.slice(i, i + SCREENS_PER_GROUP);

@@ -32,15 +32,7 @@ function ratingClass(rating: number): string {
   return "border-destructive text-destructive";
 }
 
-function FeedbackCard({
-  row,
-  busy,
-  onChange,
-}: {
-  row: AdminFeedbackRow;
-  busy: boolean;
-  onChange: (status: FeedbackStatus) => void;
-}) {
+function FeedbackCard({ row, busy, onChange }: { row: AdminFeedbackRow; busy: boolean; onChange: (status: FeedbackStatus) => void }) {
   return (
     <li className="flex flex-col gap-1.5 rounded-xl border bg-card p-3">
       <div className="flex flex-wrap gap-1.5">
@@ -49,9 +41,7 @@ function FeedbackCard({
         <Badge label={row.status} className={row.status === "new" ? "border-brand text-brand" : "border-border text-muted-foreground"} />
       </div>
       <p className="mt-1 truncate text-sm font-semibold">{row.userEmail ?? "Account deleted"}</p>
-      <p className={cn("text-sm leading-5 break-words", row.comment === null && "text-muted-foreground")}>
-        {row.comment ?? "No comment."}
-      </p>
+      <p className={cn("text-sm leading-5 break-words", row.comment === null && "text-muted-foreground")}>{row.comment ?? "No comment."}</p>
       <p className="text-xs text-muted-foreground">{new Date(row.createdAt).toLocaleString()}</p>
       <div className="mt-1.5 flex flex-wrap gap-2">
         {STATUSES.filter((status) => status !== row.status).map((status) => (

@@ -109,7 +109,10 @@ function cronWarnings(files: FileMap): string[] {
   }
   const crons = (parsed as { crons?: unknown }).crons;
   if (!Array.isArray(crons)) return [];
-  const frequent = crons.filter((c): c is { path: string; schedule: string } => typeof c?.schedule === "string" && typeof c?.path === "string" && cronRunsMoreThanDaily(c.schedule));
+  const frequent = crons.filter(
+    (c): c is { path: string; schedule: string } =>
+      typeof c?.schedule === "string" && typeof c?.path === "string" && cronRunsMoreThanDaily(c.schedule),
+  );
   if (frequent.length === 0) return [];
   return [
     `This project has a schedule that runs more than once a day (${frequent.map((c) => c.schedule).join(", ")}). Vercel's free Hobby plan only allows schedules that run once a day, and a deployment with a more frequent one fails there. Use a Pro plan or change the schedule in vercel.json.`,
@@ -128,7 +131,8 @@ export function buildExportOf(input: { jobId: string; target: BuildTarget; appNa
 
   let totalBytes = 0;
   for (const file of files) {
-    if (!isSafePath(file.path) && file.path !== MARKER_FILE) throw new BuildExportError("nothing_to_export", "A file in this build has a path that cannot be exported.");
+    if (!isSafePath(file.path) && file.path !== MARKER_FILE)
+      throw new BuildExportError("nothing_to_export", "A file in this build has a path that cannot be exported.");
     totalBytes += Buffer.byteLength(file.content, "utf8");
   }
   if (totalBytes > FILE_LIMITS.maxTotalChars * 4) throw new BuildExportError("export_too_large", "This build is too large to export.");

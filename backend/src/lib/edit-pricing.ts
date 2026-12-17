@@ -63,11 +63,7 @@ let cachedLowestUsdPerCredit: number | undefined;
 const cachedUsdPerCreditByTier = new Map<MembershipTier, number>();
 
 function pricingNotConfigured(): HttpError {
-  return new HttpError(
-    500,
-    "edit_pricing_not_configured",
-    "Edit pricing is unavailable right now. Try again later.",
-  );
+  return new HttpError(500, "edit_pricing_not_configured", "Edit pricing is unavailable right now. Try again later.");
 }
 
 /**
@@ -107,8 +103,7 @@ export function getUsdPerCreditForTier(tier: MembershipTier): number {
     return cached;
   }
   const plan = PLANS[tier];
-  const usable =
-    plan !== undefined && plan.limit.kind === "monthly" && plan.limit.runs > 0 && plan.priceUsdMonthly > 0;
+  const usable = plan !== undefined && plan.limit.kind === "monthly" && plan.limit.runs > 0 && plan.priceUsdMonthly > 0;
   const value = usable ? plan.priceUsdMonthly / plan.limit.runs : getUsdPerCredit();
   if (!Number.isFinite(value) || value <= 0) {
     throw pricingNotConfigured();
@@ -170,19 +165,14 @@ export function sumUsage(usages: readonly EditTokenUsage[]): EditTokenUsage {
  * Pass `tier` (the paying user's current tier) for a strict 2x in that user's own credit
  * price. Omit it to keep the older behaviour (lowest paid credit price).
  */
-export function computeEditCharge(
-  apiModelId: string,
-  usage: EditTokenUsage,
-  tier?: MembershipTier,
-): EditCharge {
+export function computeEditCharge(apiModelId: string, usage: EditTokenUsage, tier?: MembershipTier): EditCharge {
   assertTokenCount(usage.inputTokens, "inputTokens");
   assertTokenCount(usage.outputTokens, "outputTokens");
 
   const rate = getModelRate(apiModelId);
   const usdPerCredit = tier === undefined ? getUsdPerCredit() : getUsdPerCreditForTier(tier);
 
-  const providerCost =
-    (usage.inputTokens * rate.inputUsdPerMTok + usage.outputTokens * rate.outputUsdPerMTok) / TOKENS_PER_MTOK;
+  const providerCost = (usage.inputTokens * rate.inputUsdPerMTok + usage.outputTokens * rate.outputUsdPerMTok) / TOKENS_PER_MTOK;
   const charged = providerCost * PROFIT_MARGIN_MULTIPLIER;
 
   // Wallet credits are whole numbers. Round UP so we never undercharge, with a floor of one

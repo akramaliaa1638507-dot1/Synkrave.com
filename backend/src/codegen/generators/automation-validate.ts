@@ -13,8 +13,16 @@ import { importsOf } from "./web-validate";
 const ALLOWED_IMPORT = /^@\/lib\/automation-types$/;
 
 const FORBIDDEN: ReadonlyArray<{ code: string; pattern: RegExp; message: string }> = [
-  { code: "network_in_step", pattern: /\bfetch\s*\(|\baxios\b|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b/, message: "Reaches the network directly. A step may only use ctx.connectors." },
-  { code: "env_in_step", pattern: /\bprocess\s*[.[]|\bimport\.meta\b|\bglobalThis\b/, message: "Reads the environment or the global object. A step must not." },
+  {
+    code: "network_in_step",
+    pattern: /\bfetch\s*\(|\baxios\b|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b/,
+    message: "Reaches the network directly. A step may only use ctx.connectors.",
+  },
+  {
+    code: "env_in_step",
+    pattern: /\bprocess\s*[.[]|\bimport\.meta\b|\bglobalThis\b/,
+    message: "Reads the environment or the global object. A step must not.",
+  },
   { code: "unsafe_code", pattern: /\beval\s*\(|\bnew\s+Function\s*\(|\brequire\s*\(/, message: "Uses eval, new Function or require." },
   { code: "timer_in_step", pattern: /\bsetTimeout\b|\bsetInterval\b/, message: "Uses a timer. The runner has its own time limit." },
 ];
@@ -47,16 +55,22 @@ export function validateAutomationFiles(files: readonly GeneratedFile[], spec: S
       problems.push(problem("missing_step", `Must contain the step with id "${step.id}".`));
     }
     if (step.kind === "unsupported" && !/skipped/.test(content)) {
-      problems.push(problem("unsupported_not_skipped", `"${step.id}" names a service with no connector. It must return status "skipped".`, "warning"));
+      problems.push(
+        problem("unsupported_not_skipped", `"${step.id}" names a service with no connector. It must return status "skipped".`, "warning"),
+      );
     }
-    if ((step.kind === "slack" || step.kind === "discord" || step.kind === "email" || step.kind === "http") && !new RegExp(`connectors\\s*\\.\\s*${step.kind}\\b`).test(content)) {
+    if (
+      (step.kind === "slack" || step.kind === "discord" || step.kind === "email" || step.kind === "http") &&
+      !new RegExp(`connectors\\s*\\.\\s*${step.kind}\\b`).test(content)
+    ) {
       problems.push(problem("connector_not_used", `"${step.id}" should use ctx.connectors.${step.kind}.`, "warning"));
     }
   }
   const known = new Set(planned.map((s) => s.id));
   for (const match of content.matchAll(/\bid\s*:\s*["'](step_[a-z0-9_]+)["']/g)) {
     const id = match[1];
-    if (id !== undefined && !known.has(id)) problems.push(problem("extra_step", `The step "${id}" is not in the spec. Remove it.`, "warning"));
+    if (id !== undefined && !known.has(id))
+      problems.push(problem("extra_step", `The step "${id}" is not in the spec. Remove it.`, "warning"));
   }
   return problems;
 }

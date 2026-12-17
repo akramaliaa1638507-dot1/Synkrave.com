@@ -5,7 +5,8 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-const ICON_HIT = "relative flex size-5 shrink-0 items-center justify-center outline-none after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring";
+const ICON_HIT =
+  "relative flex size-5 shrink-0 items-center justify-center outline-none after:absolute after:-inset-2 focus-visible:ring-2 focus-visible:ring-ring";
 
 /** A plain 20px header icon that links to another admin screen (no box around it). */
 export function HeaderIconLink({ href, label, children }: { href: string; label: string; children: ReactNode }) {
@@ -19,7 +20,13 @@ export function HeaderIconLink({ href, label, children }: { href: string; label:
 /** The plain refresh icon at the right of every admin header (no box around it). */
 export function RefreshButton({ onClick, refreshing }: { onClick: () => void; refreshing: boolean }) {
   return (
-    <button type="button" aria-label="Refresh" onClick={onClick} disabled={refreshing} className={cn(ICON_HIT, "text-muted-foreground disabled:opacity-60")}>
+    <button
+      type="button"
+      aria-label="Refresh"
+      onClick={onClick}
+      disabled={refreshing}
+      className={cn(ICON_HIT, "text-muted-foreground disabled:opacity-60")}
+    >
       <RefreshCw aria-hidden="true" className={cn("size-5", refreshing && "animate-spin")} />
     </button>
   );
@@ -46,7 +53,11 @@ export function AdminHeader({
 }) {
   return (
     <div className="mb-0.5 flex items-center justify-between gap-2">
-      <Link href={backHref} aria-label={backLabel} className="relative flex shrink-0 items-center outline-none after:absolute after:-inset-3 focus-visible:ring-2 focus-visible:ring-ring">
+      <Link
+        href={backHref}
+        aria-label={backLabel}
+        className="relative flex shrink-0 items-center outline-none after:absolute after:-inset-3 focus-visible:ring-2 focus-visible:ring-ring"
+      >
         <ArrowLeft aria-hidden="true" className="size-[22px]" />
       </Link>
       <h1 className="min-w-0 truncate text-[17px] font-semibold">{title}</h1>

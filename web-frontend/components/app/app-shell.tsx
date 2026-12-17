@@ -78,7 +78,7 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
   return (
     <div className="lg:pl-60">
       <Sidebar user={user} />
-        <div
+      <div
         style={keyboardOpen ? { height: keyboardHeight } : undefined}
         className={cn(
           "mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-3xl md:px-6",
@@ -110,7 +110,7 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
           {children}
         </main>
         {fixed && !keyboardOpen && <BottomTabs />}
-        </div>
+      </div>
     </div>
   );
 }
@@ -124,7 +124,12 @@ export function PlainShell({ children, tabs = false, user }: { children: ReactNo
   return (
     <div className={cn("bg-background text-foreground", tabs ? "h-dvh md:h-auto md:min-h-dvh" : "min-h-dvh", withSidebar && "lg:pl-60")}>
       {withSidebar && <Sidebar user={user} />}
-      <div className={cn("mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-2xl md:px-6", tabs ? "h-full md:h-auto md:min-h-dvh" : "min-h-dvh")}>
+      <div
+        className={cn(
+          "mx-auto flex w-full max-w-[480px] flex-col px-4 md:max-w-2xl md:px-6",
+          tabs ? "h-full md:h-auto md:min-h-dvh" : "min-h-dvh",
+        )}
+      >
         {tabs && (
           <header className={cn("hidden h-16 shrink-0 items-center md:flex", withSidebar && "lg:hidden")}>
             <TopNav />

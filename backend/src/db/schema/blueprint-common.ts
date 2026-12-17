@@ -102,12 +102,7 @@ export function idSet(items: ReadonlyArray<{ id?: string }>): Set<string> {
 }
 
 /** Empty `ref` is skipped here. Callers that require a value enforce that in the schema. */
-export function unknownRefIssues(
-  path: (string | number)[],
-  ref: string,
-  valid: ReadonlySet<string>,
-  what: string,
-): IntegrityIssue[] {
+export function unknownRefIssues(path: (string | number)[], ref: string, valid: ReadonlySet<string>, what: string): IntegrityIssue[] {
   if (ref === "" || valid.has(ref)) {
     return [];
   }

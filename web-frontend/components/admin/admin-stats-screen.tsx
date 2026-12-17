@@ -51,7 +51,13 @@ export function AdminStatsScreen({ userId }: { userId: string }) {
 
   return (
     <div className="flex flex-col gap-3 pb-12">
-      <AdminHeader title="Admin: Stats" backHref="/admin" backLabel="Back to users" onRefresh={() => void query.refetch()} refreshing={query.isFetching} />
+      <AdminHeader
+        title="Admin: Stats"
+        backHref="/admin"
+        backLabel="Back to users"
+        onRefresh={() => void query.refetch()}
+        refreshing={query.isFetching}
+      />
 
       {query.isPending && (
         <div className="flex justify-center py-8" aria-busy="true">
@@ -119,15 +125,12 @@ export function AdminStatsScreen({ userId }: { userId: string }) {
           <StatCard title="Feedback">
             <Fact label="Total" value={String(stats.feedback.total)} />
             <Fact label="Not yet reviewed" value={String(stats.feedback.unread)} />
-            <Fact
-              label="Average rating"
-              value={stats.feedback.total > 0 ? `${stats.feedback.averageRating} / 5` : "none yet"}
-            />
+            <Fact label="Average rating" value={stats.feedback.total > 0 ? `${stats.feedback.averageRating} / 5` : "none yet"} />
           </StatCard>
 
           <p className="mt-1 text-xs leading-[17px] text-muted-foreground">
-            Updated {new Date(stats.generatedAt).toLocaleString()}. No revenue figures yet. &quot;Signed in&quot; counts
-            last sign-ins only, and AI cost only includes generations that recorded one, so both can read low.
+            Updated {new Date(stats.generatedAt).toLocaleString()}. No revenue figures yet. &quot;Signed in&quot; counts last sign-ins only,
+            and AI cost only includes generations that recorded one, so both can read low.
           </p>
         </>
       )}

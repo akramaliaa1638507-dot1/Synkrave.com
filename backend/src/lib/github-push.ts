@@ -184,4 +184,4 @@ export async function pushToGitHub(options: PushOptions): Promise<PushResult> {
     created: info.created,
     unchanged: false,
   };
-      }
+}

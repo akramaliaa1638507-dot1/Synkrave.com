@@ -202,8 +202,6 @@ export function buildPatchUserMessage(blueprint: unknown, revision: number, inst
 /** Adds the one field the model may not set. Use on the tool's input before applying the patch. */
 export function withPatchServerFields(modelInput: unknown, baseRevision: number): Record<string, unknown> {
   const base =
-    typeof modelInput === "object" && modelInput !== null && !Array.isArray(modelInput)
-      ? (modelInput as Record<string, unknown>)
-      : {};
+    typeof modelInput === "object" && modelInput !== null && !Array.isArray(modelInput) ? (modelInput as Record<string, unknown>) : {};
   return { ...base, base_revision: baseRevision };
 }

@@ -26,7 +26,13 @@ import { failBuildJob, finishStep, groupStep, planStep, repairStep, validateStep
 /** The failure a model step reports when Mode A was switched off or paused while the build ran. */
 export function haltedFailure(): StepFailure | undefined {
   if (!isModeAHalted()) return undefined;
-  return { ok: false, skipped: false, code: "mode_a_stopped", message: "Building was paused by Synkrave, so this build was stopped.", detail: null };
+  return {
+    ok: false,
+    skipped: false,
+    code: "mode_a_stopped",
+    message: "Building was paused by Synkrave, so this build was stopped.",
+    detail: null,
+  };
 }
 
 export const BUILD_REQUESTED = "build/requested";
@@ -56,7 +62,9 @@ export const buildProjectJob = inngest.createFunction(
       await step.run("settle", () => settleBuildCharge(jobId));
       // Phase 21: one alert per failed build (ids and codes only). A deliberate stop is not an alert.
       if (result.code !== "mode_a_stopped") {
-        await step.run("report", () => reportModeA("build_failed", { job_id: jobId, code: result.code }, levelForBuildFailure(result.code)));
+        await step.run("report", () =>
+          reportModeA("build_failed", { job_id: jobId, code: result.code }, levelForBuildFailure(result.code)),
+        );
       }
       return { jobId, status: "failed" };
     };
@@ -74,7 +82,13 @@ export const buildProjectJob = inngest.createFunction(
       if (!checked.ok) return fail(checked);
       if (checked.errors === 0) break;
       if (!checked.canRepair || round === MAX_ROUNDS) {
-        return fail({ ok: false, skipped: false, code: "validation_failed", message: "The generated files did not pass the checks.", detail: checked.summary });
+        return fail({
+          ok: false,
+          skipped: false,
+          code: "validation_failed",
+          message: "The generated files did not pass the checks.",
+          detail: checked.summary,
+        });
       }
       const repaired = await step.run(`repair-${round}`, async () => haltedFailure() ?? repairStep(jobId));
       if (!repaired.ok) return fail(repaired);

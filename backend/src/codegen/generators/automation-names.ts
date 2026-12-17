@@ -67,9 +67,26 @@ export function triggerRoutesOf(spec: StoredBuildSpec): TriggerRoute[] {
     const slug = slugOf(trigger.id);
     if (trigger.type === "schedule") {
       const guess = parseSchedule(trigger.schedule ?? "");
-      return { id: trigger.id, type: trigger.type, description: trigger.description, slug, path: `/api/cron/${slug}`, file: `app/api/cron/${slug}/route.ts`, schedule: trigger.schedule ?? "", cron: guess.cron, cronExact: guess.exact };
+      return {
+        id: trigger.id,
+        type: trigger.type,
+        description: trigger.description,
+        slug,
+        path: `/api/cron/${slug}`,
+        file: `app/api/cron/${slug}/route.ts`,
+        schedule: trigger.schedule ?? "",
+        cron: guess.cron,
+        cronExact: guess.exact,
+      };
     }
-    return { id: trigger.id, type: trigger.type, description: trigger.description, slug, path: `/api/trigger/${slug}`, file: `app/api/trigger/${slug}/route.ts` };
+    return {
+      id: trigger.id,
+      type: trigger.type,
+      description: trigger.description,
+      slug,
+      path: `/api/trigger/${slug}`,
+      file: `app/api/trigger/${slug}/route.ts`,
+    };
   });
 }
 

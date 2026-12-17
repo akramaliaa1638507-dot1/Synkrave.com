@@ -56,9 +56,12 @@ export function AuthGate({
   }
 
   const content = renderSignedIn !== undefined ? renderSignedIn(user) : <HomeScreen user={user} />;
-  if (bare) return <PlainShell tabs={tabs} user={user}>
+  if (bare)
+    return (
+      <PlainShell tabs={tabs} user={user}>
         {content}
-      </PlainShell>;
+      </PlainShell>
+    );
   return (
     <AppShell user={user} layout={layout}>
       {content}

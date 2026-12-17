@@ -163,7 +163,11 @@ router.post(
     const job = await finishedJob(user.id, id);
     // Checked before anything about Vercel, so a mobile app never gets as far as the token.
     if (!DEPLOYABLE.has(job.target as BuildTarget)) {
-      throw new HttpError(422, "deploy_not_supported", "This kind of project can't be deployed to Vercel. Download it or push it to GitHub instead.");
+      throw new HttpError(
+        422,
+        "deploy_not_supported",
+        "This kind of project can't be deployed to Vercel. Download it or push it to GitHub instead.",
+      );
     }
 
     const connection = await loadVercelCredential(user.id);

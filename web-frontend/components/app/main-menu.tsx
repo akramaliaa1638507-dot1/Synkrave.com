@@ -1,6 +1,23 @@
 "use client";
 
-import { ChevronRight, Monitor, CreditCard, Cpu, Globe, Languages, LifeBuoy, LoaderCircle, Layers, LogOut, Menu, Repeat, Search, Smartphone, Users, X } from "lucide-react";
+import {
+  ChevronRight,
+  Monitor,
+  CreditCard,
+  Cpu,
+  Globe,
+  Languages,
+  LifeBuoy,
+  LoaderCircle,
+  Layers,
+  LogOut,
+  Menu,
+  Repeat,
+  Search,
+  Smartphone,
+  Users,
+  X,
+} from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
 import { useRef, useState } from "react";
@@ -164,7 +181,13 @@ export function MainMenu({ user }: { user: AuthUser }) {
                 <span className="block truncate text-sm font-medium">{user.displayName ?? user.email}</span>
                 <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs">
                   <span className="text-muted-foreground">{user.plan.name}</span>
-                  <span className={cn(level === "low" && "text-warning", level === "exhausted" && "text-destructive", level === "ok" && "text-muted-foreground")}>
+                  <span
+                    className={cn(
+                      level === "low" && "text-warning",
+                      level === "exhausted" && "text-destructive",
+                      level === "ok" && "text-muted-foreground",
+                    )}
+                  >
                     {allowanceText(user)}
                   </span>
                 </span>

@@ -65,7 +65,14 @@ export function cleanInstruction(raw: string): string | undefined {
 export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
   const instruction = cleanInstruction(input.instruction);
   if (instruction === undefined) {
-    return { ok: false, status: 400, code: "instruction_invalid", message: `Describe the change in 1 to ${MAX_INSTRUCTION_CHARS} characters.`, usage: ZERO_USAGE, costMicroUsd: 0 };
+    return {
+      ok: false,
+      status: 400,
+      code: "instruction_invalid",
+      message: `Describe the change in 1 to ${MAX_INSTRUCTION_CHARS} characters.`,
+      usage: ZERO_USAGE,
+      costMicroUsd: 0,
+    };
   }
 
   const paths = Object.keys(input.files).sort();
@@ -77,18 +84,35 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
 
   let usage = ZERO_USAGE;
   let feedback: string | undefined;
-  const fail = (status: number, code: string, message: string): ProposeResult => ({ ok: false, status, code, message, usage, costMicroUsd: costMicroUsd(input.model.rates, usage) });
+  const fail = (status: number, code: string, message: string): ProposeResult => ({
+    ok: false,
+    status,
+    code,
+    message,
+    usage,
+    costMicroUsd: costMicroUsd(input.model.rates, usage),
+  });
 
   for (let attempt = 0; attempt <= MAX_EDIT_REPAIRS; attempt += 1) {
     const userContent = buildEditPrompt({ paths, shown, instruction, ...(feedback === undefined ? {} : { feedback }) });
-    const worst = worstCaseCallMicroUsd(input.model.rates, EDIT_SYSTEM_PROMPT.length + specJson.length + userContent.length, input.maxTokens);
+    const worst = worstCaseCallMicroUsd(
+      input.model.rates,
+      EDIT_SYSTEM_PROMPT.length + specJson.length + userContent.length,
+      input.maxTokens,
+    );
     if (wouldPassCap(costMicroUsd(input.model.rates, usage), worst, input.capMicroUsd)) {
       return fail(402, "edit_cost_cap", "This fix reached its spending limit and was stopped. Try a smaller change.");
     }
 
     let called: EditCallResult;
     try {
-      called = await input.call({ apiModelId: input.model.apiModelId, systemPrompt: EDIT_SYSTEM_PROMPT, specJson, userContent, maxTokens: input.maxTokens });
+      called = await input.call({
+        apiModelId: input.model.apiModelId,
+        systemPrompt: EDIT_SYSTEM_PROMPT,
+        specJson,
+        userContent,
+        maxTokens: input.maxTokens,
+      });
     } catch (error) {
       const failedUsage = (error as { usage?: UsageTotals }).usage;
       if (failedUsage !== undefined) usage = addUsage(usage, failedUsage);
@@ -125,5 +149,9 @@ export async function proposeEdit(input: ProposeInput): Promise<ProposeResult> {
       attempts: attempt + 1,
     };
   }
-  return fail(422, "edit_invalid", "The AI engine could not make that change cleanly. Try describing it differently or asking for a smaller change.");
+  return fail(
+    422,
+    "edit_invalid",
+    "The AI engine could not make that change cleanly. Try describing it differently or asking for a smaller change.",
+  );
 }

@@ -12,7 +12,10 @@ const RESERVED_SLUGS = new Set(["api", "_next", "static", "public"]);
 
 /** "view_menu_page" becomes "menu-page". Ids only contain a to z, 0 to 9 and underscore, so this cannot collide. */
 export function slugOf(id: string): string {
-  const base = id.replace(/^[a-z]+_/, "").replace(/_/g, "-").replace(/^-+|-+$/g, "");
+  const base = id
+    .replace(/^[a-z]+_/, "")
+    .replace(/_/g, "-")
+    .replace(/^-+|-+$/g, "");
   const slug = base === "" ? "page" : base;
   return RESERVED_SLUGS.has(slug) ? `${slug}-page` : slug;
 }
@@ -97,5 +100,8 @@ export function packageNameOf(appName: string): string {
 
 /** Text that is safe on one line of markdown or a comment: no line breaks, backticks or angle brackets. */
 export function plainLine(text: string): string {
-  return text.replace(/[\r\n`<>]+/g, " ").replace(/\s+/g, " ").trim();
+  return text
+    .replace(/[\r\n`<>]+/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
 }

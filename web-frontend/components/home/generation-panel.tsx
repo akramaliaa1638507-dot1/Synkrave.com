@@ -27,12 +27,8 @@ export function GenerationPanel({
         <div className="flex items-start gap-3">
           <LoaderCircle aria-hidden="true" className="mt-0.5 size-5 shrink-0 animate-spin text-brand" />
           <div>
-            <p className="text-sm font-semibold">
-              {state.phase === "starting" ? "Starting your blueprint" : "Building your blueprint"}
-            </p>
-            <p className="mt-1 text-sm text-muted-foreground">
-              Keep this page open. If it fails, your credit or free run is returned.
-            </p>
+            <p className="text-sm font-semibold">{state.phase === "starting" ? "Starting your blueprint" : "Building your blueprint"}</p>
+            <p className="mt-1 text-sm text-muted-foreground">Keep this page open. If it fails, your credit or free run is returned.</p>
           </div>
         </div>
       )}
@@ -65,16 +61,10 @@ export function GenerationPanel({
             <CircleCheck aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
             <div>
               <p className="text-sm font-semibold">Your blueprint is ready</p>
-              {state.kind !== null && (
-                <p className="mt-1 text-sm text-muted-foreground">{CATEGORY_COPY[state.kind].tab} blueprint</p>
-              )}
-              {!state.usable && (
-                <p className="mt-1 text-sm text-warning">It came back incomplete. Try generating again.</p>
-              )}
+              {state.kind !== null && <p className="mt-1 text-sm text-muted-foreground">{CATEGORY_COPY[state.kind].tab} blueprint</p>}
+              {!state.usable && <p className="mt-1 text-sm text-warning">It came back incomplete. Try generating again.</p>}
               {state.usable && state.projectId === null && (
-                <p className="mt-1 text-sm text-warning">
-                  It could not be saved as a project yet. Your credit is not charged again.
-                </p>
+                <p className="mt-1 text-sm text-warning">It could not be saved as a project yet. Your credit is not charged again.</p>
               )}
             </div>
           </div>

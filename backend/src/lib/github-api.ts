@@ -33,7 +33,7 @@ export function permissionDenied(): HttpError {
   return new HttpError(
     422,
     "git_permission_denied",
-    "GitHub didn't allow this. Check that your token has the \"repo\" permission (or read and write access to repository contents).",
+    'GitHub didn\'t allow this. Check that your token has the "repo" permission (or read and write access to repository contents).',
   );
 }
 
@@ -52,12 +52,7 @@ export function str(value: unknown): string {
   return typeof value === "string" ? value : "";
 }
 
-export async function api(
-  token: string,
-  method: string,
-  path: string,
-  body?: Record<string, unknown>,
-): Promise<GitHubResult> {
+export async function api(token: string, method: string, path: string, body?: Record<string, unknown>): Promise<GitHubResult> {
   const headers: Record<string, string> = {
     Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
@@ -91,8 +86,7 @@ export async function api(
     data = null;
   }
 
-  const rateLimited =
-    response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0");
+  const rateLimited = response.status === 429 || (response.status === 403 && response.headers.get("x-ratelimit-remaining") === "0");
   return { status: response.status, data, rateLimited };
 }
 
@@ -108,11 +102,7 @@ export function expectStatus(result: GitHubResult, ok: number[]): Record<string,
     throw new HttpError(429, "git_provider_rate_limited", "GitHub is limiting requests right now. Try again in a few minutes.");
   }
   if (result.status === 401) {
-    throw new HttpError(
-      409,
-      "git_token_rejected",
-      "GitHub no longer accepts your saved token. Disconnect GitHub and connect it again.",
-    );
+    throw new HttpError(409, "git_token_rejected", "GitHub no longer accepts your saved token. Disconnect GitHub and connect it again.");
   }
   if (result.status === 403) {
     throw permissionDenied();

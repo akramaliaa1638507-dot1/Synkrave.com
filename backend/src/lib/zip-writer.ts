@@ -120,9 +120,7 @@ function pack(data: Buffer): { method: number; compressed: Buffer } {
     return { method: METHOD_STORE, compressed: data };
   }
   const deflated = deflateRawSync(data, { level: 9 });
-  return deflated.length < data.length
-    ? { method: METHOD_DEFLATE, compressed: deflated }
-    : { method: METHOD_STORE, compressed: data };
+  return deflated.length < data.length ? { method: METHOD_DEFLATE, compressed: deflated } : { method: METHOD_STORE, compressed: data };
 }
 
 /**

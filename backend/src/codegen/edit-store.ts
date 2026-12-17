@@ -40,7 +40,11 @@ export async function loadSpecOf(specId: string): Promise<StoredBuildSpec | unde
 }
 
 export async function loadFileMap(jobId: string, reader: Reader = db): Promise<FileMap> {
-  const rows = await reader.select({ path: buildFiles.path, content: buildFiles.content }).from(buildFiles).where(eq(buildFiles.jobId, jobId)).orderBy(asc(buildFiles.path));
+  const rows = await reader
+    .select({ path: buildFiles.path, content: buildFiles.content })
+    .from(buildFiles)
+    .where(eq(buildFiles.jobId, jobId))
+    .orderBy(asc(buildFiles.path));
   return Object.fromEntries(rows.map((r: { path: string; content: string }) => [r.path, r.content]));
 }
 
@@ -50,12 +54,20 @@ export async function countEdits(jobId: string): Promise<number> {
 }
 
 export async function hasOpenProposal(jobId: string): Promise<boolean> {
-  const [row] = await db.select({ id: buildEdits.id }).from(buildEdits).where(and(eq(buildEdits.jobId, jobId), eq(buildEdits.status, "proposed"))).limit(1);
+  const [row] = await db
+    .select({ id: buildEdits.id })
+    .from(buildEdits)
+    .where(and(eq(buildEdits.jobId, jobId), eq(buildEdits.status, "proposed")))
+    .limit(1);
   return row !== undefined;
 }
 
 export async function getEdit(userId: string, jobId: string, editId: string): Promise<BuildEditRow | undefined> {
-  const [row] = await db.select().from(buildEdits).where(and(eq(buildEdits.id, editId), eq(buildEdits.jobId, jobId), eq(buildEdits.userId, userId))).limit(1);
+  const [row] = await db
+    .select()
+    .from(buildEdits)
+    .where(and(eq(buildEdits.id, editId), eq(buildEdits.jobId, jobId), eq(buildEdits.userId, userId)))
+    .limit(1);
   return row;
 }
 
@@ -73,7 +85,9 @@ interface NewEditBase {
   costMicroUsd: number;
 }
 
-export async function insertProposal(input: NewEditBase & { summary: string; note: string | undefined; ops: EditOp[]; changes: FileChange[] }): Promise<BuildEditRow> {
+export async function insertProposal(
+  input: NewEditBase & { summary: string; note: string | undefined; ops: EditOp[]; changes: FileChange[] },
+): Promise<BuildEditRow> {
   const [row] = await db
     .insert(buildEdits)
     .values({
@@ -121,8 +135,7 @@ export async function insertFailedAttempt(input: NewEditBase & { errorCode: stri
 }
 
 export type DecisionResult =
-  | { ok: true; edit: BuildEditRow; changes: FileChange[] }
-  | { ok: false; status: number; code: string; message: string };
+  { ok: true; edit: BuildEditRow; changes: FileChange[] } | { ok: false; status: number; code: string; message: string };
 
 const refuse = (status: number, code: string, message: string): DecisionResult => ({ ok: false, status, code, message });
 
@@ -142,7 +155,12 @@ async function writeFile(tx: Tx, jobId: string, path: string, content: string | 
     .onConflictDoUpdate({ target: [buildFiles.jobId, buildFiles.path], set: { content, bytes: Buffer.byteLength(content, "utf8") } });
 }
 
-async function setStatus(tx: Tx, editId: string, status: BuildEditStatus, extra: { before?: Record<string, string | null> } = {}): Promise<BuildEditRow> {
+async function setStatus(
+  tx: Tx,
+  editId: string,
+  status: BuildEditStatus,
+  extra: { before?: Record<string, string | null> } = {},
+): Promise<BuildEditRow> {
   const [row] = await tx
     .update(buildEdits)
     .set({ status, decidedAt: new Date(), ...(extra.before === undefined ? {} : { before: extra.before }) })
@@ -155,7 +173,11 @@ async function setStatus(tx: Tx, editId: string, status: BuildEditStatus, extra:
 export async function acceptEdit(userId: string, jobId: string, editId: string, target: BuildTarget): Promise<DecisionResult> {
   return db.transaction(async (tx: Tx) => {
     if ((await lockJob(tx, jobId))?.userId !== userId) return refuse(404, "not_found", "That build doesn't exist.");
-    const [edit] = await tx.select().from(buildEdits).where(and(eq(buildEdits.id, editId), eq(buildEdits.jobId, jobId))).limit(1);
+    const [edit] = await tx
+      .select()
+      .from(buildEdits)
+      .where(and(eq(buildEdits.id, editId), eq(buildEdits.jobId, jobId)))
+      .limit(1);
     if (edit === undefined) return refuse(404, "edit_not_found", "That fix doesn't exist.");
     if (edit.status !== "proposed") return refuse(409, "edit_not_open", "That fix was already decided.");
 
@@ -174,7 +196,11 @@ export async function acceptEdit(userId: string, jobId: string, editId: string, 
 export async function rejectEdit(userId: string, jobId: string, editId: string): Promise<DecisionResult> {
   return db.transaction(async (tx: Tx) => {
     if ((await lockJob(tx, jobId))?.userId !== userId) return refuse(404, "not_found", "That build doesn't exist.");
-    const [edit] = await tx.select().from(buildEdits).where(and(eq(buildEdits.id, editId), eq(buildEdits.jobId, jobId))).limit(1);
+    const [edit] = await tx
+      .select()
+      .from(buildEdits)
+      .where(and(eq(buildEdits.id, editId), eq(buildEdits.jobId, jobId)))
+      .limit(1);
     if (edit === undefined) return refuse(404, "edit_not_found", "That fix doesn't exist.");
     if (edit.status !== "proposed") return refuse(409, "edit_not_open", "That fix was already decided.");
     return { ok: true, edit: await setStatus(tx, editId, "rejected"), changes: [] };
@@ -199,6 +225,10 @@ export async function undoEdit(userId: string, jobId: string, editId: string): P
     const current = await loadFileMap(jobId, tx);
     const restored = revertFiles(current, before);
     for (const path of Object.keys(before)) await writeFile(tx, jobId, path, restored[path]);
-    return { ok: true, edit: await setStatus(tx, editId, "undone"), changes: changesOf(Object.fromEntries(Object.keys(before).map((p) => [p, current[p] ?? null])), restored) };
+    return {
+      ok: true,
+      edit: await setStatus(tx, editId, "undone"),
+      changes: changesOf(Object.fromEntries(Object.keys(before).map((p) => [p, current[p] ?? null])), restored),
+    };
   });
 }

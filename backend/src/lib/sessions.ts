@@ -64,13 +64,7 @@ async function pruneSessions(userId: string): Promise<void> {
     await db
       .delete(sessions)
       .where(
-        and(
-          eq(sessions.userId, userId),
-          or(
-            sql`${sessions.expiresAt} < now()`,
-            sql`${sessions.revokedAt} < now() - interval '30 days'`,
-          ),
-        ),
+        and(eq(sessions.userId, userId), or(sql`${sessions.expiresAt} < now()`, sql`${sessions.revokedAt} < now() - interval '30 days'`)),
       );
 
     const newest = db
@@ -193,4 +187,4 @@ export async function revokeAllSessions(userId: string): Promise<void> {
   } catch (error) {
     console.error("[sessions] revokeAllSessions failed", { userId, error });
   }
-      }
+}

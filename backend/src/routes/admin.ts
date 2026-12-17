@@ -85,7 +85,10 @@ router.get(
       .limit(limit)
       .offset(offset);
 
-    const [totalRow] = await db.select({ count: sql<number>`count(*)::int` }).from(users).where(search);
+    const [totalRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(users)
+      .where(search);
     const total = totalRow?.count ?? 0;
 
     res.setHeader("Cache-Control", "private, no-store");
@@ -253,21 +256,14 @@ router.patch(
       }
 
       // Never let the last working admin lock everyone out of the panel.
-      const losesAdmin =
-        before.role === "admin" &&
-        before.disabledAt === null &&
-        (input.role === "user" || input.disabled === true);
+      const losesAdmin = before.role === "admin" && before.disabledAt === null && (input.role === "user" || input.disabled === true);
       if (losesAdmin) {
         const [others] = await tx
           .select({ count: sql<number>`count(*)::int` })
           .from(users)
           .where(and(eq(users.role, "admin"), isNull(users.disabledAt), ne(users.id, targetId)));
         if ((others?.count ?? 0) === 0) {
-          throw new HttpError(
-            409,
-            "last_admin",
-            "This is the only active admin. Make another admin first, then change this one.",
-          );
+          throw new HttpError(409, "last_admin", "This is the only active admin. Make another admin first, then change this one.");
         }
       }
 
@@ -317,11 +313,7 @@ router.post(
 
     // The grant and its audit row commit together or not at all.
     const result = await db.transaction(async (tx: any) => {
-      const [target] = await tx
-        .select({ id: users.id, email: users.email })
-        .from(users)
-        .where(eq(users.id, targetId))
-        .limit(1);
+      const [target] = await tx.select({ id: users.id, email: users.email }).from(users).where(eq(users.id, targetId)).limit(1);
 
       if (target === undefined) {
         throw new HttpError(404, "user_not_found", "No user with that id.");
@@ -380,11 +372,7 @@ router.get(
     if (input.query) {
       const pattern = `%${escapeLike(input.query)}%`;
       conditions.push(
-        or(
-          ilike(adminAuditLog.actorEmail, pattern),
-          ilike(adminAuditLog.targetEmail, pattern),
-          ilike(adminAuditLog.reason, pattern),
-        ),
+        or(ilike(adminAuditLog.actorEmail, pattern), ilike(adminAuditLog.targetEmail, pattern), ilike(adminAuditLog.reason, pattern)),
       );
     }
     const where = conditions.length ? and(...conditions) : undefined;
@@ -409,7 +397,10 @@ router.get(
       .limit(limit)
       .offset(offset);
 
-    const [totalRow] = await db.select({ count: sql<number>`count(*)::int` }).from(adminAuditLog).where(where);
+    const [totalRow] = await db
+      .select({ count: sql<number>`count(*)::int` })
+      .from(adminAuditLog)
+      .where(where);
     const total = totalRow?.count ?? 0;
 
     res.setHeader("Cache-Control", "private, no-store");
@@ -487,11 +478,7 @@ router.patch(
         return before;
       }
 
-      const [after] = await tx
-        .update(feedback)
-        .set({ status: input.status })
-        .where(eq(feedback.id, feedbackId))
-        .returning();
+      const [after] = await tx.update(feedback).set({ status: input.status }).where(eq(feedback.id, feedbackId)).returning();
 
       await recordAdminAction(tx, {
         actor: { id: actingAdmin.id, email: actingAdmin.email },

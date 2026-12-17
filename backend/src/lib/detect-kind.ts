@@ -33,20 +33,36 @@ const HUMAN_AGENT = /\b(real estate|estate|travel|insurance|talent|shipping|lett
 
 const RULES: readonly Rule[] = [
   // Website (English, then Urdu and Hindi words)
-  { bucket: "web", pattern: /\b(web ?sites?|web ?pages?|landing pages?|home ?page|portfolio|blog|online store|storefront|web ?shop|site)\b/g, weight: 1 },
+  {
+    bucket: "web",
+    pattern: /\b(web ?sites?|web ?pages?|landing pages?|home ?page|portfolio|blog|online store|storefront|web ?shop|site)\b/g,
+    weight: 1,
+  },
   { bucket: "web", pattern: /(ویب سائٹ|ویبسائٹ|ویب سائیٹ|سائٹ|वेबसाइट|वेबसाईट|साइट)/g, weight: 1 },
 
   // Mobile app
-  { bucket: "app", pattern: /\b(mobile apps?|mobile applications?|android|ios|iphone|ipad|react native|expo|play store|app store|apps?)\b/g, weight: 1 },
+  {
+    bucket: "app",
+    pattern: /\b(mobile apps?|mobile applications?|android|ios|iphone|ipad|react native|expo|play store|app store|apps?)\b/g,
+    weight: 1,
+  },
   { bucket: "app", pattern: /(ایپ|ایپلیکیشن|ऐप|एप्प|एप|ऐप्प)/g, weight: 1 },
 
   // Sign-in and stored data. Only counts together with website words, so "login" alone decides nothing.
-  { bucket: "account", pattern: /\b(log ?in|sign ?in|sign ?up|members?|memberships?|user accounts?|accounts?|dashboards?|portals?|admin panel|database)\b/g, weight: 1 },
+  {
+    bucket: "account",
+    pattern: /\b(log ?in|sign ?in|sign ?up|members?|memberships?|user accounts?|accounts?|dashboards?|portals?|admin panel|database)\b/g,
+    weight: 1,
+  },
   { bucket: "account", pattern: /(لاگ ان|ممبر|اکاؤنٹ|लॉगिन|मेंबर|अकाउंट)/g, weight: 1 },
 
   // Automation
   { bucket: "automation", pattern: /\b(automat\w*|workflows?|zapier|n8n|make\.com|webhooks?)\b/g, weight: 2 },
-  { bucket: "automation", pattern: /\b(whenever|every time|new (lead|order|form|email|submission)s?|slack|crm|google sheets|airtable)\b/g, weight: 1 },
+  {
+    bucket: "automation",
+    pattern: /\b(whenever|every time|new (lead|order|form|email|submission)s?|slack|crm|google sheets|airtable)\b/g,
+    weight: 1,
+  },
   { bucket: "automation", pattern: /(آٹومیشن|خودکار|ऑटोमेशन|स्वचालित)/g, weight: 2 },
 
   // AI agent
@@ -69,11 +85,7 @@ function scores(text: string): Record<Bucket, number> {
 }
 
 export function detectKind(prompt: string): BlueprintKind | null {
-  const text = prompt
-    .toLowerCase()
-    .replace(WEB_APP_PHRASE, " website ")
-    .replace(HUMAN_AGENT, " ")
-    .trim();
+  const text = prompt.toLowerCase().replace(WEB_APP_PHRASE, " website ").replace(HUMAN_AGENT, " ").trim();
   if (text.length < MIN_DETECT_CHARS) return null;
 
   const found = scores(text);

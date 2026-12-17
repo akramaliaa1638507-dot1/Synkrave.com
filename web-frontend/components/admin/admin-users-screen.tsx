@@ -90,7 +90,12 @@ export function AdminUsersScreen({ userId }: { userId: string }) {
           className="min-w-0 flex-1 bg-transparent py-2 text-base outline-none placeholder:text-muted-foreground/60"
         />
         {input !== "" && (
-          <button type="button" aria-label="Clear search" onClick={() => setInput("")} className="rounded p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <button
+            type="button"
+            aria-label="Clear search"
+            onClick={() => setInput("")}
+            className="rounded p-1 outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             <X aria-hidden="true" className="size-4 text-muted-foreground" />
           </button>
         )}

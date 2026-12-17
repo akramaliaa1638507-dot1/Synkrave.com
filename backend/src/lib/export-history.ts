@@ -35,10 +35,7 @@ export async function startExport(input: {
 }
 
 export async function completeExport(id: string, destination: string): Promise<void> {
-  await db
-    .update(exportHistory)
-    .set({ status: "completed", destination, completedAt: new Date() })
-    .where(eq(exportHistory.id, id));
+  await db.update(exportHistory).set({ status: "completed", destination, completedAt: new Date() }).where(eq(exportHistory.id, id));
 }
 
 export async function failExport(id: string, message: string): Promise<void> {

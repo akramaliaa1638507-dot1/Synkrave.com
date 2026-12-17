@@ -45,7 +45,8 @@ export function importsOf(source: string): string[] {
   return [...found];
 }
 
-const NEEDS_DEFAULT = (path: string) => /^app\/(?:.+\/)?page\.tsx$/.test(path) || path === "components/SiteHeader.tsx" || path === "components/SiteFooter.tsx";
+const NEEDS_DEFAULT = (path: string) =>
+  /^app\/(?:.+\/)?page\.tsx$/.test(path) || path === "components/SiteHeader.tsx" || path === "components/SiteFooter.tsx";
 
 export function validateWebFiles(files: readonly GeneratedFile[], spec: StoredBuildSpec): FileProblem[] {
   const problems: FileProblem[] = [];
@@ -56,7 +57,9 @@ export function validateWebFiles(files: readonly GeneratedFile[], spec: StoredBu
 
     for (const specifier of importsOf(content)) {
       if (!ALLOWED_IMPORT.test(specifier)) {
-        problems.push(problem(path, "unknown_dependency", `Imports "${specifier}". Only next, react, react-dom and project files are allowed.`));
+        problems.push(
+          problem(path, "unknown_dependency", `Imports "${specifier}". Only next, react, react-dom and project files are allowed.`),
+        );
       }
     }
 

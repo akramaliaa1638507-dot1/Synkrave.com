@@ -17,8 +17,16 @@ const MODEL_FILES = new Set(["lib/tools.ts", "lib/knowledge.ts"]);
 const ALLOWED_IMPORT = /^@\/lib\/(?:agent-types|types|knowledge)$/;
 
 const FORBIDDEN: ReadonlyArray<{ code: string; pattern: RegExp; message: string }> = [
-  { code: "network_in_tool", pattern: /\bfetch\s*\(|\baxios\b|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b/, message: "Makes a network request. Tools may only use sample data in this version." },
-  { code: "env_in_tool", pattern: /\bprocess\s*[.[]|\bimport\.meta\b|\bglobalThis\b/, message: "Reads the environment or the global object. Tools must not." },
+  {
+    code: "network_in_tool",
+    pattern: /\bfetch\s*\(|\baxios\b|\bXMLHttpRequest\b|\bWebSocket\b|\bEventSource\b|\bsendBeacon\b/,
+    message: "Makes a network request. Tools may only use sample data in this version.",
+  },
+  {
+    code: "env_in_tool",
+    pattern: /\bprocess\s*[.[]|\bimport\.meta\b|\bglobalThis\b/,
+    message: "Reads the environment or the global object. Tools must not.",
+  },
   { code: "unsafe_code", pattern: /\beval\s*\(|\bnew\s+Function\s*\(|\brequire\s*\(/, message: "Uses eval, new Function or require." },
   { code: "timer_in_tool", pattern: /\bsetTimeout\b|\bsetInterval\b/, message: "Uses a timer. Tools must return at once." },
 ];
@@ -39,7 +47,13 @@ export function validateAgentFiles(files: readonly GeneratedFile[], spec: Stored
     if (!MODEL_FILES.has(path)) continue;
     for (const specifier of importsOf(content)) {
       if (!ALLOWED_IMPORT.test(specifier)) {
-        problems.push(problem(path, "unknown_dependency", `Imports "${specifier}". Only "@/lib/agent-types", "@/lib/types" and "@/lib/knowledge" are allowed here.`));
+        problems.push(
+          problem(
+            path,
+            "unknown_dependency",
+            `Imports "${specifier}". Only "@/lib/agent-types", "@/lib/types" and "@/lib/knowledge" are allowed here.`,
+          ),
+        );
       }
     }
     for (const rule of FORBIDDEN) {
@@ -58,7 +72,14 @@ export function validateAgentFiles(files: readonly GeneratedFile[], spec: Stored
         problems.push(problem("lib/tools.ts", "missing_tool", `Must contain the tool named "${tool.name}".`));
       }
       if (toolHasOutsideEffect(tool) && !/demo only/i.test(tools)) {
-        problems.push(problem("lib/tools.ts", "effect_not_labelled", `"${tool.name}" sounds like it acts outside the chat. Its result must start with "Demo only:".`, "warning"));
+        problems.push(
+          problem(
+            "lib/tools.ts",
+            "effect_not_labelled",
+            `"${tool.name}" sounds like it acts outside the chat. Its result must start with "Demo only:".`,
+            "warning",
+          ),
+        );
       }
     }
     const declared = [...tools.matchAll(/\bname\s*:\s*["']([a-zA-Z0-9_-]+)["']/g)].map((m) => m[1]);

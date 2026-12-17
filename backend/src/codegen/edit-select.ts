@@ -9,12 +9,53 @@ import { MAX_CONTEXT_CHARS, MAX_CONTEXT_FILES } from "./edit-limits";
  */
 
 const STOP_WORDS = new Set([
-  "the", "and", "for", "that", "this", "with", "from", "have", "has", "are", "was", "can", "you", "make", "change", "add", "remove", "please",
-  "should", "would", "could", "into", "when", "then", "also", "more", "less", "like", "want", "need", "text", "page", "app", "use", "its", "not",
+  "the",
+  "and",
+  "for",
+  "that",
+  "this",
+  "with",
+  "from",
+  "have",
+  "has",
+  "are",
+  "was",
+  "can",
+  "you",
+  "make",
+  "change",
+  "add",
+  "remove",
+  "please",
+  "should",
+  "would",
+  "could",
+  "into",
+  "when",
+  "then",
+  "also",
+  "more",
+  "less",
+  "like",
+  "want",
+  "need",
+  "text",
+  "page",
+  "app",
+  "use",
+  "its",
+  "not",
 ]);
 
 function wordsOf(text: string): string[] {
-  return [...new Set(text.toLowerCase().split(/[^a-z0-9]+/).filter((w) => w.length >= 3 && !STOP_WORDS.has(w)))];
+  return [
+    ...new Set(
+      text
+        .toLowerCase()
+        .split(/[^a-z0-9]+/)
+        .filter((w) => w.length >= 3 && !STOP_WORDS.has(w)),
+    ),
+  ];
 }
 
 function countUpTo(text: string, word: string, max: number): number {

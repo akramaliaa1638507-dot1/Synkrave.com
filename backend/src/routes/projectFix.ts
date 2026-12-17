@@ -3,12 +3,7 @@ import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { db, projects } from "../db";
 import { assertEditableBlueprint, normalizeInstruction } from "../lib/blueprint-edit";
-import {
-  buildFixInstruction,
-  checkBlueprintHealth,
-  describeFixForHistory,
-  selectFixBatch,
-} from "../lib/blueprint-health";
+import { buildFixInstruction, checkBlueprintHealth, describeFixForHistory, selectFixBatch } from "../lib/blueprint-health";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { assertPaidEditTier, runPaidEdit, sendRevisionConflict } from "../lib/run-paid-edit";
 import { getAuth, requireAuth } from "../middleware/auth";
@@ -92,11 +87,7 @@ router.post(
     const batch = selectFixBatch(report, input.issueIds);
     if (batch.length === 0) {
       if (input.issueIds !== undefined && report.total > 0) {
-        throw new HttpError(
-          409,
-          "issues_not_found",
-          "Those problems are no longer in the blueprint. Run the check again.",
-        );
+        throw new HttpError(409, "issues_not_found", "Those problems are no longer in the blueprint. Run the check again.");
       }
       throw new HttpError(409, "nothing_to_fix", "No problems found. There is nothing to fix.");
     }

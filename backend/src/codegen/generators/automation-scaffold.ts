@@ -31,9 +31,21 @@ export function packageJson(spec: StoredBuildSpec): string {
 const TSCONFIG = JSON.stringify(
   {
     compilerOptions: {
-      target: "ES2022", lib: ["dom", "dom.iterable", "esnext"], allowJs: false, skipLibCheck: true, strict: true, noEmit: true,
-      esModuleInterop: true, module: "esnext", moduleResolution: "bundler", resolveJsonModule: true, isolatedModules: true,
-      jsx: "react-jsx", incremental: true, plugins: [{ name: "next" }], paths: { "@/*": ["./*"] },
+      target: "ES2022",
+      lib: ["dom", "dom.iterable", "esnext"],
+      allowJs: false,
+      skipLibCheck: true,
+      strict: true,
+      noEmit: true,
+      esModuleInterop: true,
+      module: "esnext",
+      moduleResolution: "bundler",
+      resolveJsonModule: true,
+      isolatedModules: true,
+      jsx: "react-jsx",
+      incremental: true,
+      plugins: [{ name: "next" }],
+      paths: { "@/*": ["./*"] },
     },
     include: ["next-env.d.ts", "**/*.ts", "**/*.tsx", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
     exclude: ["node_modules"],
@@ -52,7 +64,9 @@ export function configFile(spec: StoredBuildSpec): string {
     "export const automationName = " + JSON.stringify(spec.app_name) + ";",
     "export const automationSummary = " + JSON.stringify(spec.summary) + ";",
     "",
-    "export const triggers: ReadonlyArray<{ id: string; type: string; description: string; path: string }> = " + JSON.stringify(triggers, null, 2) + ";",
+    "export const triggers: ReadonlyArray<{ id: string; type: string; description: string; path: string }> = " +
+      JSON.stringify(triggers, null, 2) +
+      ";",
     "",
     "export const steps: ReadonlyArray<{ id: string; title: string; action: string }> = " + JSON.stringify(steps, null, 2) + ";",
     "",
@@ -88,7 +102,9 @@ export function vercelJson(spec: StoredBuildSpec): string | undefined {
 }
 
 function stepsNote(kind: ConnectorKind, title: string): string {
-  return kind === "unsupported" ? `- Step "${plainLine(title)}": the service it names has no connector in this version, so the step is skipped and says so.` : "";
+  return kind === "unsupported"
+    ? `- Step "${plainLine(title)}": the service it names has no connector in this version, so the step is skipped and says so.`
+    : "";
 }
 
 export function readme(spec: StoredBuildSpec): string {
@@ -96,14 +112,23 @@ export function readme(spec: StoredBuildSpec): string {
   const triggerLines = triggers
     .map((t) => {
       if (t.type === "schedule") {
-        const note = t.cronExact === true ? "" : ` The schedule text "${plainLine(t.schedule ?? "")}" could not be fully understood, so check this line in vercel.json.`;
+        const note =
+          t.cronExact === true
+            ? ""
+            : ` The schedule text "${plainLine(t.schedule ?? "")}" could not be fully understood, so check this line in vercel.json.`;
         return `- ${plainLine(t.description)}: runs on the schedule \`${t.cron}\` (UTC) through \`${t.path}\`.${note}`;
       }
       return `- ${plainLine(t.description)}: send a POST to \`${t.path}\` with the header \`x-webhook-secret\`.`;
     })
     .join("\n");
-  const skipped = stepsOf(spec).map((s) => stepsNote(s.kind, s.title)).filter((l) => l !== "").join("\n");
-  const connectorLines = (Object.keys(CONNECTOR_LABEL) as ConnectorKind[]).filter((k) => k !== "none" && k !== "unsupported").map((k) => `- ${CONNECTOR_LABEL[k]}`).join("\n");
+  const skipped = stepsOf(spec)
+    .map((s) => stepsNote(s.kind, s.title))
+    .filter((l) => l !== "")
+    .join("\n");
+  const connectorLines = (Object.keys(CONNECTOR_LABEL) as ConnectorKind[])
+    .filter((k) => k !== "none" && k !== "unsupported")
+    .map((k) => `- ${CONNECTOR_LABEL[k]}`)
+    .join("\n");
   return `# ${plainLine(spec.app_name)}
 
 ${plainLine(spec.summary)}

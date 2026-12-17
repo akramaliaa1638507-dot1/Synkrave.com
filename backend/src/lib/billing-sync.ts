@@ -1,13 +1,6 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod/v4";
-import {
-  subscriptions,
-  subscriptionStatus,
-  users,
-  type BillingInterval,
-  type MembershipTier,
-  type SubscriptionStatus,
-} from "../db";
+import { subscriptions, subscriptionStatus, users, type BillingInterval, type MembershipTier, type SubscriptionStatus } from "../db";
 import { TIER_ORDER, getPlan, getPlanVariants, tierRank } from "../config/plans";
 import { grantTokens } from "./tokenWallet";
 
@@ -205,9 +198,7 @@ export async function applyPaymentSuccess(tx: any, payload: any): Promise<void> 
       billingInterval: subscriptions.billingInterval,
     })
     .from(subscriptions)
-    .where(
-      and(eq(subscriptions.provider, PROVIDER), eq(subscriptions.providerSubscriptionId, String(subscriptionId))),
-    )
+    .where(and(eq(subscriptions.provider, PROVIDER), eq(subscriptions.providerSubscriptionId, String(subscriptionId))))
     .limit(1);
 
   if (subscription === undefined) {
@@ -240,9 +231,7 @@ export async function applyPaymentSuccess(tx: any, payload: any): Promise<void> 
     await tx
       .update(subscriptions)
       .set({ lastPaymentCurrency: currency, lastPaymentAmountMinor: total })
-      .where(
-        and(eq(subscriptions.provider, PROVIDER), eq(subscriptions.providerSubscriptionId, String(subscriptionId))),
-      );
+      .where(and(eq(subscriptions.provider, PROVIDER), eq(subscriptions.providerSubscriptionId, String(subscriptionId))));
   }
 
   await syncUserTier(tx, subscription.userId);

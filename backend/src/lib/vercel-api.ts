@@ -95,7 +95,10 @@ export interface DeployOptions {
  * `hint` is anything stable and unique per Synkrave project, normally the project id.
  */
 export function vercelProjectName(slug: string, hint: string): string {
-  const suffix = (hint ?? "").toLowerCase().replace(/[^a-z0-9]/g, "").slice(0, 8);
+  const suffix = (hint ?? "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]/g, "")
+    .slice(0, 8);
   const base = (slug ?? "")
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, "-")
@@ -214,7 +217,11 @@ function expectStatus(result: VercelResult, ok: number[], context: "verify" | "c
     case 400:
     case 422:
       if (context === "create") {
-        throw new HttpError(422, "vercel_deploy_rejected", "Vercel rejected the preview files. Try again, or contact support if it keeps happening.");
+        throw new HttpError(
+          422,
+          "vercel_deploy_rejected",
+          "Vercel rejected the preview files. Try again, or contact support if it keeps happening.",
+        );
       }
       throw unreachable();
     default:
@@ -246,11 +253,19 @@ export async function verifyVercelToken(auth: VercelAuth): Promise<{ login: stri
 
   if (auth.teamId !== undefined && auth.teamId !== "") {
     if (!/^team_[A-Za-z0-9]+$/.test(auth.teamId)) {
-      throw new HttpError(422, "vercel_team_not_accessible", "This token can't use that Vercel team. Check the team id and the token's scope.");
+      throw new HttpError(
+        422,
+        "vercel_team_not_accessible",
+        "This token can't use that Vercel team. Check the team id and the token's scope.",
+      );
     }
     const team = await vercelApi(auth, "GET", `/v2/teams/${auth.teamId}`, VERIFY_TIMEOUT_MS);
     if (team.status === 403 || team.status === 404) {
-      throw new HttpError(422, "vercel_team_not_accessible", "This token can't use that Vercel team. Check the team id and the token's scope.");
+      throw new HttpError(
+        422,
+        "vercel_team_not_accessible",
+        "This token can't use that Vercel team. Check the team id and the token's scope.",
+      );
     }
     expectStatus(team, [200], "verify");
   }

@@ -55,11 +55,7 @@ export async function failStalePendingRuns(userId: string): Promise<void> {
  * does not deduct anything. routes/generate.ts deducts with consumeTokens() after the pending
  * row exists and before the model is called, using the same runCost checked here.
  */
-export async function assertWithinPlanLimit(
-  userId: string,
-  tier: MembershipTier,
-  runCost: number,
-): Promise<void> {
+export async function assertWithinPlanLimit(userId: string, tier: MembershipTier, runCost: number): Promise<void> {
   const plan = getPlan(tier);
   if (plan.limit.kind !== "monthly") {
     return; // free tier, enforced by the unique index instead
@@ -67,10 +63,6 @@ export async function assertWithinPlanLimit(
 
   const balance = await getTokenBalance(userId);
   if (balance < runCost) {
-    throw new HttpError(
-      403,
-      "plan_limit_reached",
-      `You don't have enough tokens for this run. You have ${balance} left.`,
-    );
+    throw new HttpError(403, "plan_limit_reached", `You don't have enough tokens for this run. You have ${balance} left.`);
   }
 }

@@ -64,12 +64,7 @@ export function TemplateCatalog({
       <div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
         <DomainChip label="All" active={domainFilter === ALL_DOMAIN_ID} onPress={() => chooseDomain(ALL_DOMAIN_ID)} />
         {availableDomains.map((domain) => (
-          <DomainChip
-            key={domain.id}
-            label={domain.label}
-            active={domainFilter === domain.id}
-            onPress={() => chooseDomain(domain.id)}
-          />
+          <DomainChip key={domain.id} label={domain.label} active={domainFilter === domain.id} onPress={() => chooseDomain(domain.id)} />
         ))}
       </div>
 
@@ -84,9 +79,7 @@ export function TemplateCatalog({
         ))}
       </div>
 
-      {filtered.length === 0 && (
-        <p className="text-center text-sm text-muted-foreground">No templates in this category yet.</p>
-      )}
+      {filtered.length === 0 && <p className="text-center text-sm text-muted-foreground">No templates in this category yet.</p>}
 
       {(hasMore || expanded) && (
         <button
@@ -95,11 +88,7 @@ export function TemplateCatalog({
           className="mx-auto inline-flex h-10 items-center gap-1 rounded-md px-3 text-sm font-medium text-brand outline-none focus-visible:ring-2 focus-visible:ring-ring"
         >
           {expanded ? "Show less" : `View all ${filtered.length}`}
-          {expanded ? (
-            <ChevronUp aria-hidden="true" className="size-4" />
-          ) : (
-            <ChevronDown aria-hidden="true" className="size-4" />
-          )}
+          {expanded ? <ChevronUp aria-hidden="true" className="size-4" /> : <ChevronDown aria-hidden="true" className="size-4" />}
         </button>
       )}
     </section>
@@ -122,15 +111,7 @@ function DomainChip({ label, active, onPress }: { label: string; active: boolean
   );
 }
 
-function TemplateCard({
-  template,
-  selected,
-  onPress,
-}: {
-  template: Template;
-  selected: boolean;
-  onPress: () => void;
-}) {
+function TemplateCard({ template, selected, onPress }: { template: Template; selected: boolean; onPress: () => void }) {
   return (
     <button
       type="button"

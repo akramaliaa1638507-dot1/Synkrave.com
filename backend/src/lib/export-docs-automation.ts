@@ -100,7 +100,10 @@ function integrationsDoc(doc: AutomationBlueprint): string {
   return page(
     heading(1, "Integrations and error handling"),
     heading(2, "Connected apps"),
-    table(["App", "Sign-in method", "Purpose"], (doc.integrations ?? []).map((item) => [cell(item.app, 80), code(item.auth), cell(item.purpose)])),
+    table(
+      ["App", "Sign-in method", "Purpose"],
+      (doc.integrations ?? []).map((item) => [cell(item.app, 80), code(item.auth), cell(item.purpose)]),
+    ),
     heading(2, "Error handling"),
     table(
       ["Applies to", "Strategy", "Retries", "Notify", "Fallback step"],

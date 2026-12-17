@@ -1,10 +1,5 @@
 import { z } from "zod/v4";
-import {
-  BLUEPRINT_KINDS,
-  idSchema,
-  nameText,
-  type BlueprintKind,
-} from "../db/schema/blueprint-common";
+import { BLUEPRINT_KINDS, idSchema, nameText, type BlueprintKind } from "../db/schema/blueprint-common";
 
 /**
  * The short build spec (phase 9). What Mode A makes quietly from a person's description before it
@@ -161,10 +156,7 @@ const webOrAppSchema = z.strictObject(coreShape(1));
 const agentSpecSchema = z.strictObject({ ...coreShape(0), agent: agentSchema });
 const automationSpecSchema = z.strictObject({ ...coreShape(0), automation: automationSchema });
 
-export type BuildSpecBody =
-  | z.infer<typeof webOrAppSchema>
-  | z.infer<typeof agentSpecSchema>
-  | z.infer<typeof automationSpecSchema>;
+export type BuildSpecBody = z.infer<typeof webOrAppSchema> | z.infer<typeof agentSpecSchema> | z.infer<typeof automationSpecSchema>;
 
 /** The schema the model fills in (becomes the tool's input_schema). */
 export function specModelSchemaFor(kind: BuildSpecKind): z.ZodType<BuildSpecBody> {
@@ -225,9 +217,7 @@ export function checkSpecIntegrity(body: BuildSpecBody): string[] {
   return problems;
 }
 
-export type SpecValidation =
-  | { success: true; spec: StoredBuildSpec; issues: [] }
-  | { success: false; spec: null; issues: string[] };
+export type SpecValidation = { success: true; spec: StoredBuildSpec; issues: [] } | { success: false; spec: null; issues: string[] };
 
 /** Validates what the model returned, then adds the server owned fields. */
 export function validateBuildSpec(kind: BuildSpecKind, modelInput: unknown): SpecValidation {

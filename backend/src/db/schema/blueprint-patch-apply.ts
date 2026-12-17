@@ -1,12 +1,6 @@
 import type { BlueprintValidationIssue } from "./validation";
 import { formatIssuePath, isJsonObject } from "./validation";
-import {
-  KIND_COLLECTIONS,
-  KIND_OBJECT_FIELDS,
-  KIND_ROOT_FIELDS,
-  validateKindBlueprint,
-  type KindBlueprint,
-} from "./blueprint-kinds";
+import { KIND_COLLECTIONS, KIND_OBJECT_FIELDS, KIND_ROOT_FIELDS, validateKindBlueprint, type KindBlueprint } from "./blueprint-kinds";
 import { blueprintPatchSchema, type BlueprintPatchOp } from "./blueprint-patch";
 
 /**
@@ -25,9 +19,7 @@ export type ApplyPatchFailure =
   | { ok: false; code: "op_failed"; opIndex: number; message: string }
   | { ok: false; code: "invalid_result"; issues: BlueprintValidationIssue[] };
 
-export type ApplyPatchResult =
-  | { ok: true; blueprint: KindBlueprint; revision: number; applied: number }
-  | ApplyPatchFailure;
+export type ApplyPatchResult = { ok: true; blueprint: KindBlueprint; revision: number; applied: number } | ApplyPatchFailure;
 
 type Doc = Record<string, unknown>;
 type Item = Record<string, unknown>;
@@ -197,4 +189,4 @@ export function applyBlueprintPatch(current: unknown, patchInput: unknown): Appl
     return { ok: false, code: "invalid_result", issues: result.issues };
   }
   return { ok: true, blueprint: result.data, revision: result.data.revision, applied: patch.data.ops.length };
-  }
+}

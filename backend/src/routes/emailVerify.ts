@@ -25,7 +25,12 @@ import { getAuth, requireAuth } from "../middleware/auth";
  * Codes live in the password reset table (one active code per account, same limits). The hash is made
  * from "verify:<user id>", so a code of one kind never works for the other.
  */
-const codeSchema = z.strictObject({ code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code.") });
+const codeSchema = z.strictObject({
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code."),
+});
 const subject = (userId: string) => `verify:${userId}`;
 
 const router = Router();
@@ -99,8 +104,14 @@ router.post(
       throw new HttpError(400, "invalid_or_expired_code", "That code is incorrect or has expired.");
     }
 
-    await db.update(passwordResetOtps).set({ consumedAt: sql`now()` }).where(eq(passwordResetOtps.id, active.id));
-    await db.update(users).set({ emailVerifiedAt: sql`now()` }).where(eq(users.id, user.id));
+    await db
+      .update(passwordResetOtps)
+      .set({ consumedAt: sql`now()` })
+      .where(eq(passwordResetOtps.id, active.id));
+    await db
+      .update(users)
+      .set({ emailVerifiedAt: sql`now()` })
+      .where(eq(users.id, user.id));
     res.status(204).end();
   }),
 );

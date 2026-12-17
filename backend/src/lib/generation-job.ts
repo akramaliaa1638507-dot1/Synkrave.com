@@ -34,9 +34,7 @@ export function parseJobData(raw: unknown): GenerationJobData {
 }
 
 /** Small and JSON-safe on purpose: it is stored by Inngest as the step result. */
-export type ModelStepResult =
-  | { ok: true; usable: boolean }
-  | { ok: false; skipped: boolean; message: string; detail: string | null };
+export type ModelStepResult = { ok: true; usable: boolean } | { ok: false; skipped: boolean; message: string; detail: string | null };
 
 const GENERIC_FAILURE = "The AI engine failed to generate a blueprint.";
 

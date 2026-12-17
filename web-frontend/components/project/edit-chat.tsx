@@ -72,7 +72,12 @@ function DiffCard({ turn }: { turn: ChatTurn }) {
         {lines.map((line, index) => (
           <li
             key={`${index}-${line.text}`}
-            className={cn("px-3 py-1.5 break-words", line.sign === "+" && "text-success", line.sign === "-" && "text-destructive", line.sign === "~" && "text-warning")}
+            className={cn(
+              "px-3 py-1.5 break-words",
+              line.sign === "+" && "text-success",
+              line.sign === "-" && "text-destructive",
+              line.sign === "~" && "text-warning",
+            )}
           >
             {line.sign} {line.text}
           </li>
@@ -168,7 +173,9 @@ function Answer({ turn, actions }: { turn: ChatTurn; actions: AnswerActions }) {
       return (
         <div className="flex flex-col gap-3 rounded-xl border border-warning p-3">
           <p className="text-sm text-warning">This project changed somewhere else</p>
-          <p className="text-xs text-muted-foreground">This preview was made from an older version. Nothing was saved and no credits were used.</p>
+          <p className="text-xs text-muted-foreground">
+            This preview was made from an older version. Nothing was saved and no credits were used.
+          </p>
           {runAgain}
         </div>
       );
@@ -200,13 +207,19 @@ function Answer({ turn, actions }: { turn: ChatTurn; actions: AnswerActions }) {
 /** The conversation (the Changes tab): each question on the right in an outline, the answer under it. */
 export function EditChat({ turns, ...actions }: { turns: readonly ChatTurn[] } & AnswerActions) {
   if (turns.length === 0) {
-    return <p className="rounded-xl border p-4 text-sm text-muted-foreground">Changes you ask for show up here. Saved ones from earlier are in History.</p>;
+    return (
+      <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+        Changes you ask for show up here. Saved ones from earlier are in History.
+      </p>
+    );
   }
   return (
     <ul className="flex flex-col gap-5" aria-live="polite">
       {turns.map((turn) => (
         <li key={turn.id} className="flex flex-col gap-3">
-          <p className="max-w-[85%] self-end rounded-2xl border px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap">{turn.instruction}</p>
+          <p className="max-w-[85%] self-end rounded-2xl border px-3.5 py-2.5 text-sm break-words whitespace-pre-wrap">
+            {turn.instruction}
+          </p>
           <Answer turn={turn} actions={actions} />
         </li>
       ))}
@@ -280,7 +293,11 @@ export function EditBar({
           aria-label="Send change request"
           className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary text-primary-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:opacity-40"
         >
-          {busy ? <LoaderCircle aria-hidden="true" className="size-[18px] animate-spin" /> : <ArrowUp aria-hidden="true" className="size-[18px]" />}
+          {busy ? (
+            <LoaderCircle aria-hidden="true" className="size-[18px] animate-spin" />
+          ) : (
+            <ArrowUp aria-hidden="true" className="size-[18px]" />
+          )}
         </button>
       </div>
       <div className="mt-1.5 flex items-center justify-between gap-3 px-4 text-[11px] text-muted-foreground">

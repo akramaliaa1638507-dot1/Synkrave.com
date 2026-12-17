@@ -196,7 +196,12 @@ router.post(
   asyncHandler(async (req, res) => {
     const parsed = topupBody.safeParse(req.body);
     if (!parsed.success) {
-      throw new HttpError(400, "invalid_body", "Enter an amount in dollars, more than 0.", parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })));
+      throw new HttpError(
+        400,
+        "invalid_body",
+        "Enter an amount in dollars, more than 0.",
+        parsed.error.issues.map((i) => ({ path: i.path.join("."), message: i.message })),
+      );
     }
     const { amountUsd, toppedUpAt, note } = parsed.data;
     await db.insert(aiBalanceTopups).values({

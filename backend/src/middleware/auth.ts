@@ -81,14 +81,16 @@ export function getAuth(req: Request): AuthContext {
   return req.auth;
 }
 
-const requireOneOf = (roles: readonly UserRole[]): RequestHandler => (req, _res, next) => {
-  const { user } = getAuth(req);
-  if (!roles.includes(user.role)) {
-    next(new HttpError(403, "forbidden", "You do not have permission to do that."));
-    return;
-  }
-  next();
-};
+const requireOneOf =
+  (roles: readonly UserRole[]): RequestHandler =>
+  (req, _res, next) => {
+    const { user } = getAuth(req);
+    if (!roles.includes(user.role)) {
+      next(new HttpError(403, "forbidden", "You do not have permission to do that."));
+      return;
+    }
+    next();
+  };
 
 /** Spread into a route: `router.get("/x", ...requireRole("admin"), handler)`. */
 export function requireRole(...roles: UserRole[]): RequestHandler[] {

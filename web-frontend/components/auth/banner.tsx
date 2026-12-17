@@ -10,9 +10,7 @@ export function FormBanner({ tone, children }: { tone: "error" | "info"; childre
       role={tone === "error" ? "alert" : "status"}
       className={cn(
         "mb-4 flex items-start gap-2.5 rounded-lg border px-3 py-2.5 text-[13px] leading-snug",
-        tone === "error"
-          ? "border-destructive/30 bg-destructive/10 text-destructive"
-          : "border-border bg-secondary text-foreground",
+        tone === "error" ? "border-destructive/30 bg-destructive/10 text-destructive" : "border-border bg-secondary text-foreground",
       )}
     >
       <Icon aria-hidden="true" className="mt-px size-[18px] shrink-0" />

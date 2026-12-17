@@ -63,7 +63,10 @@ function Card({ title, tag, rows }: { title: string; tag?: string; rows: readonl
       ) : (
         <ul>
           {rows.map((row, index) => (
-            <li key={`${index}-${row.text}`} className={row.link === true ? "px-3 py-1.5 break-words text-brand" : "px-3 py-1.5 break-words text-muted-foreground"}>
+            <li
+              key={`${index}-${row.text}`}
+              className={row.link === true ? "px-3 py-1.5 break-words text-brand" : "px-3 py-1.5 break-words text-muted-foreground"}
+            >
               {row.link === true ? `→ ${row.text}` : row.text}
             </li>
           ))}
@@ -95,7 +98,8 @@ function WebsiteDiagram({ doc, withIntegrations = true }: { doc: Rec; withIntegr
           rows.push({ text: parts([clip(text(section["heading"]) || pretty(section["type"]), 40), pretty(section["type"])]) });
           const target = text(section["cta_target"]);
           const targetName = pageNames.get(target);
-          if (targetName !== undefined && targetName !== "") rows.push({ text: `${clip(text(section["cta_label"]) || "button", 30)} to ${targetName}`, link: true });
+          if (targetName !== undefined && targetName !== "")
+            rows.push({ text: `${clip(text(section["cta_label"]) || "button", 30)} to ${targetName}`, link: true });
         }
         for (const form of forms.filter((item) => text(item["placed_on"]) === id)) {
           rows.push({ text: `form ${text(form["name"])} sends to ${pretty(form["destination"])}`, link: true });
@@ -129,7 +133,8 @@ function AppDiagram({ doc }: { doc: Rec }) {
           const source = modelNames.get(text(block["data_model"]));
           if (source !== undefined && source !== "") rows.push({ text: `shows ${source}`, link: true });
           const targetName = screenNames.get(text(block["action_target"]));
-          if (targetName !== undefined && targetName !== "") rows.push({ text: `${clip(text(block["action_label"]) || "button", 30)} to ${targetName}`, link: true });
+          if (targetName !== undefined && targetName !== "")
+            rows.push({ text: `${clip(text(block["action_label"]) || "button", 30)} to ${targetName}`, link: true });
         }
         return (
           <Card
@@ -210,7 +215,9 @@ function AutomationDiagram({ doc }: { doc: Rec }) {
             tag="trigger"
             rows={[
               { text: parts([pretty(trigger["type"]), text(trigger["app"])]) },
-              ...(stepNames.get(text(trigger["starts_at"])) ? [{ text: `starts ${stepNames.get(text(trigger["starts_at"]))}`, link: true }] : []),
+              ...(stepNames.get(text(trigger["starts_at"]))
+                ? [{ text: `starts ${stepNames.get(text(trigger["starts_at"]))}`, link: true }]
+                : []),
             ]}
           />
           <Connector />
@@ -220,7 +227,10 @@ function AutomationDiagram({ doc }: { doc: Rec }) {
         const rows: Row[] = [{ text: parts([pretty(step["type"]), text(step["app"]), text(step["operation"])]) }];
         if (text(step["description"]) !== "") rows.push({ text: clip(text(step["description"]), 90) });
         for (const branch of Array.isArray(step["branches"]) ? step["branches"].filter(isRecord) : []) {
-          rows.push({ text: `${text(branch["label"]) || "if"} to ${stepNames.get(text(branch["goto"])) ?? text(branch["goto"])}`, link: true });
+          rows.push({
+            text: `${text(branch["label"]) || "if"} to ${stepNames.get(text(branch["goto"])) ?? text(branch["goto"])}`,
+            link: true,
+          });
         }
         return (
           <Fragment key={`${text(step["id"])}-${index}`}>
@@ -280,7 +290,9 @@ function AgentDiagram({ doc }: { doc: Rec }) {
           const toolName = toolNames.get(text(step["tool_id"]));
           if (toolName !== undefined && toolName !== "") rows.push({ text: toolName, link: true });
         });
-        return <Card key={`${text(flow["id"])}-${index}`} title={text(flow["name"]) || "Workflow"} tag={`${steps.length} steps`} rows={rows} />;
+        return (
+          <Card key={`${text(flow["id"])}-${index}`} title={text(flow["name"]) || "Workflow"} tag={`${steps.length} steps`} rows={rows} />
+        );
       })}
       {list(doc, "handoffs").length > 0 && (
         <>
@@ -333,7 +345,11 @@ function KindDiagram({ doc, kind }: { doc: Rec; kind: string }) {
 
 export function DiagramView({ blueprint, kind }: { blueprint: unknown; kind: string | null }) {
   if (kind === null || !isRecord(blueprint)) {
-    return <p className="rounded-xl border p-4 text-sm text-muted-foreground">This project uses the older format, so there is no diagram. Open the Details tab to see it.</p>;
+    return (
+      <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+        This project uses the older format, so there is no diagram. Open the Details tab to see it.
+      </p>
+    );
   }
   const stats = blueprintStats(blueprint, kind);
   return (

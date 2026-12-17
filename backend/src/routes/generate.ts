@@ -46,11 +46,7 @@ router.post(
       }
 
       const reqTier = "requiredTier" in access ? access.requiredTier : "premium";
-      throw new HttpError(
-        403,
-        "requires_upgrade",
-        `This template needs the ${reqTier} plan or higher.`,
-      );
+      throw new HttpError(403, "requires_upgrade", `This template needs the ${reqTier} plan or higher.`);
     }
 
     const { template } = access;
@@ -121,11 +117,7 @@ router.post(
               completedAt: new Date(),
             })
             .where(eq(generationHistory.id, generationId));
-          throw new HttpError(
-            403,
-            "plan_limit_reached",
-            `You don't have enough tokens for this run. You have ${error.available} left.`,
-          );
+          throw new HttpError(403, "plan_limit_reached", `You don't have enough tokens for this run. You have ${error.available} left.`);
         }
         throw error;
       }

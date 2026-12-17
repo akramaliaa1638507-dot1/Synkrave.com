@@ -30,8 +30,12 @@ function siteMap(doc: WebsiteBlueprint): string {
   const details = pages.map((item) => {
     const own = sections.filter((section) => section.page_id === item.id);
     const blocks = own.map((section) => {
-      const items = (section.items ?? []).map((entry) => `${line(entry.title, 120)}${entry.description ? ` — ${line(entry.description)}` : ""}`);
-      const cta = section.cta_label ? `**Button:** ${line(section.cta_label, 60)}${section.cta_target ? ` → ${ctaText(section.cta_target)}` : ""}` : "";
+      const items = (section.items ?? []).map(
+        (entry) => `${line(entry.title, 120)}${entry.description ? ` — ${line(entry.description)}` : ""}`,
+      );
+      const cta = section.cta_label
+        ? `**Button:** ${line(section.cta_label, 60)}${section.cta_target ? ` → ${ctaText(section.cta_target)}` : ""}`
+        : "";
       return page(
         heading(3, `${section.type}${section.heading ? `: ${line(section.heading, 80)}` : ""}`),
         line(section.body),
@@ -64,7 +68,10 @@ function formsAndIntegrations(doc: WebsiteBlueprint): string {
       field("Purpose", form.purpose),
       form.placed_on ? `**Shown on:** ${pageName(form.placed_on)}` : "",
       `**Sends submissions to:** ${line(form.destination, 40)}`,
-      table(["Field", "Type", "Required"], (form.fields ?? []).map((entry) => [cell(entry.name, 80), code(entry.type), yesNo(entry.required)])),
+      table(
+        ["Field", "Type", "Required"],
+        (form.fields ?? []).map((entry) => [cell(entry.name, 80), code(entry.type), yesNo(entry.required)]),
+      ),
     ).trimEnd(),
   );
 
@@ -73,7 +80,10 @@ function formsAndIntegrations(doc: WebsiteBlueprint): string {
     heading(2, "Forms"),
     forms.length > 0 ? forms.join("\n\n") : "_No forms defined._",
     heading(2, "Integrations"),
-    table(["Integration", "Purpose"], (doc.integrations ?? []).map((item) => [cell(item.name, 80), cell(item.purpose)])),
+    table(
+      ["Integration", "Purpose"],
+      (doc.integrations ?? []).map((item) => [cell(item.name, 80), cell(item.purpose)]),
+    ),
   );
 }
 
@@ -91,7 +101,10 @@ function designDoc(doc: WebsiteBlueprint): string {
     field("Style", design?.style),
     field("Heading font", design?.heading_font, 60),
     field("Body font", design?.body_font, 60),
-    table(["Colour role", "Hex"], (design?.palette ?? []).map((color) => [cell(color.role, 20), code(color.hex, 7)])),
+    table(
+      ["Colour role", "Hex"],
+      (design?.palette ?? []).map((color) => [cell(color.role, 20), code(color.hex, 7)]),
+    ),
     heading(2, "Technical stack"),
     field("Rendering", stack?.rendering, 20),
     field("Content management", stack?.cms, 20),

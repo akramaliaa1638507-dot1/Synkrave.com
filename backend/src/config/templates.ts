@@ -112,9 +112,7 @@ function assertRegistry(templates: readonly TemplateDefinition[]): void {
 
 assertRegistry(TEMPLATES);
 
-const TEMPLATE_BY_ID: ReadonlyMap<string, TemplateDefinition> = new Map(
-  TEMPLATES.map((template) => [template.id, template]),
-);
+const TEMPLATE_BY_ID: ReadonlyMap<string, TemplateDefinition> = new Map(TEMPLATES.map((template) => [template.id, template]));
 
 /* -------------------------------------------------------------------------- */
 /* Lookups and access rules                                                   */
@@ -146,9 +144,7 @@ export function checkTemplateAccess(templateId: unknown, tier: MembershipTier): 
   return { allowed: true, template };
 }
 
-export type PromptResolution =
-  | { ok: true; prompt: string }
-  | { ok: false; reason: "prompt_required" | "prompt_too_long" };
+export type PromptResolution = { ok: true; prompt: string } | { ok: false; reason: "prompt_required" | "prompt_too_long" };
 
 // NUL and other control characters (tab, line feed and carriage return are kept).
 const CONTROL_CHARS = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g;

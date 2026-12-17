@@ -15,14 +15,7 @@ import { computeEditCharge, estimateMaxEditCredits, type EditTokenUsage } from "
 import { failureDetail } from "./failure-detail";
 import { failStalePendingRuns } from "./generationQuota";
 import { HttpError } from "./http";
-import {
-  clampRunCost,
-  costMicroUsdOrNull,
-  markFailed,
-  readCurrentRevision,
-  safeRefund,
-  summaryOrNull,
-} from "./run-paid-edit";
+import { clampRunCost, costMicroUsdOrNull, markFailed, readCurrentRevision, safeRefund, summaryOrNull } from "./run-paid-edit";
 import { InsufficientTokensError, consumeTokens, getTokenBalance } from "./tokenWallet";
 
 /**
@@ -59,10 +52,7 @@ interface EditUser {
   readonly tier: MembershipTier;
 }
 
-async function loadEditableProject(
-  projectId: string,
-  userId: string,
-): Promise<{ latestBlueprint: unknown; editable: EditableBlueprint }> {
+async function loadEditableProject(projectId: string, userId: string): Promise<{ latestBlueprint: unknown; editable: EditableBlueprint }> {
   const [project] = await db
     .select({ id: projects.id, status: projects.status, latestBlueprint: projects.latestBlueprint })
     .from(projects)
@@ -603,7 +593,13 @@ export async function acceptEditProposal(input: { user: EditUser; proposalId: st
       // Another tab saved while this Accept was running. Give the credits back.
       await safeRefund(newGenerationId);
       charged = false;
-      await markFailed(newGenerationId, apiModelId, "Blueprint changed while the change was being saved.", "revision_conflict_during_accept", usage);
+      await markFailed(
+        newGenerationId,
+        apiModelId,
+        "Blueprint changed while the change was being saved.",
+        "revision_conflict_during_accept",
+        usage,
+      );
       await releaseClaim(proposal.id, "stale");
       return { conflict: true, currentRevision: await readCurrentRevision(proposal.projectId, user.id), body: null };
     }

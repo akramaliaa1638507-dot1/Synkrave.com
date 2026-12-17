@@ -25,7 +25,10 @@ export const MAX_ERROR_DETAIL_CHARS = 300;
 const upstreamDetails = new WeakMap<object, string>();
 
 function clip(text: string): string {
-  const oneLine = text.replace(/sk-[A-Za-z0-9_-]{8,}/g, "sk-...").replace(/\s+/g, " ").trim();
+  const oneLine = text
+    .replace(/sk-[A-Za-z0-9_-]{8,}/g, "sk-...")
+    .replace(/\s+/g, " ")
+    .trim();
   return oneLine.length > MAX_ERROR_DETAIL_CHARS ? `${oneLine.slice(0, MAX_ERROR_DETAIL_CHARS - 3)}...` : oneLine;
 }
 

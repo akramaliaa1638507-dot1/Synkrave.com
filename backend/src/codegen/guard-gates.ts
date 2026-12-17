@@ -29,9 +29,24 @@ function intFromEnv(name: string, fallback: number): number {
 
 const userKey: Parameters<typeof buildLimiter>[0]["key"] = (req) => req.auth?.user.id ?? req.ip ?? "unknown";
 
-export const buildSpecLimiter = buildLimiter({ name: "mode-a-spec", windowMs: HOUR_MS, limit: () => intFromEnv("MODE_A_SPEC_LIMIT", 20), key: userKey });
-export const buildStartLimiter = buildLimiter({ name: "mode-a-start", windowMs: HOUR_MS, limit: () => intFromEnv("MODE_A_START_LIMIT", 6), key: userKey });
-export const buildFixLimiter = buildLimiter({ name: "mode-a-fix", windowMs: HOUR_MS, limit: () => intFromEnv("MODE_A_FIX_LIMIT", 30), key: userKey });
+export const buildSpecLimiter = buildLimiter({
+  name: "mode-a-spec",
+  windowMs: HOUR_MS,
+  limit: () => intFromEnv("MODE_A_SPEC_LIMIT", 20),
+  key: userKey,
+});
+export const buildStartLimiter = buildLimiter({
+  name: "mode-a-start",
+  windowMs: HOUR_MS,
+  limit: () => intFromEnv("MODE_A_START_LIMIT", 6),
+  key: userKey,
+});
+export const buildFixLimiter = buildLimiter({
+  name: "mode-a-fix",
+  windowMs: HOUR_MS,
+  limit: () => intFromEnv("MODE_A_FIX_LIMIT", 30),
+  key: userKey,
+});
 
 export const PAUSED_MESSAGE = "Building is paused for a short while. Your projects are safe. Try again later.";
 

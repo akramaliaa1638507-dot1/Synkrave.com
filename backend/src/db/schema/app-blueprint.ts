@@ -25,13 +25,26 @@ import { briefSchema, designSchema, websiteIntegrationSchema } from "./website-b
  */
 
 export const APP_BLOCK_TYPES = [
-  "header", "list", "detail", "form", "gallery", "map", "chat", "feed", "profile",
-  "settings", "search", "cart", "calendar", "stats", "media", "empty_state", "content",
+  "header",
+  "list",
+  "detail",
+  "form",
+  "gallery",
+  "map",
+  "chat",
+  "feed",
+  "profile",
+  "settings",
+  "search",
+  "cart",
+  "calendar",
+  "stats",
+  "media",
+  "empty_state",
+  "content",
 ] as const;
 
-export const APP_FIELD_TYPES = [
-  "string", "text", "number", "boolean", "date", "datetime", "enum", "reference", "image", "json",
-] as const;
+export const APP_FIELD_TYPES = ["string", "text", "number", "boolean", "date", "datetime", "enum", "reference", "image", "json"] as const;
 
 export const APP_LIMITS = {
   maxScreens: 40,
@@ -109,7 +122,11 @@ export const appEndpointSchema = z.object({
 export const appStackSchema = z.object({
   client: z.enum(["react_native_expo"]).default("react_native_expo"),
   backend: z.enum(["node_express"]).default("node_express"),
-  platforms: z.array(z.enum(["ios", "android"])).min(1).max(2).default(["ios", "android"]),
+  platforms: z
+    .array(z.enum(["ios", "android"]))
+    .min(1)
+    .max(2)
+    .default(["ios", "android"]),
   login: z.enum(["none", "email", "social", "phone"]).default("email"),
   notes: bodyText.default(""),
 });

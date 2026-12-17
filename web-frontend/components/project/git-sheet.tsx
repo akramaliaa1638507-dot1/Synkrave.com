@@ -25,7 +25,15 @@ function resultTitle(result: GitPushResult): string {
 }
 
 /** Token (and the Atlassian email for Bitbucket). Lives only while the sheet is open, so the token is gone when it closes. */
-function ConnectForm({ provider, busy, onConnect }: { provider: GitProvider; busy: boolean; onConnect: (input: { token: string; email?: string }) => void }) {
+function ConnectForm({
+  provider,
+  busy,
+  onConnect,
+}: {
+  provider: GitProvider;
+  busy: boolean;
+  onConnect: (input: { token: string; email?: string }) => void;
+}) {
   const info = GIT_PROVIDER_INFO[provider];
   const [token, setToken] = useState("");
   const [email, setEmail] = useState("");
@@ -221,7 +229,11 @@ function PushForm({
       )}
 
       <Button onClick={push} disabled={!valid || git.working}>
-        {pushing ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <GitBranch aria-hidden="true" className="size-4" />}
+        {pushing ? (
+          <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+        ) : (
+          <GitBranch aria-hidden="true" className="size-4" />
+        )}
         Push to {info.label}
       </Button>
       <Button
@@ -268,7 +280,13 @@ export function GitSheet({
         <p role="status" className="text-sm text-destructive">
           Couldn&apos;t check your connections. {describeApiError(connections.error)}
         </p>
-        <Button variant="outline" size="sm" className="self-start" onClick={() => void connections.refetch()} disabled={connections.isFetching}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={() => void connections.refetch()}
+          disabled={connections.isFetching}
+        >
           Try again
         </Button>
       </div>

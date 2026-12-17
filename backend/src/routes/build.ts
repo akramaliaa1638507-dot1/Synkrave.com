@@ -239,7 +239,11 @@ router.post(
       const ceiling = ceilingFor("build", pricingFor(user.tier));
       await reconcileCharges(user.id);
       if (!(await canAfford(user.id, ceiling))) {
-        throw new HttpError(402, "insufficient_credits", `A build needs up to ${ceiling} credits free before it can start. You don't have enough.`);
+        throw new HttpError(
+          402,
+          "insufficient_credits",
+          `A build needs up to ${ceiling} credits free before it can start. You don't have enough.`,
+        );
       }
     }
 
@@ -262,7 +266,11 @@ router.post(
       } catch (error) {
         if (error instanceof InsufficientTokensError) {
           await failBuildJob(jobId, "insufficient_credits", "Not enough credits to start this build.", null);
-          throw new HttpError(402, "insufficient_credits", `A build needs up to ${ceiling} credits free before it can start. You don't have enough.`);
+          throw new HttpError(
+            402,
+            "insufficient_credits",
+            `A build needs up to ${ceiling} credits free before it can start. You don't have enough.`,
+          );
         }
         console.error("[build/start] could not reserve credits", error);
         await failBuildJob(jobId, "charge_failed", "Could not reserve credits for this build.", failureDetail(error));

@@ -45,7 +45,11 @@ export function buildGroupPrompt(group: FilePlanGroup, existingPaths: readonly s
   return parts.join("\n\n");
 }
 
-export function buildRepairPrompt(problems: readonly FileProblem[], current: readonly GeneratedFile[], targetPaths: readonly string[]): string {
+export function buildRepairPrompt(
+  problems: readonly FileProblem[],
+  current: readonly GeneratedFile[],
+  targetPaths: readonly string[],
+): string {
   const parts = [
     "Some files of this project failed our checks. Fix them.",
     `Problems found:\n${describeProblems(problems)}`,

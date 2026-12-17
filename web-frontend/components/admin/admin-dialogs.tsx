@@ -48,7 +48,17 @@ function DialogShell({
   );
 }
 
-function ReasonField({ value, onChange, disabled, placeholder }: { value: string; onChange: (next: string) => void; disabled: boolean; placeholder: string }) {
+function ReasonField({
+  value,
+  onChange,
+  disabled,
+  placeholder,
+}: {
+  value: string;
+  onChange: (next: string) => void;
+  disabled: boolean;
+  placeholder: string;
+}) {
   return (
     <>
       <label htmlFor="admin-reason" className="mb-1.5 block text-[13px] font-semibold">
@@ -195,11 +205,7 @@ function CreditsForm({
           overMax ? "border-destructive" : "border-input focus-visible:border-ring",
         )}
       />
-      {overMax ? (
-        <p className="mt-1 mb-3 text-xs text-destructive">Maximum is {ADMIN_GRANT_MAX} per grant.</p>
-      ) : (
-        <div className="h-4" />
-      )}
+      {overMax ? <p className="mt-1 mb-3 text-xs text-destructive">Maximum is {ADMIN_GRANT_MAX} per grant.</p> : <div className="h-4" />}
 
       <ReasonField value={reason} onChange={setReason} disabled={busy} placeholder="Why are you granting these credits?" />
       <ErrorLine text={errorText} />

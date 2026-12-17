@@ -370,14 +370,10 @@ export async function runPaidEdit(input: RunPaidEditInput): Promise<PaidEditResu
     }
     const failure =
       error instanceof InsufficientTokensError
-        ? new HttpError(
-            403,
-            "plan_limit_reached",
-            `You don't have enough credits for this edit. You have ${error.available} left.`,
-          )
+        ? new HttpError(403, "plan_limit_reached", `You don't have enough credits for this edit. You have ${error.available} left.`)
         : error;
     const message = failure instanceof HttpError ? failure.message : "The edit couldn't be saved.";
     await markFailed(generationId, apiModelId, message, failureDetail(failure), outcome.usage);
     throw failure;
   }
-  }
+}

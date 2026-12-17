@@ -63,14 +63,7 @@ function appScreens(doc: DocShape): string {
     ).trimEnd();
   });
 
-  return page(
-    heading(1, "App screens"),
-    heading(2, "All screens"),
-    overview,
-    heading(2, "Bottom tab bar"),
-    tabs,
-    details.join("\n\n"),
-  );
+  return page(heading(1, "App screens"), heading(2, "All screens"), overview, heading(2, "Bottom tab bar"), tabs, details.join("\n\n"));
 }
 
 function dataAndApi(doc: Pick<DocShape, "models" | "endpoints" | "integrations">): string {
@@ -106,7 +99,10 @@ function dataAndApi(doc: Pick<DocShape, "models" | "endpoints" | "integrations">
       ]),
     ),
     heading(2, "Integrations"),
-    table(["Integration", "Purpose"], (doc.integrations ?? []).map((item) => [cell(item.name, 80), cell(item.purpose)])),
+    table(
+      ["Integration", "Purpose"],
+      (doc.integrations ?? []).map((item) => [cell(item.name, 80), cell(item.purpose)]),
+    ),
   );
 }
 
@@ -123,7 +119,10 @@ function designDoc(doc: Pick<DocShape, "brief" | "design">, stack: Array<[string
     field("Style", design?.style),
     field("Heading font", design?.heading_font, 60),
     field("Body font", design?.body_font, 60),
-    table(["Colour role", "Hex"], (design?.palette ?? []).map((color) => [cell(color.role, 20), code(color.hex, 7)])),
+    table(
+      ["Colour role", "Hex"],
+      (design?.palette ?? []).map((color) => [cell(color.role, 20), code(color.hex, 7)]),
+    ),
     heading(2, "Technical stack"),
     ...stack.map(([label, value]) => field(label, value, 80)),
     field("Notes", notes),

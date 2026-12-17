@@ -63,12 +63,7 @@ router.get(
           last7d: sql<number>`count(*)::int`,
         })
         .from(generationHistory)
-        .where(
-          and(
-            eq(generationHistory.status, "failed"),
-            gt(generationHistory.createdAt, sql`now() - interval '7 days'`),
-          ),
-        ),
+        .where(and(eq(generationHistory.status, "failed"), gt(generationHistory.createdAt, sql`now() - interval '7 days'`))),
     ]);
 
     const counts = countRows[0];

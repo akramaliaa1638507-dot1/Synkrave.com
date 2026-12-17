@@ -27,7 +27,7 @@ const CEIL_EPSILON = 1e-9;
 export function creditsForMicroUsd(microUsd: number, pricing: CreditPricing): number {
   if (!Number.isFinite(microUsd) || microUsd <= 0) return 0;
   if (!(pricing.margin > 0) || !(pricing.usdPerCredit > 0)) throw new Error("creditsForMicroUsd: pricing must be positive");
-  return Math.max(1, Math.ceil((microUsd / 1_000_000) * pricing.margin / pricing.usdPerCredit - CEIL_EPSILON));
+  return Math.max(1, Math.ceil(((microUsd / 1_000_000) * pricing.margin) / pricing.usdPerCredit - CEIL_EPSILON));
 }
 
 export const usd = (micro: number): number => Math.round((micro / 1_000_000) * 10_000) / 10_000;

@@ -26,12 +26,7 @@ export function TextField({ label, error, invalid = false, trailing, ...inputPro
         {label}
       </label>
       <div className="relative">
-        <Input
-          id={id}
-          aria-invalid={invalid || error !== null}
-          aria-describedby={error !== null ? errorId : undefined}
-          {...inputProps}
-        />
+        <Input id={id} aria-invalid={invalid || error !== null} aria-describedby={error !== null ? errorId : undefined} {...inputProps} />
         {trailing}
       </div>
       <p id={errorId} className="mt-1.5 h-4 text-xs text-destructive">

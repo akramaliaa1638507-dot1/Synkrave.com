@@ -140,7 +140,12 @@ export function ProjectsScreen({ userId }: { userId: string }) {
 }
 
 const BUILD_TARGET_LABEL: Record<string, string> = { web: "Website", expo: "Mobile app", agent: "AI Agent", automation: "Automation" };
-const BUILD_STATUS_LABEL: Record<string, string> = { pending: "Starting", running: "Building", completed: "Ready", failed: "Didn't finish" };
+const BUILD_STATUS_LABEL: Record<string, string> = {
+  pending: "Starting",
+  running: "Building",
+  completed: "Ready",
+  failed: "Didn't finish",
+};
 
 function BuildRow({ build }: { build: BuildSummary }) {
   const when = whenText(build.createdAt);
@@ -156,7 +161,9 @@ function BuildRow({ build }: { build: BuildSummary }) {
         <span className="truncate text-base font-semibold">{build.name}</span>
         <span className="text-[13px] text-muted-foreground">{`${target} · ${status}${when === "" ? "" : ` · ${when}`}`}</span>
       </Link>
-      {(build.status === "pending" || build.status === "running") && <LoaderCircle aria-hidden="true" className="size-[18px] shrink-0 animate-spin text-brand" />}
+      {(build.status === "pending" || build.status === "running") && (
+        <LoaderCircle aria-hidden="true" className="size-[18px] shrink-0 animate-spin text-brand" />
+      )}
     </li>
   );
 }

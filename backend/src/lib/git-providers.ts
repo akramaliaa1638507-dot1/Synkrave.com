@@ -72,19 +72,11 @@ export function parseCredential(text: string): GitCredential {
 }
 
 function unreachable(provider: GitProvider): HttpError {
-  return new HttpError(
-    502,
-    "git_provider_unreachable",
-    `Couldn't reach ${PROVIDER_LABELS[provider]}. Try again in a moment.`,
-  );
+  return new HttpError(502, "git_provider_unreachable", `Couldn't reach ${PROVIDER_LABELS[provider]}. Try again in a moment.`);
 }
 
 function invalidToken(provider: GitProvider): HttpError {
-  return new HttpError(
-    422,
-    "invalid_git_token",
-    `${PROVIDER_LABELS[provider]} didn't accept this token. Check it and try again.`,
-  );
+  return new HttpError(422, "invalid_git_token", `${PROVIDER_LABELS[provider]} didn't accept this token. Check it and try again.`);
 }
 
 async function callProvider(provider: GitProvider, url: string, headers: Record<string, string>): Promise<Response> {
