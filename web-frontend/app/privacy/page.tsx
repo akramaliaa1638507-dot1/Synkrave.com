@@ -11,7 +11,7 @@ export default function Page() {
     <LegalPage
       title="Privacy Policy"
       updated="16 December 2026"
-      note="Synkrave turns a written description into a database blueprint you can export. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
+      note="Synkrave turns a written description into a build-ready blueprint you can export. Testers can also build a working project from it. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
       other={{ href: "/terms", label: "Terms of Service" }}
     >
       <Section title="1. Who we are">

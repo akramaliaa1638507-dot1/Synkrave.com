@@ -64,7 +64,7 @@ export function describeGenerationError(error: unknown): string {
     const wait = error.retryAfterSeconds;
     return wait !== undefined ? `Too many requests. Try again in ${wait} seconds.` : "Too many requests. Try again in a moment.";
   }
-  if (error.status >= 500 && error.code !== "generation_queue_unavailable") {
+  if (error.status >= 500 && error.code !== "generation_queue_unavailable" && error.code !== "ai_unavailable") {
     return "Something went wrong on our side. Please try again in a moment.";
   }
   return error.message;

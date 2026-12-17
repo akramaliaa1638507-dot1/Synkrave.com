@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import Anthropic from "@anthropic-ai/sdk";
 import type { ErrorRequestHandler, NextFunction, Request, RequestHandler, Response } from "express";
 import { z } from "zod/v4";
 import { captureServerError } from "./instrument";
@@ -139,6 +140,17 @@ export const errorHandler: ErrorRequestHandler = async (error: unknown, req, res
         ...(error.details ? { details: error.details } : {}),
         ...(serverError && req.requestId !== undefined ? { id: req.requestId } : {}),
       },
+    });
+    return;
+  }
+
+  // The AI provider refused or could not be reached (no balance, bad key, overloaded). The real reason
+  // goes to the log and error reporting only; the person is told it is the AI service, not their input.
+  if (error instanceof Anthropic.APIError) {
+    console.error("[ai-provider]", req.method, req.path, error.status, error.message);
+    await captureServerError(error, { requestId: req.requestId, method: req.method, path: req.path, status: 503 });
+    res.status(503).json({
+      error: { code: "ai_unavailable", message: "The AI service is unavailable right now. Please try again later." },
     });
     return;
   }
