@@ -4,6 +4,6 @@ import { ApiError } from "@/lib/api/client";
 export function describeApiError(error: unknown, fallback = "Something went wrong. Please try again."): string {
   if (!(error instanceof ApiError)) return fallback;
   if (error.status === 0) return "Couldn't reach the server. Check your connection and try again.";
-  if (error.status >= 500) return "Something went wrong on our side. Please try again in a moment.";
+  if (error.status >= 500 && error.code !== "ai_unavailable") return "Something went wrong on our side. Please try again in a moment.";
   return error.message;
 }
