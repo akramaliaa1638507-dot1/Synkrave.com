@@ -1,19 +1,19 @@
-# LATEST PHASE: 21 follow-up, clear message when the AI provider fails (2026-12-17)
+# LATEST PHASE: 21 follow-up, AI error message fix (2026-12-17)
 
-PR 19 merged, main CI green. Owner checked live: signup, delete and Privacy work. A tester Build fails with a generic error. The owner says the Anthropic account has never had a balance, so no AI feature can work until he adds one.
+PR 20 merged, main CI green, but the live Build still showed the generic message. Cause: the previous change was wrong for this path. The build and blueprint routes wrap provider errors in their own 502 *_upstream_error, so they never reach the new handler, and the web app hid every 5xx message.
 
 ## Built
-A provider error that reaches the error handler answers 503 ai_unavailable with a plain sentence. Privacy intro no longer says "database blueprint".
+The web app now shows the server's sentence for codes ending in _upstream_error.
 
-Changed: backend/src/lib/http.ts, web lib/api/describe-error.ts and generation.ts, both privacy pages, docs. New: backend/tests/lib/ai-unavailable.test.ts.
+Changed: web-frontend/lib/api/describe-error.ts, generation.ts, docs.
 
 ## Tested
-Nothing run locally.
+Read the code only.
 
 ## NOT tested
-Test run, live. It is not confirmed that the Build failure is this error.
+CI, live.
 
 ## Open problems
-No AI balance: blueprint generation, builds and fixes cannot work.
+No Anthropic balance. The Unused code CI step fails because it cannot find typescript (CI setup).
 
 Next: upload, CI, merge.
