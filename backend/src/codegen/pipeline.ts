@@ -162,17 +162,15 @@ export async function planStep(jobId: string): Promise<StepOk<{ groups: number }
       .returning({ id: buildJobs.id });
     if (moved.length === 0) return false;
     if (scaffoldFiles.length > 0) {
-      await tx
-        .insert(buildFiles)
-        .values(
-          scaffoldFiles.map((f) => ({
-            jobId,
-            path: f.path,
-            content: f.content,
-            bytes: Buffer.byteLength(f.content),
-            groupKey: "scaffold",
-          })),
-        );
+      await tx.insert(buildFiles).values(
+        scaffoldFiles.map((f) => ({
+          jobId,
+          path: f.path,
+          content: f.content,
+          bytes: Buffer.byteLength(f.content),
+          groupKey: "scaffold",
+        })),
+      );
     }
     return true;
   });
