@@ -1,7 +1,7 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Platform } from "react-native";
 import { ApiError } from "./api";
 import { COOKIE_SESSION, WEB_CLIENT_HEADER } from "./cookieSession";
+import { sessionStorage } from "./secureStorage";
 import { createSessionVault } from "./sessionController";
 
 /**
@@ -49,7 +49,7 @@ export async function authedRequest(method: string, path: string, body?: unknown
     // Web: the browser sends the HttpOnly session cookie by itself. There is no token to read.
     headers[WEB_CLIENT_HEADER] = "web";
   } else {
-    const stored = await createSessionVault(AsyncStorage).load();
+    const stored = await createSessionVault(sessionStorage).load();
     if (stored === null) {
       throw new ApiError(0, "no_session", "Please sign in again.");
     }

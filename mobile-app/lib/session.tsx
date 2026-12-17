@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { AppState } from "react-native";
 import React, { createContext, useContext, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
 import { useToast } from "@/components/ui/Toast";
@@ -10,6 +9,7 @@ import {
   type SessionController,
   type SessionState,
 } from "./sessionController";
+import { sessionStorage } from "./secureStorage";
 
 /**
  * React access to the session state machine defined in lib/sessionController.ts.
@@ -41,7 +41,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   if (controllerRef.current === null) {
     controllerRef.current = createSessionController({
       api,
-      vault: createSessionVault(AsyncStorage),
+      vault: createSessionVault(sessionStorage),
       cookieMode: COOKIE_SESSION,
       notifier: {
         success: (title, message) => toastRef.current.success(title, message),
