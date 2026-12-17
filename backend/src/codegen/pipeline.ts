@@ -163,13 +163,7 @@ export async function planStep(jobId: string): Promise<StepOk<{ groups: number }
     if (moved.length === 0) return false;
     if (scaffoldFiles.length > 0) {
       await tx.insert(buildFiles).values(
-        scaffoldFiles.map((f) => ({
-          jobId,
-          path: f.path,
-          content: f.content,
-          bytes: Buffer.byteLength(f.content),
-          groupKey: "scaffold",
-        })),
+        scaffoldFiles.map((f) => ({ jobId, path: f.path, content: f.content, bytes: Buffer.byteLength(f.content), groupKey: "scaffold" })),
       );
     }
     return true;
@@ -282,10 +276,7 @@ async function problemsFor(job: BuildJobRow): Promise<{ files: GeneratedFile[]; 
 export async function validateStep(jobId: string): Promise<StepOk<{ errors: number; canRepair: boolean; summary: string }> | StepFailure> {
   const job = await loadJob(jobId);
   if (job === undefined || job.status !== "running") return skippedResult("This job is not running.");
-  await db
-    .update(buildJobs)
-    .set({ stage: "validating" })
-    .where(and(eq(buildJobs.id, jobId), eq(buildJobs.status, "running")));
+  await db.update(buildJobs).set({ stage: "validating" }).where(and(eq(buildJobs.id, jobId), eq(buildJobs.status, "running")));
   const { problems } = await problemsFor(job);
   const errors = errorsOf(problems);
   const canRepair = errors.length > 0 && job.fixAttempts < job.maxFixAttempts && job.costMicroUsd < job.costCapMicroUsd;
@@ -321,10 +312,7 @@ export async function repairStep(jobId: string): Promise<StepOk | StepFailure> {
   if (wouldPassCap(job.costMicroUsd, worst, job.costCapMicroUsd)) {
     return failure("cost_cap_reached", "This build reached its spending limit and was stopped.");
   }
-  await db
-    .update(buildJobs)
-    .set({ stage: "repairing" })
-    .where(and(eq(buildJobs.id, jobId), eq(buildJobs.status, "running")));
+  await db.update(buildJobs).set({ stage: "repairing" }).where(and(eq(buildJobs.id, jobId), eq(buildJobs.status, "running")));
 
   let called: Awaited<ReturnType<typeof callGroup>>;
   try {
