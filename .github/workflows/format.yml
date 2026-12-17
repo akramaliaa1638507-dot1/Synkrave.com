@@ -1,12 +1,12 @@
 name: format
 
-# Formats the files that CI's "Format (advisory)" job checks, and commits the result to next-migration.
-# Runs on every code push to next-migration (and when this file or the style file changes).
-# A push made by a workflow does not start CI: run "CI" by hand on next-migration afterwards.
+# Formats the files that CI's "Format (advisory)" job checks, and commits the result to the active branch.
+# Runs on every code push to main or next-migration (and when this file or the style file changes).
+# A push made by a workflow does not start CI: run "CI" by hand afterwards.
 on:
   workflow_dispatch:
   push:
-    branches: [next-migration]
+    branches: [main, next-migration]
     paths:
       - ".github/workflows/format.yml"
       - ".prettierrc.json"
@@ -19,7 +19,7 @@ permissions:
 
 jobs:
   format:
-    if: github.ref == 'refs/heads/next-migration'
+    if: github.ref == 'refs/heads/main' || github.ref == 'refs/heads/next-migration'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -39,9 +39,9 @@ jobs:
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config user.email "41898282+github-actions[bot]@https://github.com"
           git add backend/src web-frontend/app web-frontend/components
           if git diff --cached --quiet; then echo "Already formatted."; exit 0; fi
           git commit -m "Format with Prettier"
-          git pull --rebase origin next-migration
-          git push origin HEAD:next-migration
+          git pull --rebase origin ${{ github.ref_name }}
+          git push origin HEAD:${{ github.ref_name }}
