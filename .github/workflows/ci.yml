@@ -142,7 +142,7 @@ jobs:
       - name: Mobile install
         working-directory: mobile-app
         continue-on-error: true
-        run: npm ci --no-audit --no-fund
+        run: npm install --package-lock-only --no-audit --no-fund && npm ci --no-audit --no-fund
       - name: Mobile typecheck (reports only)
         working-directory: mobile-app
         continue-on-error: true
@@ -196,7 +196,7 @@ jobs:
           node-version: ${{ env.NODE_VERSION }}
           cache: npm
           cache-dependency-path: mobile-app/package-lock.json
-      - run: npm ci --no-audit --no-fund
+      - run: npm install --package-lock-only --no-audit --no-fund && npm ci --no-audit --no-fund
         working-directory: mobile-app
       - run: npx expo export --platform android --output-dir /tmp/mobile-dist
         working-directory: mobile-app

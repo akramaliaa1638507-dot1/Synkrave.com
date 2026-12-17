@@ -10,6 +10,7 @@ import { ToastProvider } from '@/components/ui/Toast';
 import { useColors } from '@/hooks/useColors';
 import { AuthProvider } from '@/lib/session';
 import { redirectToCanonicalOrigin } from '@/lib/webOrigin';
+import { installCrashReporting, reportCrash } from '@/lib/crashReport';
 import {
   Inter_400Regular,
   Inter_500Medium,
@@ -19,6 +20,8 @@ import {
 } from '@expo-google-fonts/inter';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
+
+installCrashReporting();
 
 // Prevent the splash screen from auto-hiding before asset loading is complete.
 SplashScreen.preventAutoHideAsync();
@@ -96,7 +99,7 @@ export default function RootLayout() {
   //   (including every route) renders until the server has confirmed a valid session.
   return (
     <SafeAreaProvider>
-      <ErrorBoundary>
+      <ErrorBoundary onError={(error) => reportCrash(error, 'render')}>
         <QueryClientProvider client={queryClient}>
           <GestureHandlerRootView style={{ flex: 1 }}>
             <KeyboardProvider>

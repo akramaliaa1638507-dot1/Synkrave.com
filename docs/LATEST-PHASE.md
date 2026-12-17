@@ -1,15 +1,19 @@
-# LATEST PHASE: 21 follow-up, the two advisory CI jobs (2026-12-17)
+# LATEST PHASE: 21 follow-up, review item R2-5, mobile error reporting (2026-12-17)
+
+S3: CI #47 green, mobile typecheck clean.
 
 ## Built
-.github/workflows/format.yml formats backend/src and web app/components on next-migration and commits. Style file .prettierrc.json (width 140). Unused code job now installs typescript with knip.
+JavaScript errors in the mobile app are sent to Sentry, only when EXPO_PUBLIC_SENTRY_DSN is set at build time. No new package.
+
+New: mobile-app/lib/crashReport.ts, docs/history/phase-21-s3-report.md. Changed: mobile-app/app/_layout.tsx, public/privacy.html, .github/workflows/mobile-lockfile.yml, docs.
 
 ## Tested
-Nothing run.
+Syntax check only.
 
 ## NOT tested
-Both workflows. Knip may report real unused code once it can run.
+Typecheck, bundle, a real event in Sentry.
 
 ## Open problems
-This ZIP also carries the AI error message fix. After the format commit, the assistant needs a fresh repository ZIP before changing code, or the next upload would undo the formatting.
+Native crashes are not caught and stacks are not mapped back to source. For that, @sentry/react-native is needed later. The DSN is not set.
 
-Next: upload, check the format run, run CI by hand on next-migration.
+Next: upload, check CI and the mobile typecheck step.
