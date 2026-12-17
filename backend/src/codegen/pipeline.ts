@@ -33,7 +33,13 @@ export type StepFailure = { ok: false; skipped: boolean; code: string; message: 
 export type StepOk<T extends object = object> = { ok: true } & T;
 
 const skippedResult = (message: string): StepFailure => ({ ok: false, skipped: true, code: "skipped", message, detail: null });
-const failure = (code: string, message: string, detail: string | null = null): StepFailure => ({ ok: false, skipped: false, code, message, detail });
+const failure = (code: string, message: string, detail: string | null = null): StepFailure => ({
+  ok: false,
+  skipped: false,
+  code,
+  message,
+  detail,
+});
 
 export async function createBuildJob(input: { userId: string; specId: string; target: BuildTarget; model: string }): Promise<BuildJobRow> {
   const [row] = await db
@@ -66,7 +72,11 @@ async function loadSpec(specId: string): Promise<StoredBuildSpec | undefined> {
 }
 
 async function loadFiles(jobId: string): Promise<GeneratedFile[]> {
-  const rows = await db.select({ path: buildFiles.path, content: buildFiles.content }).from(buildFiles).where(eq(buildFiles.jobId, jobId)).orderBy(asc(buildFiles.path));
+  const rows = await db
+    .select({ path: buildFiles.path, content: buildFiles.content })
+    .from(buildFiles)
+    .where(eq(buildFiles.jobId, jobId))
+    .orderBy(asc(buildFiles.path));
   return rows;
 }
 
@@ -95,8 +105,15 @@ function bookUsage(job: BuildJobRow, usage: UsageTotals, rates: { inputUsdPerMTo
   };
 }
 
-async function recordUsageOnly(job: BuildJobRow, usage: UsageTotals, rates: { inputUsdPerMTok: number; outputUsdPerMTok: number }): Promise<void> {
-  await db.update(buildJobs).set(bookUsage(job, usage, rates)).where(and(eq(buildJobs.id, job.id), eq(buildJobs.status, "running")));
+async function recordUsageOnly(
+  job: BuildJobRow,
+  usage: UsageTotals,
+  rates: { inputUsdPerMTok: number; outputUsdPerMTok: number },
+): Promise<void> {
+  await db
+    .update(buildJobs)
+    .set(bookUsage(job, usage, rates))
+    .where(and(eq(buildJobs.id, job.id), eq(buildJobs.status, "running")));
 }
 
 function asPlan(job: BuildJobRow): FilePlanGroup[] | undefined {
@@ -177,7 +194,11 @@ export async function groupStep(jobId: string, index: number): Promise<StepOk | 
 
   const all = await loadFiles(jobId);
   const wanted = new Set(group.contextPaths ?? []);
-  const prompt = buildGroupPrompt(group, all.map((f) => f.path), all.filter((f) => wanted.has(f.path)));
+  const prompt = buildGroupPrompt(
+    group,
+    all.map((f) => f.path),
+    all.filter((f) => wanted.has(f.path)),
+  );
   const systemPrompt = generator.systemPrompt();
   const specJson = JSON.stringify(spec);
   const maxTokens = groupMaxTokens();
@@ -189,7 +210,14 @@ export async function groupStep(jobId: string, index: number): Promise<StepOk | 
 
   let called: Awaited<ReturnType<typeof callGroup>>;
   try {
-    called = await callGroup({ apiModelId: model.apiModelId, systemPrompt, specJson, userContent: prompt, maxTokens, maxFiles: group.paths.length });
+    called = await callGroup({
+      apiModelId: model.apiModelId,
+      systemPrompt,
+      specJson,
+      userContent: prompt,
+      maxTokens,
+      maxFiles: group.paths.length,
+    });
   } catch (error) {
     if (error instanceof GroupCallError) await recordUsageOnly(job, error.usage, model.rates);
     const message = error instanceof HttpError ? error.message : "The AI engine failed to write the files.";
@@ -211,7 +239,10 @@ export async function groupStep(jobId: string, index: number): Promise<StepOk | 
       await tx
         .insert(buildFiles)
         .values({ jobId, path: file.path, content: file.content, bytes: Buffer.byteLength(file.content), groupKey: group.key })
-        .onConflictDoUpdate({ target: [buildFiles.jobId, buildFiles.path], set: { content: file.content, bytes: Buffer.byteLength(file.content), groupKey: group.key } });
+        .onConflictDoUpdate({
+          target: [buildFiles.jobId, buildFiles.path],
+          set: { content: file.content, bytes: Buffer.byteLength(file.content), groupKey: group.key },
+        });
     }
     return true;
   });
@@ -229,10 +260,14 @@ async function problemsFor(job: BuildJobRow): Promise<{ files: GeneratedFile[]; 
   const generator = getGenerator(job.target as BuildTarget);
   const spec = await loadSpec(job.specId);
   const have = new Set(files.map((f) => f.path));
-  const problems = [...validateFileSet(files), ...(generator?.validate !== undefined && spec !== undefined ? generator.validate(files, spec) : [])];
+  const problems = [
+    ...validateFileSet(files),
+    ...(generator?.validate !== undefined && spec !== undefined ? generator.validate(files, spec) : []),
+  ];
   for (const group of plan) {
     for (const path of group.paths) {
-      if (!have.has(path)) problems.push({ path, code: "missing_file", message: "This file was not written. Write it.", severity: "error" });
+      if (!have.has(path))
+        problems.push({ path, code: "missing_file", message: "This file was not written. Write it.", severity: "error" });
     }
   }
   return { files, problems };
@@ -263,7 +298,8 @@ export async function repairStep(jobId: string): Promise<StepOk | StepFailure> {
   const { files, problems } = await problemsFor(job);
   const errors = errorsOf(problems);
   const targets = [...new Set(errors.map((p) => p.path).filter((p) => p !== "" && isSafePath(p)))];
-  if (targets.length === 0) return failure("validation_failed", "The generated files did not pass the checks.", describeProblems(errors).slice(0, 300));
+  if (targets.length === 0)
+    return failure("validation_failed", "The generated files did not pass the checks.", describeProblems(errors).slice(0, 300));
 
   const byPath = new Map(files.map((f) => [f.path, f]));
   const current = targets.flatMap((p) => (byPath.has(p) ? [byPath.get(p) as GeneratedFile] : []));
@@ -280,7 +316,14 @@ export async function repairStep(jobId: string): Promise<StepOk | StepFailure> {
 
   let called: Awaited<ReturnType<typeof callGroup>>;
   try {
-    called = await callGroup({ apiModelId: model.apiModelId, systemPrompt, specJson, userContent: prompt, maxTokens, maxFiles: targets.length });
+    called = await callGroup({
+      apiModelId: model.apiModelId,
+      systemPrompt,
+      specJson,
+      userContent: prompt,
+      maxTokens,
+      maxFiles: targets.length,
+    });
   } catch (error) {
     if (error instanceof GroupCallError) await recordUsageOnly(job, error.usage, model.rates);
     const message = error instanceof HttpError ? error.message : "The AI engine failed to repair the files.";
@@ -301,7 +344,10 @@ export async function repairStep(jobId: string): Promise<StepOk | StepFailure> {
       await tx
         .insert(buildFiles)
         .values({ jobId, path: file.path, content: file.content, bytes: Buffer.byteLength(file.content), groupKey: "repair" })
-        .onConflictDoUpdate({ target: [buildFiles.jobId, buildFiles.path], set: { content: file.content, bytes: Buffer.byteLength(file.content), groupKey: "repair" } });
+        .onConflictDoUpdate({
+          target: [buildFiles.jobId, buildFiles.path],
+          set: { content: file.content, bytes: Buffer.byteLength(file.content), groupKey: "repair" },
+        });
     }
     return true;
   });
