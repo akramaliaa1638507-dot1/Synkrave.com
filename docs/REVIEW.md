@@ -134,3 +134,4 @@ Covered: account deletion, sign-in linking, email sending, error pages and crash
 2026-12-16: S4 route inventory test added.
 2026-12-16: R2-3 partly done (payment payloads emptied on deletion). Time limit, old rows, audit log still open.
 2026-12-17: S3 built (secure token storage), not tested on a phone.
+2026-12-17: R2-5 partly done (JavaScript errors only, off until a DSN is set).

@@ -1,19 +1,19 @@
-# LATEST PHASE: 21 follow-up, review item S3, phone token storage (2026-12-17)
+# LATEST PHASE: 21 follow-up, review item R2-5, mobile error reporting (2026-12-17)
 
-PR 22 merged, all CI jobs green on main. Live Build shows the AI engine message (no AI balance). This work starts from the owner's fresh main ZIP.
+S3: CI #47 green, mobile typecheck clean.
 
 ## Built
-On a phone the sign-in token is kept in expo-secure-store. An existing token is moved over, so no one is signed out. New package expo-secure-store; new workflow mobile-lockfile.yml; CI refreshes the mobile lock file before npm ci.
+JavaScript errors in the mobile app are sent to Sentry, only when EXPO_PUBLIC_SENTRY_DSN is set at build time. No new package.
 
-New: mobile-app/lib/secureStorage.ts, .github/workflows/mobile-lockfile.yml. Changed: mobile-app/lib/session.tsx, lib/authedFetch.ts, package.json, app.json, .github/workflows/ci.yml, docs.
+New: mobile-app/lib/crashReport.ts, docs/history/phase-21-s3-report.md. Changed: mobile-app/app/_layout.tsx, public/privacy.html, .github/workflows/mobile-lockfile.yml, docs.
 
 ## Tested
-Syntax and JSON check only.
+Syntax check only.
 
 ## NOT tested
-Package install, bundle, phone (sign in, restart, sign out, update from the old version).
+Typecheck, bundle, a real event in Sentry.
 
 ## Open problems
-Needs a new app build; an old installed build does not get this.
+Native crashes are not caught and stacks are not mapped back to source. For that, @sentry/react-native is needed later. The DSN is not set.
 
-Next: upload, check the mobile-lockfile run and CI.
+Next: upload, check CI and the mobile typecheck step.

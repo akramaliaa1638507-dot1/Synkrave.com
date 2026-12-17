@@ -7,6 +7,7 @@ on:
     branches: [next-migration]
     paths:
       - "mobile-app/package.json"
+      - "mobile-app/package-lock.json"
       - ".github/workflows/mobile-lockfile.yml"
 
 permissions:
