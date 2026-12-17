@@ -1,7 +1,7 @@
 name: format
 
 # Formats the files that CI's "Format (advisory)" job checks, and commits the result to next-migration.
-# Runs once when this file or the style file arrives on next-migration, or by hand (Actions, "format", "Run workflow").
+# Runs on every code push to next-migration (and when this file or the style file changes).
 # A push made by a workflow does not start CI: run "CI" by hand on next-migration afterwards.
 on:
   workflow_dispatch:
@@ -10,6 +10,9 @@ on:
     paths:
       - ".github/workflows/format.yml"
       - ".prettierrc.json"
+      - "backend/src/**"
+      - "web-frontend/app/**"
+      - "web-frontend/components/**"
 
 permissions:
   contents: write
@@ -24,7 +27,15 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
-      - run: npx --yes prettier@3 --write "backend/src/**/*.ts" "web-frontend/app/**/*.{ts,tsx}" "web-frontend/components/**/*.{ts,tsx}"
+      # Two passes: now and then a second pass changes a file the first one wrote. The last line fails the run
+      # if anything is still unformatted.
+      - name: Format
+        run: |
+          files=('backend/src/**/*.ts' 'web-frontend/app/**/*.{ts,tsx}' 'web-frontend/components/**/*.{ts,tsx}')
+          npx --yes prettier@3 --write "${files[@]}"
+          npx --yes prettier@3 --write "${files[@]}"
+          git diff --stat
+          npx --yes prettier@3 --check "${files[@]}"
       - name: Commit and push
         run: |
           git config user.name "github-actions[bot]"
