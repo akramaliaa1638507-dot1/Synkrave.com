@@ -309,8 +309,8 @@ jobs:
           cache-dependency-path: backend/package-lock.json
       - run: npm ci --no-audit --no-fund
         working-directory: backend
-      # knip needs typescript next to it; the copy in backend/node_modules is not visible to npx.
-      - run: npx --yes -p typescript@5 -p knip@5 knip
+      # knip loads typescript from where knip itself is installed, so both go into backend/node_modules.
+      - run: npm install --no-save --no-audit --no-fund knip@5 typescript@5 && npx knip
         working-directory: backend
 
   browser-tests:
