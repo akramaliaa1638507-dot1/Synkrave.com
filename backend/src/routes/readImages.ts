@@ -101,9 +101,7 @@ function matchesDeclaredType(mediaType: ImageMediaType, base64: string): boolean
         head[7] === 0x0a
       );
     case "image/webp":
-      return (
-        head.length >= 12 && head.subarray(0, 4).toString("ascii") === "RIFF" && head.subarray(8, 12).toString("ascii") === "WEBP"
-      );
+      return head.length >= 12 && head.subarray(0, 4).toString("ascii") === "RIFF" && head.subarray(8, 12).toString("ascii") === "WEBP";
   }
 }
 
@@ -138,11 +136,7 @@ router.post(
     const input = parseBody(bodySchema, req.body);
 
     if (getPlan(user.tier).limit.kind !== "monthly") {
-      throw new HttpError(
-        403,
-        "upgrade_required",
-        "Reading photos is available on paid plans. Upgrade, or describe your idea in words.",
-      );
+      throw new HttpError(403, "upgrade_required", "Reading photos is available on paid plans. Upgrade, or describe your idea in words.");
     }
 
     for (const image of input.images) {

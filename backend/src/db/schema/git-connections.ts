@@ -44,10 +44,7 @@ export const gitConnections = pgTable(
     uniqueIndex("git_connections_user_provider_uidx").on(t.userId, t.provider),
     check("git_connections_provider_valid", sql`${t.provider} in ('github', 'bitbucket')`),
     check("git_connections_account_login_length", sql`char_length(btrim(${t.accountLogin})) between 1 and 100`),
-    check(
-      "git_connections_token_format",
-      sql`${t.encryptedToken} ~ '^v1[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$'`,
-    ),
+    check("git_connections_token_format", sql`${t.encryptedToken} ~ '^v1[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+[.][A-Za-z0-9_-]+$'`),
   ],
 );
 

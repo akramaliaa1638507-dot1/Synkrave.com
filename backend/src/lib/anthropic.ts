@@ -135,11 +135,7 @@ export interface GeneratedKindBlueprint {
  * server adds them (withServerFields) before validating, then validateKindBlueprint runs the
  * same cross-reference checks the patch layer relies on.
  */
-export async function generateKindBlueprint(
-  apiModelId: string,
-  prompt: string,
-  kind: BlueprintKind,
-): Promise<GeneratedKindBlueprint> {
+export async function generateKindBlueprint(apiModelId: string, prompt: string, kind: BlueprintKind): Promise<GeneratedKindBlueprint> {
   const anthropic = getClient();
 
   let generation: ReturnType<typeof getKindGeneration>;

@@ -24,18 +24,26 @@ export function HistoryPanel({ userId, projectId }: { userId: string; projectId:
     return <p className="text-sm text-destructive">Couldn&apos;t load the history. {describeApiError(edits.error)}</p>;
   }
   if (edits.data.length === 0) {
-    return <p className="rounded-xl border p-4 text-sm text-muted-foreground">No chat edits yet. Ask for a change below and it will show up here.</p>;
+    return (
+      <p className="rounded-xl border p-4 text-sm text-muted-foreground">
+        No chat edits yet. Ask for a change below and it will show up here.
+      </p>
+    );
   }
 
   const newestFirst = [...edits.data].reverse();
   return (
     <ul className="flex flex-col gap-2">
       {newestFirst.map((edit) => {
-        const meta = [edit.revision === null ? "" : `v${edit.revision}`, whenText(edit.createdAt)].filter((part) => part !== "").join(" · ");
+        const meta = [edit.revision === null ? "" : `v${edit.revision}`, whenText(edit.createdAt)]
+          .filter((part) => part !== "")
+          .join(" · ");
         return (
           <li key={edit.id} className="rounded-xl border p-3">
             <p className="text-sm font-medium break-words">{edit.instruction}</p>
-            {edit.summary !== null && edit.summary !== "" && <p className="mt-1 text-[13px] leading-5 break-words text-muted-foreground">{edit.summary}</p>}
+            {edit.summary !== null && edit.summary !== "" && (
+              <p className="mt-1 text-[13px] leading-5 break-words text-muted-foreground">{edit.summary}</p>
+            )}
             {meta !== "" && <p className="mt-1.5 text-xs text-brand">{meta}</p>}
           </li>
         );

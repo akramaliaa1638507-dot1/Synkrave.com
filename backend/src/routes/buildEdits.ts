@@ -6,7 +6,21 @@ import { callEdit } from "../codegen/edit-call";
 import { editCostCapMicroUsd, editMaxTokens, maxEditsPerJob, MAX_INSTRUCTION_CHARS } from "../codegen/edit-limits";
 import { editOpsSchema, type FileChange } from "../codegen/edit-ops";
 import { proposeEdit } from "../codegen/edit-propose";
-import { acceptEdit, countEdits, getEdit, hasOpenProposal, insertFailedAttempt, insertProposal, listEdits, loadFileMap, loadJobFor, loadSpecOf, rejectEdit, undoEdit, type DecisionResult } from "../codegen/edit-store";
+import {
+  acceptEdit,
+  countEdits,
+  getEdit,
+  hasOpenProposal,
+  insertFailedAttempt,
+  insertProposal,
+  listEdits,
+  loadFileMap,
+  loadJobFor,
+  loadSpecOf,
+  rejectEdit,
+  undoEdit,
+  type DecisionResult,
+} from "../codegen/edit-store";
 import { isModeAAllowedFor, isModeAEnabled } from "../codegen/flags";
 import { cleanPromptText } from "../codegen/guard";
 import { buildFixLimiter, dailySpendGate, pauseGate } from "../codegen/guard-gates";
@@ -51,7 +65,10 @@ const gate: RequestHandler[] = [flagGate, requireAuth, allowlistGate];
 const jobParams = z.object({ id: z.uuid() });
 const editParams = z.object({ id: z.uuid(), editId: z.uuid() });
 const proposeBody = z.strictObject({
-  instruction: z.string().min(1).max(MAX_INSTRUCTION_CHARS * 2),
+  instruction: z
+    .string()
+    .min(1)
+    .max(MAX_INSTRUCTION_CHARS * 2),
   paths: z.array(z.string().min(1).max(200)).max(8).optional(),
 });
 
@@ -125,13 +142,21 @@ router.post(
       const pricing = pricingFor(user.tier);
       const ceiling = ceilingFor("fix", pricing);
       if (!(await canAfford(user.id, ceiling))) {
-        throw new HttpError(402, "insufficient_credits", `A fix needs up to ${ceiling} credits free before it can start. You don't have enough.`);
+        throw new HttpError(
+          402,
+          "insufficient_credits",
+          `A fix needs up to ${ceiling} credits free before it can start. You don't have enough.`,
+        );
       }
       try {
         chargeId = (await reserveCredits({ userId: user.id, jobId: job.id, kind: "fix", credits: ceiling, pricing })).id;
       } catch (error) {
         if (error instanceof InsufficientTokensError) {
-          throw new HttpError(402, "insufficient_credits", `A fix needs up to ${ceiling} credits free before it can start. You don't have enough.`);
+          throw new HttpError(
+            402,
+            "insufficient_credits",
+            `A fix needs up to ${ceiling} credits free before it can start. You don't have enough.`,
+          );
         }
         console.error("[build/edit] could not reserve credits", error);
         throw new HttpError(503, "charge_unavailable", "Couldn't start the fix. Try again in a moment.");
@@ -155,18 +180,38 @@ router.post(
         call: callEdit,
       });
 
-      const base = { userId: user.id, jobId: job.id, instruction: body.instruction.trim().slice(0, MAX_INSTRUCTION_CHARS), model: model.id, usage: result.usage, costMicroUsd: result.costMicroUsd };
+      const base = {
+        userId: user.id,
+        jobId: job.id,
+        instruction: body.instruction.trim().slice(0, MAX_INSTRUCTION_CHARS),
+        model: model.id,
+        usage: result.usage,
+        costMicroUsd: result.costMicroUsd,
+      };
       if (!result.ok) {
-        const paid = result.usage.inputTokens + result.usage.outputTokens + result.usage.cacheWriteTokens + result.usage.cacheReadTokens > 0;
+        const paid =
+          result.usage.inputTokens + result.usage.outputTokens + result.usage.cacheWriteTokens + result.usage.cacheReadTokens > 0;
         if (paid) await insertFailedAttempt({ ...base, attempts: 1, errorCode: result.code, errorMessage: result.message });
         throw new HttpError(result.status, result.code, result.message);
       }
 
       try {
-        row = await insertProposal({ ...base, attempts: result.attempts, summary: result.summary, note: result.note, ops: result.ops, changes: result.changes });
+        row = await insertProposal({
+          ...base,
+          attempts: result.attempts,
+          summary: result.summary,
+          note: result.note,
+          ops: result.ops,
+          changes: result.changes,
+        });
       } catch (error) {
         if (isUniqueViolation(error)) {
-          await insertFailedAttempt({ ...base, attempts: result.attempts, errorCode: "edit_open", errorMessage: "Another fix was already waiting." });
+          await insertFailedAttempt({
+            ...base,
+            attempts: result.attempts,
+            errorCode: "edit_open",
+            errorMessage: "Another fix was already waiting.",
+          });
           throw new HttpError(409, "edit_open", "Accept or reject the fix that is waiting first.");
         }
         throw error;
@@ -214,7 +259,12 @@ async function decide(req: Request, res: Response, action: "accept" | "reject" |
 }
 
 for (const action of ["accept", "reject", "undo"] as const) {
-  router.post(`/build/jobs/:id/edits/:editId/${action}`, ...gate, generateStatusLimiter, asyncHandler((req: Request, res: Response) => decide(req, res, action)));
+  router.post(
+    `/build/jobs/:id/edits/:editId/${action}`,
+    ...gate,
+    generateStatusLimiter,
+    asyncHandler((req: Request, res: Response) => decide(req, res, action)),
+  );
 }
 
 export default router;

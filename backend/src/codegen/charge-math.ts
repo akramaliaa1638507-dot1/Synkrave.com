@@ -18,9 +18,7 @@ export type ChargeKind = "build" | "fix";
 export type JobOutcome = "pending" | "running" | "completed" | "failed";
 
 export type Settlement =
-  | { action: "wait" }
-  | { action: "settle"; charged: number; returned: number }
-  | { action: "refund_all"; charged: 0; returned: number };
+  { action: "wait" } | { action: "settle"; charged: number; returned: number } | { action: "refund_all"; charged: 0; returned: number };
 
 /** What to do with a reservation, given how the thing it paid for ended. */
 export function planSettlement(input: { reserved: number; outcome: JobOutcome; costMicroUsd: number; pricing: CreditPricing }): Settlement {

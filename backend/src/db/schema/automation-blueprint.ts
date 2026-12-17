@@ -26,11 +26,25 @@ import {
  */
 
 export const AUTOMATION_TRIGGER_TYPES = [
-  "webhook", "schedule", "app_event", "form_submission", "email_received", "manual", "database_change",
+  "webhook",
+  "schedule",
+  "app_event",
+  "form_submission",
+  "email_received",
+  "manual",
+  "database_change",
 ] as const;
 
 export const AUTOMATION_STEP_TYPES = [
-  "action", "transform", "condition", "loop", "delay", "approval", "ai_task", "notify", "stop",
+  "action",
+  "transform",
+  "condition",
+  "loop",
+  "delay",
+  "approval",
+  "ai_task",
+  "notify",
+  "stop",
 ] as const;
 
 export const AUTOMATION_LIMITS = {

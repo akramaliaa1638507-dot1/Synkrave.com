@@ -183,7 +183,10 @@ function tint(hex: string, amount: number): string {
 
 /** A font family list that cannot break out of the declaration. Unknown names fall back to system fonts. */
 function fontStack(name: string, fallback: string): string {
-  const clean = (name ?? "").replace(/[^A-Za-z0-9 -]/g, "").trim().slice(0, 60);
+  const clean = (name ?? "")
+    .replace(/[^A-Za-z0-9 -]/g, "")
+    .trim()
+    .slice(0, 60);
   return clean === "" ? fallback : `"${clean}", ${fallback}`;
 }
 
@@ -314,9 +317,7 @@ function renderItems(section: Section): string {
   if (items.length === 0) return "";
 
   if (section.type === "faq") {
-    const rows = items.map(
-      (item) => `<details><summary>${inline(item.title)}</summary>${paragraphs(item.description)}</details>`,
-    );
+    const rows = items.map((item) => `<details><summary>${inline(item.title)}</summary>${paragraphs(item.description)}</details>`);
     return `<div class="faq">${rows.join("")}</div>`;
   }
 
@@ -333,10 +334,7 @@ function renderItems(section: Section): string {
   return `<div class="grid">${cards.join("")}</div>`;
 }
 
-function renderSection(
-  section: Section,
-  context: { isFirstOnHome: boolean; pagesById: Map<string, Page>; forms: Form[] },
-): string {
+function renderSection(section: Section, context: { isFirstOnHome: boolean; pagesById: Map<string, Page>; forms: Form[] }): string {
   const isHero = section.type === "hero";
   const level = isHero && context.isFirstOnHome ? "h1" : "h2";
   const heading = section.heading ? `<${level}>${inline(section.heading)}</${level}>` : "";
@@ -448,10 +446,7 @@ function buildVercelConfig(): string {
 
 export function buildPreviewSite(input: PreviewSiteInput): PreviewSite {
   if (!supportsPreview(input.blueprint)) {
-    throw new PreviewSiteError(
-      "preview_not_supported",
-      "Only website blueprints can be deployed as a preview.",
-    );
+    throw new PreviewSiteError("preview_not_supported", "Only website blueprints can be deployed as a preview.");
   }
 
   const checked = validateKindBlueprint(input.blueprint);
@@ -493,10 +488,7 @@ export function buildPreviewSite(input: PreviewSiteInput): PreviewSite {
     return { slug: bundle.slug, files: bundle.files, totalBytes: bundle.totalBytes, pageCount: pages.length };
   } catch (error) {
     if (error instanceof ExportBundleError) {
-      throw new PreviewSiteError(
-        error.code === "bundle_too_large" ? "preview_too_large" : "preview_failed",
-        error.message,
-      );
+      throw new PreviewSiteError(error.code === "bundle_too_large" ? "preview_too_large" : "preview_failed", error.message);
     }
     throw error;
   }

@@ -43,12 +43,17 @@ export const buildCharges = pgTable(
   (t) => [
     index("build_charges_job_idx").on(t.jobId),
     index("build_charges_user_status_idx").on(t.userId, t.status),
-    uniqueIndex("build_charges_one_build_per_job_uidx").on(t.jobId).where(sql`${t.kind} = 'build'`),
+    uniqueIndex("build_charges_one_build_per_job_uidx")
+      .on(t.jobId)
+      .where(sql`${t.kind} = 'build'`),
     check("build_charges_kind_valid", sql`${t.kind} in ('build', 'fix')`),
     check("build_charges_status_valid", sql`${t.status} in ('reserved', 'settled', 'refunded')`),
     check("build_charges_reserved_positive", sql`${t.reservedCredits} > 0`),
     check("build_charges_pricing_positive", sql`${t.usdPerCredit} > 0 and ${t.margin} > 0`),
-    check("build_charges_charged_range", sql`${t.chargedCredits} is null or (${t.chargedCredits} >= 0 and ${t.chargedCredits} <= ${t.reservedCredits})`),
+    check(
+      "build_charges_charged_range",
+      sql`${t.chargedCredits} is null or (${t.chargedCredits} >= 0 and ${t.chargedCredits} <= ${t.reservedCredits})`,
+    ),
     check(
       "build_charges_state_consistent",
       sql`(${t.status} = 'reserved' and ${t.chargedCredits} is null and ${t.settledAt} is null) or (${t.status} = 'settled' and ${t.chargedCredits} is not null and ${t.settledAt} is not null) or (${t.status} = 'refunded' and ${t.chargedCredits} = 0 and ${t.settledAt} is not null)`,

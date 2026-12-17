@@ -89,7 +89,10 @@ export async function reserveCredits(input: ReserveInput): Promise<BuildChargeRo
     for (const grant of grants) {
       if (toDeduct <= 0) break;
       const draw = Math.min(grant.remaining, toDeduct);
-      await tx.update(tokenGrants).set({ remaining: sql`${tokenGrants.remaining} - ${draw}` }).where(eq(tokenGrants.id, grant.id));
+      await tx
+        .update(tokenGrants)
+        .set({ remaining: sql`${tokenGrants.remaining} - ${draw}` })
+        .where(eq(tokenGrants.id, grant.id));
       await tx.insert(buildChargeDraws).values({ chargeId: charge.id, grantId: grant.id, amount: draw });
       toDeduct -= draw;
     }
@@ -99,7 +102,12 @@ export async function reserveCredits(input: ReserveInput): Promise<BuildChargeRo
 
 /** Decides one locked, still-reserved charge. Returns true when it moved. */
 async function applySettlement(tx: Tx, charge: BuildChargeRow, outcome: JobOutcome, costMicroUsd: number): Promise<boolean> {
-  const plan = planSettlement({ reserved: charge.reservedCredits, outcome, costMicroUsd, pricing: { margin: charge.margin, usdPerCredit: charge.usdPerCredit } });
+  const plan = planSettlement({
+    reserved: charge.reservedCredits,
+    outcome,
+    costMicroUsd,
+    pricing: { margin: charge.margin, usdPerCredit: charge.usdPerCredit },
+  });
   if (plan.action === "wait") return false;
 
   if (plan.returned > 0) {
@@ -169,14 +177,28 @@ export async function reconcileCharges(userId: string, now: Date = new Date()): 
     .select({ jobId: buildCharges.jobId })
     .from(buildCharges)
     .innerJoin(buildJobs, eq(buildJobs.id, buildCharges.jobId))
-    .where(and(eq(buildCharges.userId, userId), eq(buildCharges.kind, "build"), eq(buildCharges.status, "reserved"), sql`${buildJobs.status} in ('completed', 'failed')`));
+    .where(
+      and(
+        eq(buildCharges.userId, userId),
+        eq(buildCharges.kind, "build"),
+        eq(buildCharges.status, "reserved"),
+        sql`${buildJobs.status} in ('completed', 'failed')`,
+      ),
+    );
   for (const row of builds) if (await settleBuildCharge(row.jobId)) decided += 1;
 
   const cutoff = new Date(now.getTime() - STALE_FIX_CHARGE_MS);
   const stale: Array<{ id: string }> = await db
     .select({ id: buildCharges.id })
     .from(buildCharges)
-    .where(and(eq(buildCharges.userId, userId), eq(buildCharges.kind, "fix"), eq(buildCharges.status, "reserved"), lt(buildCharges.createdAt, cutoff)));
+    .where(
+      and(
+        eq(buildCharges.userId, userId),
+        eq(buildCharges.kind, "fix"),
+        eq(buildCharges.status, "reserved"),
+        lt(buildCharges.createdAt, cutoff),
+      ),
+    );
   for (const row of stale) if (await settleFixCharge(row.id, "failed", 0)) decided += 1;
   return decided;
 }

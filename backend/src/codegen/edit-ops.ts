@@ -18,8 +18,17 @@ import { isSafePath } from "./validate-files";
  */
 
 export const editOpSchema = z.discriminatedUnion("op", [
-  z.strictObject({ op: z.literal("replace"), path: z.string().min(1).max(FILE_LIMITS.maxPathChars), find: z.string().min(1).max(20_000), replace: z.string().max(FILE_LIMITS.maxFileChars) }),
-  z.strictObject({ op: z.literal("create"), path: z.string().min(1).max(FILE_LIMITS.maxPathChars), content: z.string().max(FILE_LIMITS.maxFileChars) }),
+  z.strictObject({
+    op: z.literal("replace"),
+    path: z.string().min(1).max(FILE_LIMITS.maxPathChars),
+    find: z.string().min(1).max(20_000),
+    replace: z.string().max(FILE_LIMITS.maxFileChars),
+  }),
+  z.strictObject({
+    op: z.literal("create"),
+    path: z.string().min(1).max(FILE_LIMITS.maxPathChars),
+    content: z.string().max(FILE_LIMITS.maxFileChars),
+  }),
   z.strictObject({ op: z.literal("delete"), path: z.string().min(1).max(FILE_LIMITS.maxPathChars) }),
 ]);
 export type EditOp = z.infer<typeof editOpSchema>;
@@ -39,7 +48,11 @@ const NEVER_DELETE = new Set(["package.json", "tsconfig.json", "next.config.ts",
 const PROTECTED_BY_TARGET: Partial<Record<BuildTarget, (path: string) => boolean>> = {
   agent: (p) => p === "lib/agent-loop.ts" || p === "lib/agent-types.ts" || p === "app/api/chat/route.ts",
   automation: (p) =>
-    p === "lib/connectors.ts" || p === "lib/workflow.ts" || p === "lib/automation-types.ts" || p.startsWith("app/api/trigger/") || p.startsWith("app/api/cron/"),
+    p === "lib/connectors.ts" ||
+    p === "lib/workflow.ts" ||
+    p === "lib/automation-types.ts" ||
+    p.startsWith("app/api/trigger/") ||
+    p.startsWith("app/api/cron/"),
 };
 
 export function isProtectedPath(target: BuildTarget, path: string): boolean {
@@ -146,7 +159,8 @@ export function applyEdits(original: FileMap, ops: readonly EditOp[], target: Bu
   const total = Object.values(files).reduce((sum, c) => sum + c.length, 0);
   if (total > FILE_LIMITS.maxTotalChars) errors.push("The project would be too large.");
   if (errors.length > 0) return { ok: false, errors };
-  if (touched.every((p) => (original[p] ?? null) === (files[p] ?? null))) return { ok: false, errors: ["The change would not alter anything."] };
+  if (touched.every((p) => (original[p] ?? null) === (files[p] ?? null)))
+    return { ok: false, errors: ["The change would not alter anything."] };
   return { ok: true, files, touched, before };
 }
 

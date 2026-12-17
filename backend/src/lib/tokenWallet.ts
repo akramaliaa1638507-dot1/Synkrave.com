@@ -57,9 +57,7 @@ export async function getTokenBalance(userId: string): Promise<number> {
   const [row] = await db
     .select({ balance: sql<number>`coalesce(sum(${tokenGrants.remaining}), 0)` })
     .from(tokenGrants)
-    .where(
-      and(eq(tokenGrants.userId, userId), gt(tokenGrants.expiresAt, sql`now()`), gt(tokenGrants.remaining, 0)),
-    );
+    .where(and(eq(tokenGrants.userId, userId), gt(tokenGrants.expiresAt, sql`now()`), gt(tokenGrants.remaining, 0)));
   return Number(row?.balance ?? 0);
 }
 
@@ -94,9 +92,7 @@ export async function consumeTokens(userId: string, generationId: string, cost: 
     const grants = await tx
       .select({ id: tokenGrants.id, remaining: tokenGrants.remaining })
       .from(tokenGrants)
-      .where(
-        and(eq(tokenGrants.userId, userId), gt(tokenGrants.remaining, 0), gt(tokenGrants.expiresAt, sql`now()`)),
-      )
+      .where(and(eq(tokenGrants.userId, userId), gt(tokenGrants.remaining, 0), gt(tokenGrants.expiresAt, sql`now()`)))
       .orderBy(asc(tokenGrants.grantedAt))
       .for("update");
 
@@ -177,9 +173,6 @@ async function refundWithin(tx: any, generationId: string): Promise<void> {
       })
       .where(eq(tokenGrants.id, draw.grantId));
 
-    await tx
-      .update(generationTokenDraws)
-      .set({ refundedAmount: draw.amount })
-      .where(eq(generationTokenDraws.id, draw.id));
+    await tx.update(generationTokenDraws).set({ refundedAmount: draw.amount }).where(eq(generationTokenDraws.id, draw.id));
   }
 }

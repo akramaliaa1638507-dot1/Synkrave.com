@@ -134,9 +134,7 @@ export function PasswordReset({ initialEmail, onBack, onDone }: PasswordResetPro
     return (
       <>
         <h1 className="mb-2.5 text-[28px] leading-tight font-semibold tracking-tight">Reset your password</h1>
-        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-          Enter your email and we will send you a 6-digit code.
-        </p>
+        <p className="mb-6 text-sm leading-relaxed text-muted-foreground">Enter your email and we will send you a 6-digit code.</p>
 
         {problem.banner !== null && <FormBanner tone="error">{problem.banner}</FormBanner>}
 
@@ -186,8 +184,8 @@ export function PasswordReset({ initialEmail, onBack, onDone }: PasswordResetPro
     <>
       <h1 className="mb-2.5 text-[28px] leading-tight font-semibold tracking-tight">Check your email</h1>
       <p className="mb-6 text-sm leading-relaxed text-muted-foreground">
-        If an account exists for <span className="font-medium break-all text-foreground">{email}</span>, a 6-digit code is
-        on its way. It works for 10 minutes.
+        If an account exists for <span className="font-medium break-all text-foreground">{email}</span>, a 6-digit code is on its way. It
+        works for 10 minutes.
       </p>
 
       {problem.banner !== null && <FormBanner tone="error">{problem.banner}</FormBanner>}
@@ -256,4 +254,4 @@ export function PasswordReset({ initialEmail, onBack, onDone }: PasswordResetPro
       </div>
     </>
   );
-        }
+}

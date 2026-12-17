@@ -117,7 +117,12 @@ export function validateFileSet(files: readonly GeneratedFile[]): FileProblem[] 
       continue;
     }
     if (file.content.length > FILE_LIMITS.maxFileChars) {
-      problems.push({ path: file.path, code: "file_too_large", message: `Longer than ${FILE_LIMITS.maxFileChars} characters.`, severity: "error" });
+      problems.push({
+        path: file.path,
+        code: "file_too_large",
+        message: `Longer than ${FILE_LIMITS.maxFileChars} characters.`,
+        severity: "error",
+      });
     }
     if (file.content.trim() === "" && !file.path.endsWith(".gitkeep")) {
       problems.push({ path: file.path, code: "empty_file", message: "The file is empty.", severity: "error" });
@@ -125,12 +130,22 @@ export function validateFileSet(files: readonly GeneratedFile[]): FileProblem[] 
     }
     for (const { name, pattern } of SECRET_PATTERNS) {
       if (pattern.test(file.content)) {
-        problems.push({ path: file.path, code: "secret_in_code", message: `Looks like ${name}. Read secrets from environment variables instead.`, severity: "error" });
+        problems.push({
+          path: file.path,
+          code: "secret_in_code",
+          message: `Looks like ${name}. Read secrets from environment variables instead.`,
+          severity: "error",
+        });
       }
     }
     if (CODE_EXTENSIONS.test(file.path) || file.path.endsWith(".md")) {
       if (PLACEHOLDER_PATTERNS.some((p) => p.test(file.content))) {
-        problems.push({ path: file.path, code: "placeholder_code", message: "Contains a placeholder instead of real code. Write the whole file.", severity: "error" });
+        problems.push({
+          path: file.path,
+          code: "placeholder_code",
+          message: "Contains a placeholder instead of real code. Write the whole file.",
+          severity: "error",
+        });
       }
     }
     if (file.path.endsWith(".json")) {
@@ -142,11 +157,21 @@ export function validateFileSet(files: readonly GeneratedFile[]): FileProblem[] 
       }
     }
     if (CODE_EXTENSIONS.test(file.path) && bracketBalance(file.content) !== 0) {
-      problems.push({ path: file.path, code: "unbalanced_brackets", message: "Brackets do not balance. The file may be cut off.", severity: "warning" });
+      problems.push({
+        path: file.path,
+        code: "unbalanced_brackets",
+        message: "Brackets do not balance. The file may be cut off.",
+        severity: "warning",
+      });
     }
   }
   if (total > FILE_LIMITS.maxTotalChars) {
-    problems.push({ path: "", code: "total_too_large", message: `All files together are longer than ${FILE_LIMITS.maxTotalChars} characters.`, severity: "error" });
+    problems.push({
+      path: "",
+      code: "total_too_large",
+      message: `All files together are longer than ${FILE_LIMITS.maxTotalChars} characters.`,
+      severity: "error",
+    });
   }
   // Phase 21: hidden characters, outside scripts, quiet requests, cookies, encoded code, miners.
   problems.push(...codeSafetyProblems(files));

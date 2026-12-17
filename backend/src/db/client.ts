@@ -1,6 +1,6 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
-import postgres from 'postgres';
-import * as schema from './schema';
+import { drizzle } from "drizzle-orm/postgres-js";
+import postgres from "postgres";
+import * as schema from "./schema";
 
 let client: postgres.Sql | null = null;
 let dbInstance: ReturnType<typeof drizzle<typeof schema>> | null = null;
@@ -32,19 +32,19 @@ export function buildPostgresOptions(
   connectionString: string,
   env: Record<string, string | undefined> = process.env,
 ): postgres.Options<Record<string, postgres.PostgresType>> {
-  let hostname = '';
+  let hostname = "";
   try {
     hostname = new URL(connectionString).hostname.toLowerCase();
   } catch {
-    hostname = connectionString.includes('localhost') ? 'localhost' : '';
+    hostname = connectionString.includes("localhost") ? "localhost" : "";
   }
-  const isLocal = hostname === 'localhost' || hostname === '127.0.0.1' || hostname === '[::1]' || hostname === '::1';
+  const isLocal = hostname === "localhost" || hostname === "127.0.0.1" || hostname === "[::1]" || hostname === "::1";
 
-  let ssl: postgres.Options<Record<string, postgres.PostgresType>>['ssl'];
+  let ssl: postgres.Options<Record<string, postgres.PostgresType>>["ssl"];
   if (isLocal) {
     ssl = false;
-  } else if (env.DB_SSL_MODE?.trim().toLowerCase() === 'insecure') {
-    console.warn('[db] DB_SSL_MODE=insecure: database certificate is NOT being verified.');
+  } else if (env.DB_SSL_MODE?.trim().toLowerCase() === "insecure") {
+    console.warn("[db] DB_SSL_MODE=insecure: database certificate is NOT being verified.");
     ssl = { rejectUnauthorized: false };
   } else {
     ssl = { rejectUnauthorized: true };
@@ -64,9 +64,7 @@ export function getDB() {
     const connectionString = process.env.DATABASE_URL;
 
     if (!connectionString) {
-      throw new Error(
-        "DATABASE_URL is not set. Add it in Vercel under Settings > Environment Variables (Production) and redeploy.",
-      );
+      throw new Error("DATABASE_URL is not set. Add it in Vercel under Settings > Environment Variables (Production) and redeploy.");
     }
 
     try {
@@ -84,5 +82,5 @@ export const db = new Proxy({} as any, {
   get(_, prop) {
     const instance = getDB();
     return Reflect.get(instance, prop);
-  }
+  },
 });

@@ -55,7 +55,8 @@ export function agentToolsOf(spec: StoredBuildSpec): AgentToolPlan[] {
 }
 
 /** Words that suggest a tool changes something outside the chat. Their sample version must say it is a demo. */
-const EFFECT_WORDS = /\b(?:send|sends|email|mail|book|books|schedule|pay|charge|refund|post|publish|delete|remove|cancel|create|save|submit|update|notify)\b/i;
+const EFFECT_WORDS =
+  /\b(?:send|sends|email|mail|book|books|schedule|pay|charge|refund|post|publish|delete|remove|cancel|create|save|submit|update|notify)\b/i;
 
 export function toolHasOutsideEffect(tool: Pick<AgentToolPlan, "name" | "description">): boolean {
   return EFFECT_WORDS.test(tool.name.replace(/_/g, " ")) || EFFECT_WORDS.test(tool.description);

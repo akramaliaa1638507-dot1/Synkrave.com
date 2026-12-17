@@ -50,15 +50,29 @@ const STEPS = [
 
 const KINDS = [
   { boxes: 1, icon: Globe, title: "Website", text: "Pages, sections, forms and a content plan for a public website." },
-  { boxes: 2, icon: Smartphone, title: "Mobile app", text: "Screens, data and API routes for a React Native (Expo) app with a Node.js Express backend." },
-  { boxes: 3, icon: Layers, title: "Website and app", text: "A Next.js website and a React Native app that share one Node.js Express backend." },
+  {
+    boxes: 2,
+    icon: Smartphone,
+    title: "Mobile app",
+    text: "Screens, data and API routes for a React Native (Expo) app with a Node.js Express backend.",
+  },
+  {
+    boxes: 3,
+    icon: Layers,
+    title: "Website and app",
+    text: "A Next.js website and a React Native app that share one Node.js Express backend.",
+  },
   { boxes: 3, icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },
   { boxes: 1, icon: Cpu, title: "AI agent", text: "Role, tools, guardrails and handoffs for an AI assistant." },
 ] as const;
 
 const FEATURES = [
   { icon: Mic, title: "Voice input", text: "Speak your idea instead of typing it. It uses your browser's speech recognition." },
-  { icon: Pencil, title: "Plain-language edits", text: "Tell Synkrave what to change and it updates the blueprint. Edits use credits based on their size." },
+  {
+    icon: Pencil,
+    title: "Plain-language edits",
+    text: "Tell Synkrave what to change and it updates the blueprint. Edits use credits based on their size.",
+  },
   { icon: Download, title: "Files and ZIP export", text: "Every blueprint turns into a set of files you can download." },
   { icon: GitBranch, title: "GitHub and Bitbucket", text: "Connect your own account with a token and push the files to a repository." },
   { icon: Rocket, title: "Website previews on Vercel", text: "Deploy a website blueprint as a preview to your own Vercel account." },
@@ -111,7 +125,12 @@ function BlueprintDiagram() {
         <span>BLUEPRINT / SALON BOOKING</span>
         <span className="text-brand">EXAMPLE</span>
       </div>
-      <svg viewBox="0 0 520 330" role="img" aria-label="Example blueprint: three screens, data tables, API routes and a stack" className="h-auto w-full">
+      <svg
+        viewBox="0 0 520 330"
+        role="img"
+        aria-label="Example blueprint: three screens, data tables, API routes and a stack"
+        className="h-auto w-full"
+      >
         <g fill="none" stroke="#2a3a42" strokeWidth="1.5">
           <rect x="10" y="16" width="100" height="170" rx="14" />
           <rect x="130" y="16" width="100" height="170" rx="14" />
@@ -132,9 +151,15 @@ function BlueprintDiagram() {
           <rect x="262" y="146" width="76" height="26" rx="8" />
         </g>
         <g fontFamily="ui-monospace, monospace" fontSize="10" fill="#8a979e">
-          <text x="10" y="205">HOME</text>
-          <text x="130" y="205">BOOK</text>
-          <text x="250" y="205">PAY</text>
+          <text x="10" y="205">
+            HOME
+          </text>
+          <text x="130" y="205">
+            BOOK
+          </text>
+          <text x="250" y="205">
+            PAY
+          </text>
         </g>
         <path d="M60 215v30M180 215v30M300 215v30" stroke="#22d3ee" strokeWidth="1.5" strokeDasharray="4 4" fill="none" />
         <g fill="#0d1316" stroke="#2a3a42">
@@ -143,17 +168,39 @@ function BlueprintDiagram() {
           <rect x="370" y="60" width="140" height="120" rx="10" />
         </g>
         <g fontFamily="ui-monospace, monospace" fontSize="10" fill="#c4ccd0">
-          <text x="20" y="266">users</text>
-          <text x="20" y="282">bookings</text>
-          <text x="20" y="298">services</text>
-          <text x="170" y="266">POST /bookings</text>
-          <text x="170" y="282">GET /slots</text>
-          <text x="170" y="298">POST /pay</text>
-          <text x="380" y="82" fill="#22d3ee">STACK</text>
-          <text x="380" y="102">Expo app</text>
-          <text x="380" y="118">Node.js API</text>
-          <text x="380" y="134">PostgreSQL</text>
-          <text x="380" y="164" fill="#22d3ee">EXPORT: ZIP</text>
+          <text x="20" y="266">
+            users
+          </text>
+          <text x="20" y="282">
+            bookings
+          </text>
+          <text x="20" y="298">
+            services
+          </text>
+          <text x="170" y="266">
+            POST /bookings
+          </text>
+          <text x="170" y="282">
+            GET /slots
+          </text>
+          <text x="170" y="298">
+            POST /pay
+          </text>
+          <text x="380" y="82" fill="#22d3ee">
+            STACK
+          </text>
+          <text x="380" y="102">
+            Expo app
+          </text>
+          <text x="380" y="118">
+            Node.js API
+          </text>
+          <text x="380" y="134">
+            PostgreSQL
+          </text>
+          <text x="380" y="164" fill="#22d3ee">
+            EXPORT: ZIP
+          </text>
         </g>
       </svg>
     </div>
@@ -223,7 +270,10 @@ export function Landing() {
             <Link href="/signin" className={QUIET_LINK}>
               Sign in
             </Link>
-            <Link href="/signin" className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring">
+            <Link
+              href="/signin"
+              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+            >
               Get started
             </Link>
           </nav>
@@ -239,8 +289,8 @@ export function Landing() {
                 Turn a rough idea into a build-ready plan.
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a
-                website, mobile app, automation or AI agent. Change it, then download it or push it to your own repository.
+                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, mobile
+                app, automation or AI agent. Change it, then download it or push it to your own repository.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link href="/signin" className={PRIMARY_BUTTON}>
@@ -353,7 +403,10 @@ export function Landing() {
                 <details key={item.q} className="group border-b py-4">
                   <summary className="flex cursor-pointer list-none items-center justify-between gap-4 rounded-md text-left text-base font-medium outline-none focus-visible:ring-2 focus-visible:ring-ring [&::-webkit-details-marker]:hidden">
                     {item.q}
-                    <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180" />
+                    <ChevronDown
+                      aria-hidden="true"
+                      className="size-4 shrink-0 text-muted-foreground transition-transform group-open:rotate-180"
+                    />
                   </summary>
                   <p className="mt-3 text-sm leading-relaxed text-muted-foreground">{item.a}</p>
                 </details>
@@ -364,9 +417,7 @@ export function Landing() {
 
         <section className="border-t" style={GRID_BG}>
           <div className="mx-auto w-full max-w-5xl px-5 py-20 text-center">
-            <h2 className="mx-auto max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl">
-              Your idea needs a plan.
-            </h2>
+            <h2 className="mx-auto max-w-2xl text-2xl font-semibold tracking-tight text-balance sm:text-4xl">Your idea needs a plan.</h2>
             <p className="mt-3 text-muted-foreground">Your first blueprint is free.</p>
             <div className="mt-8 flex justify-center">
               <Link href="/signin" className={PRIMARY_BUTTON}>
@@ -380,7 +431,9 @@ export function Landing() {
 
       <footer className="border-t">
         <div className="mx-auto flex w-full max-w-5xl flex-col gap-3 px-5 py-8 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between">
-          <p>&copy; {new Date().getFullYear()} {BRAND.name}</p>
+          <p>
+            &copy; {new Date().getFullYear()} {BRAND.name}
+          </p>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
             <Link href={BRAND.termsUrl} className="transition-colors hover:text-foreground">
               Terms

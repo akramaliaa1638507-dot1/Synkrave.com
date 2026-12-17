@@ -32,10 +32,7 @@ export const adminAuditLog = pgTable(
   (t) => [
     index("admin_audit_log_created_idx").on(t.createdAt),
     index("admin_audit_log_target_idx").on(t.targetUserId, t.createdAt),
-    check(
-      "admin_audit_log_reason_length",
-      sql`${t.reason} is null or char_length(btrim(${t.reason})) between 1 and 300`,
-    ),
+    check("admin_audit_log_reason_length", sql`${t.reason} is null or char_length(btrim(${t.reason})) between 1 and 300`),
     check("admin_audit_log_action_length", sql`char_length(${t.action}) between 1 and 80`),
   ],
 );

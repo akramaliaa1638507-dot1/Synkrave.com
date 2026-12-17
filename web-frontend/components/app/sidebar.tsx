@@ -28,7 +28,10 @@ function NavLink({ href, label, Icon, active }: { href: string; label: string; I
     <Link
       href={href}
       aria-current={active ? "page" : undefined}
-      className={cn(ROW_CLASS, active ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}
+      className={cn(
+        ROW_CLASS,
+        active ? "bg-accent font-medium text-foreground" : "text-muted-foreground hover:bg-accent/60 hover:text-foreground",
+      )}
     >
       <Icon aria-hidden="true" className="size-[18px]" />
       {label}
@@ -59,7 +62,12 @@ function CreditsCard({ user }: { user: AuthUser }) {
       {credits !== null && (
         <span aria-hidden="true" className="mt-2 block h-1 overflow-hidden rounded-full bg-border">
           <span
-            className={cn("block h-full rounded-full", level === "ok" && "bg-foreground", level === "low" && "bg-warning", level === "exhausted" && "bg-destructive")}
+            className={cn(
+              "block h-full rounded-full",
+              level === "ok" && "bg-foreground",
+              level === "low" && "bg-warning",
+              level === "exhausted" && "bg-destructive",
+            )}
             style={{ width: `${percent}%` }}
           />
         </span>
@@ -105,7 +113,11 @@ export function Sidebar({ user }: { user: AuthUser }) {
           <NavLink href="/" label="New" Icon={Plus} active={pathname === "/"} />
           <NavLink href="/projects" label="Projects" Icon={FolderOpen} active={pathname.startsWith("/project")} />
           <NavLink href={APP_LINKS.plans} label="Plans" Icon={CreditCard} active={pathname.startsWith(APP_LINKS.plans)} />
-          <button type="button" onClick={() => setHelpOpen(true)} className={cn(ROW_CLASS, "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}>
+          <button
+            type="button"
+            onClick={() => setHelpOpen(true)}
+            className={cn(ROW_CLASS, "text-muted-foreground hover:bg-accent/60 hover:text-foreground")}
+          >
             <LifeBuoy aria-hidden="true" className="size-[18px]" />
             Help
           </button>

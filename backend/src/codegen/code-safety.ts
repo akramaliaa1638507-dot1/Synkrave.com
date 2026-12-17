@@ -50,7 +50,8 @@ const RULES: readonly Rule[] = [
   },
   {
     code: "obfuscated_code",
-    pattern: /\batob\s*\(|\bString\s*\.\s*fromCharCode\s*\(|(?:\\x[0-9a-fA-F]{2}){20,}|(?:\\u[0-9a-fA-F]{4}){20,}|["'`][A-Za-z0-9+/]{400,}={0,2}["'`]/,
+    pattern:
+      /\batob\s*\(|\bString\s*\.\s*fromCharCode\s*\(|(?:\\x[0-9a-fA-F]{2}){20,}|(?:\\u[0-9a-fA-F]{4}){20,}|["'`][A-Za-z0-9+/]{400,}={0,2}["'`]/,
     message: "Contains encoded or hidden code (atob, fromCharCode, long escaped or base64 text). Write plain readable code.",
     severity: "error",
   },
@@ -72,7 +73,12 @@ export function codeSafetyProblems(files: readonly GeneratedFile[]): FileProblem
   const problems: FileProblem[] = [];
   for (const { path, content } of files) {
     if (HIDDEN.test(content)) {
-      problems.push({ path, code: "hidden_characters", message: "Contains invisible characters that hide text. Remove them.", severity: "error" });
+      problems.push({
+        path,
+        code: "hidden_characters",
+        message: "Contains invisible characters that hide text. Remove them.",
+        severity: "error",
+      });
     }
     if (!CODE_FILE.test(path)) continue;
     for (const rule of RULES) {

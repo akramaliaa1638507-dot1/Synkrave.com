@@ -2,15 +2,7 @@ import { eq, inArray, sql } from "drizzle-orm";
 import type { AddressInfo } from "node:net";
 import app from "./app";
 import { DEFAULT_MODEL_ID, getRunnableModel } from "./config/models";
-import {
-  db,
-  generationHistory,
-  generationTokenDraws,
-  projects,
-  users,
-  validateKindBlueprint,
-  type MembershipTier,
-} from "./db";
+import { db, generationHistory, generationTokenDraws, projects, users, validateKindBlueprint, type MembershipTier } from "./db";
 import { computeEditCharge } from "./lib/edit-pricing";
 import { createSession } from "./lib/sessions";
 import { getTokenBalance, grantTokens } from "./lib/tokenWallet";
@@ -152,9 +144,7 @@ function fixtureBlueprint(): Record<string, unknown> {
     app_name: "E2E Test Site",
     summary: "A tiny site used by the edit-flow check.",
     pages: [{ id: "page_home", name: "Home", path: "/", title: "Home", purpose: "Landing page" }],
-    sections: [
-      { id: "sec_hero", page_id: "page_home", type: "hero", heading: "Welcome", body: "Hello there." },
-    ],
+    sections: [{ id: "sec_hero", page_id: "page_home", type: "hero", heading: "Welcome", body: "Hello there." }],
   };
 }
 
@@ -172,11 +162,7 @@ async function makeProject(
   return row.id;
 }
 
-async function makeGeneration(
-  userId: string,
-  tier: MembershipTier,
-  status: "completed" | "pending",
-): Promise<string> {
+async function makeGeneration(userId: string, tier: MembershipTier, status: "completed" | "pending"): Promise<string> {
   const [row] = await db
     .insert(generationHistory)
     .values({
@@ -267,7 +253,9 @@ async function main(): Promise<number> {
   await new Promise<void>((resolve) => server.once("listening", () => resolve()));
   baseUrl = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
 
-  console.log(`Database: ${dbHost()} | mode: ${LIVE ? "live (spends model credits)" : "gates only"} | pricing: ${pricingReady ? "configured" : "NOT configured"}\n`);
+  console.log(
+    `Database: ${dbHost()} | mode: ${LIVE ? "live (spends model credits)" : "gates only"} | pricing: ${pricingReady ? "configured" : "NOT configured"}\n`,
+  );
 
   try {
     const free = await makeUser("free", "free");
@@ -318,7 +306,9 @@ async function main(): Promise<number> {
       ]);
       expect([200, 201].includes(a.status) && [200, 201].includes(b.status), `got ${a.status} and ${b.status}`);
       expect(a.body.project.id === b.body.project.id, "both calls should return the same project");
-      const linked = await db.select({ id: projects.id }).from(generationHistory)
+      const linked = await db
+        .select({ id: projects.id })
+        .from(generationHistory)
         .innerJoin(projects, eq(generationHistory.projectId, projects.id))
         .where(eq(generationHistory.id, generation));
       expect(linked.length === 1, "generation should link to exactly one project");
@@ -358,7 +348,10 @@ async function main(): Promise<number> {
       const active = await call("GET", "/api/projects", free.token);
       const archived = await call("GET", "/api/projects?status=archived", free.token);
       expect(!active.body.projects.some((p: any) => p.id === createdProjectId), "archived project still in Active");
-      expect(archived.body.projects.some((p: any) => p.id === createdProjectId), "archived project missing from Archived");
+      expect(
+        archived.body.projects.some((p: any) => p.id === createdProjectId),
+        "archived project missing from Archived",
+      );
 
       const restore = await call("PATCH", `/api/projects/${createdProjectId}`, free.token, { status: "active", name: "  Renamed  " });
       expect(restore.status === 200 && restore.body.project.status === "active", "restore failed");
@@ -383,11 +376,7 @@ async function main(): Promise<number> {
 
     await step("malformed and unknown project ids are 404", async () => {
       expectError(await call("POST", editPath("not-a-uuid"), paid.token, validBody), 404, "project_not_found");
-      expectError(
-        await call("POST", editPath("00000000-0000-4000-8000-000000000000"), paid.token, validBody),
-        404,
-        "project_not_found",
-      );
+      expectError(await call("POST", editPath("00000000-0000-4000-8000-000000000000"), paid.token, validBody), 404, "project_not_found");
     });
 
     await step("someone else's project is a 404 and stays untouched", async () => {
@@ -417,11 +406,7 @@ async function main(): Promise<number> {
     });
 
     await step("legacy V1 blueprint is 422 legacy_blueprint_not_editable", async () => {
-      expectError(
-        await call("POST", editPath(projectLegacy), paid.token, validBody),
-        422,
-        "legacy_blueprint_not_editable",
-      );
+      expectError(await call("POST", editPath(projectLegacy), paid.token, validBody), 422, "legacy_blueprint_not_editable");
     });
 
     await step("stale baseRevision is 409 revision_conflict with currentRevision", async () => {
@@ -538,7 +523,10 @@ async function main(): Promise<number> {
         ]);
         const replies = [a, b];
         for (const reply of replies) {
-          expect(reply.status === 200 || reply.status === 409, `unexpected status ${reply.status} ${JSON.stringify(reply.body).slice(0, 200)}`);
+          expect(
+            reply.status === 200 || reply.status === 409,
+            `unexpected status ${reply.status} ${JSON.stringify(reply.body).slice(0, 200)}`,
+          );
         }
         const winners = replies.filter((r) => r.status === 200 && r.body.changed === true);
         expect(winners.length === 1, `expected exactly 1 saved edit, got ${winners.length} (statuses ${a.status}, ${b.status})`);
@@ -562,10 +550,7 @@ async function main(): Promise<number> {
         await db.delete(users).where(inArray(users.id, createdUserIds));
         console.log(`\nCleaned up ${createdUserIds.length} test users.`);
       } catch (error) {
-        console.error(
-          `\nCLEANUP FAILED. Delete users with email like 'e2e-edit-${RUN_ID}-%@example.test' by hand.`,
-          error,
-        );
+        console.error(`\nCLEANUP FAILED. Delete users with email like 'e2e-edit-${RUN_ID}-%@example.test' by hand.`, error);
       }
     }
     server.close();

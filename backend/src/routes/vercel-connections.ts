@@ -28,12 +28,7 @@ import { providerActionLimiter } from "../middleware/rateLimit";
  */
 
 const connectSchema = z.strictObject({
-  token: z
-    .string()
-    .trim()
-    .min(8)
-    .max(1000)
-    .regex(/^\S+$/, "The token must not contain spaces."),
+  token: z.string().trim().min(8).max(1000).regex(/^\S+$/, "The token must not contain spaces."),
   teamId: z
     .string()
     .trim()

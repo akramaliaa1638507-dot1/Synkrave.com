@@ -1,19 +1,15 @@
-# LATEST PHASE: 21 follow-up, clear message when the AI provider fails (2026-12-17)
-
-PR 19 merged, main CI green. Owner checked live: signup, delete and Privacy work. A tester Build fails with a generic error. The owner says the Anthropic account has never had a balance, so no AI feature can work until he adds one.
+# LATEST PHASE: 21 follow-up, the two advisory CI jobs (2026-12-17)
 
 ## Built
-A provider error that reaches the error handler answers 503 ai_unavailable with a plain sentence. Privacy intro no longer says "database blueprint".
-
-Changed: backend/src/lib/http.ts, web lib/api/describe-error.ts and generation.ts, both privacy pages, docs. New: backend/tests/lib/ai-unavailable.test.ts.
+.github/workflows/format.yml formats backend/src and web app/components on next-migration and commits. Style file .prettierrc.json (width 140). Unused code job now installs typescript with knip.
 
 ## Tested
-Nothing run locally.
+Nothing run.
 
 ## NOT tested
-Test run, live. It is not confirmed that the Build failure is this error.
+Both workflows. Knip may report real unused code once it can run.
 
 ## Open problems
-No AI balance: blueprint generation, builds and fixes cannot work.
+This ZIP also carries the AI error message fix. After the format commit, the assistant needs a fresh repository ZIP before changing code, or the next upload would undo the formatting.
 
-Next: upload, CI, merge.
+Next: upload, check the format run, run CI by hand on next-migration.

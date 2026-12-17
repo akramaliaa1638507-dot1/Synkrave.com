@@ -26,11 +26,7 @@ function isConfigured(): boolean {
 /** Throws a 503 in production when email is not configured. Call it before touching the database. */
 export function assertMailConfigured(): void {
   if (!isConfigured() && ENV.isProd) {
-    throw new HttpError(
-      503,
-      "email_not_configured",
-      "Password reset is temporarily unavailable. Please contact support.",
-    );
+    throw new HttpError(503, "email_not_configured", "Password reset is temporarily unavailable. Please contact support.");
   }
 }
 
@@ -70,10 +66,7 @@ export async function sendEmail(email: OutgoingEmail): Promise<void> {
 }
 
 /** `code` is digits only and `ttlMinutes` is a number, so nothing here needs HTML escaping. */
-export function buildPasswordResetEmail(
-  code: string,
-  ttlMinutes: number,
-): { subject: string; html: string; text: string } {
+export function buildPasswordResetEmail(code: string, ttlMinutes: number): { subject: string; html: string; text: string } {
   const subject = `${code} is your Synkrave password reset code`;
 
   const text = [

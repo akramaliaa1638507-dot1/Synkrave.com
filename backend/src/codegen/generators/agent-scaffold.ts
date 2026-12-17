@@ -165,7 +165,8 @@ body {
 
 export function readme(spec: StoredBuildSpec): string {
   const tools = agentToolsOf(spec);
-  const toolLines = tools.length === 0 ? "This agent has no tools." : tools.map((t) => `- \`${t.name}\`: ${plainLine(t.description)}`).join("\n");
+  const toolLines =
+    tools.length === 0 ? "This agent has no tools." : tools.map((t) => `- \`${t.name}\`: ${plainLine(t.description)}`).join("\n");
   return `# ${plainLine(spec.app_name)}
 
 ${plainLine(spec.summary)}
@@ -209,7 +210,8 @@ Settings: \`AGENT_MODEL\` (optional) picks the model. The default is written in 
 `;
 }
 
-const ENV_EXAMPLE = "# Your own Anthropic API key. Never commit the real value.\nANTHROPIC_API_KEY=\n\n# Optional: the model to use. Leave empty for the default.\nAGENT_MODEL=\n";
+const ENV_EXAMPLE =
+  "# Your own Anthropic API key. Never commit the real value.\nANTHROPIC_API_KEY=\n\n# Optional: the model to use. Leave empty for the default.\nAGENT_MODEL=\n";
 
 /** Every file Synkrave writes itself for an agent project made from this spec. */
 export function agentScaffold(spec: StoredBuildSpec): FileMap {
@@ -230,7 +232,10 @@ export function agentScaffold(spec: StoredBuildSpec): FileMap {
     "lib/agent-loop.ts": AGENT_LOOP_FILE,
   };
   if (spec.data_types.length > 0) {
-    files["lib/types.ts"] = typesFile(spec).replace(/^\/\/ .*\n/, "// Sample data shapes. The agent has no database: the data lives in lib/knowledge.ts.\n");
+    files["lib/types.ts"] = typesFile(spec).replace(
+      /^\/\/ .*\n/,
+      "// Sample data shapes. The agent has no database: the data lives in lib/knowledge.ts.\n",
+    );
   }
   return files;
 }

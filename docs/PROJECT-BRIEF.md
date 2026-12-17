@@ -184,6 +184,8 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-17: format workflow added, knip CI command fixed. After the format commit, ask the owner for a fresh repository ZIP before any code change.
+- 2026-12-17: the ai_unavailable change did not cover the build path; web now shows *_upstream_error messages. Not run yet.
 - 2026-12-17: PR 19 merged and live. Owner states Anthropic has never had a balance. Added a clear ai_unavailable message. Not run yet.
 - 2026-12-16 (review R2-2 part 2): email code card in web and mobile. Off until EMAIL_VERIFICATION_FROM is set. CI #24 green.
 - 2026-12-16 (review R2-2 part 1): email confirmation backend, off until EMAIL_VERIFICATION_FROM is set; screens not built. CI #23 green.

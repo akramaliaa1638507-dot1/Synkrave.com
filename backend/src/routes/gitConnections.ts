@@ -31,12 +31,7 @@ import { providerActionLimiter } from "../middleware/rateLimit";
  */
 
 const connectSchema = z.strictObject({
-  token: z
-    .string()
-    .trim()
-    .min(8)
-    .max(1000)
-    .regex(/^\S+$/, "The token must not contain spaces."),
+  token: z.string().trim().min(8).max(1000).regex(/^\S+$/, "The token must not contain spaces."),
   email: z.string().trim().max(320).pipe(z.email()).optional(),
 });
 
@@ -78,9 +73,7 @@ router.put(
     }
 
     const credential: GitCredential =
-      provider === "bitbucket" && input.email !== undefined
-        ? { token: input.token, email: input.email }
-        : { token: input.token };
+      provider === "bitbucket" && input.email !== undefined ? { token: input.token, email: input.email } : { token: input.token };
 
     const account = await verifyGitCredential(provider, credential);
     const connection = await saveGitConnection(user.id, provider, credential, account.login);

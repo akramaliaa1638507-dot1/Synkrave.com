@@ -171,10 +171,7 @@ export const errorHandler: ErrorRequestHandler = async (error: unknown, req, res
     return;
   }
 
-  const bodyParserType =
-    typeof error === "object" && error !== null && "type" in error
-      ? (error as { type: unknown }).type
-      : undefined;
+  const bodyParserType = typeof error === "object" && error !== null && "type" in error ? (error as { type: unknown }).type : undefined;
 
   if (bodyParserType === "entity.too.large") {
     res.status(413).json({ error: { code: "payload_too_large", message: "The request body is too large." } });

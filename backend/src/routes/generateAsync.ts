@@ -129,11 +129,7 @@ router.post(
             .update(generationHistory)
             .set({ status: "failed", errorMessage: "Insufficient tokens for this run.", completedAt: new Date() })
             .where(eq(generationHistory.id, generationId));
-          throw new HttpError(
-            403,
-            "plan_limit_reached",
-            `You don't have enough tokens for this run. You have ${error.available} left.`,
-          );
+          throw new HttpError(403, "plan_limit_reached", `You don't have enough tokens for this run. You have ${error.available} left.`);
         }
         throw error;
       }

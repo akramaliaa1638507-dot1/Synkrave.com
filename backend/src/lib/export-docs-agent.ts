@@ -26,7 +26,10 @@ function agentDoc(doc: AgentBlueprint): string {
     field("Long term", memory?.long_term, 20),
     (memory?.remember ?? []).length > 0 ? `**Remembers:**\n\n${bullets((memory?.remember ?? []).map((item) => line(item, 120)))}` : "",
     heading(2, "Channels"),
-    table(["Channel", "Notes"], (doc.channels ?? []).map((item) => [code(item.type), cell(item.notes)])),
+    table(
+      ["Channel", "Notes"],
+      (doc.channels ?? []).map((item) => [code(item.type), cell(item.notes)]),
+    ),
   );
 }
 
@@ -49,12 +52,21 @@ function toolsDoc(doc: AgentBlueprint): string {
     heading(2, "Tools"),
     table(
       ["Tool", "Kind", "Side effect", "Needs approval", "When to use it"],
-      tools.map((tool) => [cell(tool.name, 80), code(tool.kind), code(tool.side_effect), yesNo(tool.needs_approval), cell(tool.description)]),
+      tools.map((tool) => [
+        cell(tool.name, 80),
+        code(tool.kind),
+        code(tool.side_effect),
+        yesNo(tool.needs_approval),
+        cell(tool.description),
+      ]),
     ),
     inputDetails.length > 0 ? heading(2, "Tool inputs") : "",
     ...inputDetails,
     heading(2, "Knowledge sources"),
-    table(["Source", "Type", "Description"], (doc.knowledge ?? []).map((item) => [cell(item.name, 80), code(item.type), cell(item.description)])),
+    table(
+      ["Source", "Type", "Description"],
+      (doc.knowledge ?? []).map((item) => [cell(item.name, 80), code(item.type), cell(item.description)]),
+    ),
   );
 }
 
@@ -106,7 +118,10 @@ function workflowsDoc(doc: AgentBlueprint): string {
     heading(2, "Workflows"),
     workflows.length > 0 ? workflows.join("\n\n") : "_No workflows defined._",
     heading(2, "Test scenarios"),
-    table(["Scenario", "Expected behaviour"], (doc.eval_cases ?? []).map((item) => [cell(item.scenario, 500), cell(item.expected, 500)])),
+    table(
+      ["Scenario", "Expected behaviour"],
+      (doc.eval_cases ?? []).map((item) => [cell(item.scenario, 500), cell(item.expected, 500)]),
+    ),
   );
 }
 

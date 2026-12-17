@@ -21,7 +21,10 @@ export function LegalPage({
 }) {
   return (
     <main className="mx-auto w-full max-w-[720px] px-5 pt-8 pb-16">
-      <Link href="/" className="text-base font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring">
+      <Link
+        href="/"
+        className="text-base font-semibold text-brand outline-none hover:underline focus-visible:ring-2 focus-visible:ring-ring"
+      >
         &larr; Back to Synkrave
       </Link>
       <h1 className="mt-7 mb-1.5 text-[32px] leading-tight font-bold">{title}</h1>

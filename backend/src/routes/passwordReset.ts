@@ -48,7 +48,10 @@ const forgotSchema = z.strictObject({
 
 const resetSchema = z.strictObject({
   email: emailInputSchema,
-  code: z.string().trim().regex(/^\d{6}$/, "Enter the 6-digit code."),
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6}$/, "Enter the 6-digit code."),
   newPassword: z.string().min(1).max(128),
 });
 
@@ -77,12 +80,7 @@ async function issueCode(userId: string, email: string): Promise<void> {
         ageSeconds: sql<string>`extract(epoch from (now() - ${passwordResetOtps.createdAt}))`,
       })
       .from(passwordResetOtps)
-      .where(
-        and(
-          eq(passwordResetOtps.userId, userId),
-          gt(passwordResetOtps.createdAt, sql`now() - interval '1 hour'`),
-        ),
-      )
+      .where(and(eq(passwordResetOtps.userId, userId), gt(passwordResetOtps.createdAt, sql`now() - interval '1 hour'`)))
       .orderBy(desc(passwordResetOtps.createdAt));
 
     const newestAgeSeconds = recent.length > 0 ? Number(recent[0].ageSeconds) : Number.POSITIVE_INFINITY;
@@ -124,12 +122,7 @@ async function issueCode(userId: string, email: string): Promise<void> {
     try {
       await db
         .delete(passwordResetOtps)
-        .where(
-          and(
-            eq(passwordResetOtps.userId, userId),
-            lt(passwordResetOtps.createdAt, sql`now() - interval '1 day'`),
-          ),
-        );
+        .where(and(eq(passwordResetOtps.userId, userId), lt(passwordResetOtps.createdAt, sql`now() - interval '1 day'`)));
     } catch {
       // Housekeeping only.
     }
@@ -188,11 +181,7 @@ router.post(
       throw new HttpError(400, "weak_password", policyMessage);
     }
 
-    const [account] = await db
-      .select({ id: users.id, disabledAt: users.disabledAt })
-      .from(users)
-      .where(eq(users.email, email))
-      .limit(1);
+    const [account] = await db.select({ id: users.id, disabledAt: users.disabledAt }).from(users).where(eq(users.email, email)).limit(1);
 
     if (account === undefined || account.disabledAt !== null) {
       throw await rejectReset(newPassword);

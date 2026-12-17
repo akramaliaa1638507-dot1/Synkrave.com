@@ -56,14 +56,22 @@ export const buildEdits = pgTable(
   },
   (t) => [
     index("build_edits_job_created_idx").on(t.jobId, t.createdAt),
-    uniqueIndex("build_edits_one_open_per_job_uidx").on(t.jobId).where(sql`${t.status} = 'proposed'`),
+    uniqueIndex("build_edits_one_open_per_job_uidx")
+      .on(t.jobId)
+      .where(sql`${t.status} = 'proposed'`),
     check("build_edits_status_valid", sql`${t.status} in ('proposed', 'accepted', 'rejected', 'undone', 'failed')`),
     check("build_edits_instruction_length", sql`char_length(${t.instruction}) between 1 and 1000`),
-    check("build_edits_text_lengths", sql`char_length(coalesce(${t.summary}, '')) <= 400 and char_length(coalesce(${t.note}, '')) <= 600 and char_length(coalesce(${t.errorCode}, '')) <= 60 and char_length(coalesce(${t.errorMessage}, '')) <= 500`),
+    check(
+      "build_edits_text_lengths",
+      sql`char_length(coalesce(${t.summary}, '')) <= 400 and char_length(coalesce(${t.note}, '')) <= 600 and char_length(coalesce(${t.errorCode}, '')) <= 60 and char_length(coalesce(${t.errorMessage}, '')) <= 500`,
+    ),
     check("build_edits_ops_is_array", sql`jsonb_typeof(${t.ops}) = 'array' and jsonb_typeof(${t.changes}) = 'array'`),
     check("build_edits_before_is_object", sql`${t.before} is null or jsonb_typeof(${t.before}) = 'object'`),
     check("build_edits_before_when_applied", sql`${t.status} not in ('accepted', 'undone') or ${t.before} is not null`),
-    check("build_edits_tokens_nonnegative", sql`${t.inputTokens} >= 0 and ${t.outputTokens} >= 0 and ${t.cacheWriteTokens} >= 0 and ${t.cacheReadTokens} >= 0 and ${t.costMicroUsd} >= 0 and ${t.attempts} >= 1`),
+    check(
+      "build_edits_tokens_nonnegative",
+      sql`${t.inputTokens} >= 0 and ${t.outputTokens} >= 0 and ${t.cacheWriteTokens} >= 0 and ${t.cacheReadTokens} >= 0 and ${t.costMicroUsd} >= 0 and ${t.attempts} >= 1`,
+    ),
   ],
 );
 

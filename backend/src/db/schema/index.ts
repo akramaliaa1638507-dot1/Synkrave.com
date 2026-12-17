@@ -175,18 +175,9 @@ export const users = pgTable(
     check("users_email_lowercase", sql`${t.email} = lower(${t.email})`),
     check("users_email_trimmed", sql`${t.email} = btrim(${t.email})`),
     check("users_email_length", sql`char_length(${t.email}) between 3 and 320`),
-    check(
-      "users_display_name_length",
-      sql`${t.displayName} is null or char_length(${t.displayName}) between 1 and 100`,
-    ),
-    check(
-      "users_avatar_url_length",
-      sql`${t.avatarUrl} is null or char_length(${t.avatarUrl}) between 1 and 2048`,
-    ),
-    check(
-      "users_has_credential",
-      sql`${t.passwordHash} is not null or ${t.googleSub} is not null`,
-    ),
+    check("users_display_name_length", sql`${t.displayName} is null or char_length(${t.displayName}) between 1 and 100`),
+    check("users_avatar_url_length", sql`${t.avatarUrl} is null or char_length(${t.avatarUrl}) between 1 and 2048`),
+    check("users_has_credential", sql`${t.passwordHash} is not null or ${t.googleSub} is not null`),
     check("users_failed_login_attempts_non_negative", sql`${t.failedLoginAttempts} >= 0`),
   ],
 );
@@ -271,10 +262,7 @@ export const projects = pgTable(
   (t) => [
     index("projects_user_id_idx").on(t.userId),
     check("projects_name_length", sql`char_length(btrim(${t.name})) between 1 and 120`),
-    check(
-      "projects_description_length",
-      sql`${t.description} is null or char_length(${t.description}) <= 2000`,
-    ),
+    check("projects_description_length", sql`${t.description} is null or char_length(${t.description}) <= 2000`),
     check("projects_latest_blueprint_shape", blueprintShapeCheck(t.latestBlueprint)),
   ],
 );
@@ -319,23 +307,11 @@ export const generationHistory = pgTable(
       .where(sql`${t.tierAtGeneration} = 'free' and ${t.status} in ('pending', 'completed')`),
     check("generation_history_prompt_length", sql`char_length(btrim(${t.prompt})) between 1 and 4000`),
     check("generation_history_blueprint_shape", blueprintShapeCheck(t.blueprint)),
-    check(
-      "generation_history_completed_has_blueprint",
-      sql`${t.status} <> 'completed' or ${t.blueprint} is not null`,
-    ),
-    check(
-      "generation_history_failed_has_error",
-      sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`,
-    ),
+    check("generation_history_completed_has_blueprint", sql`${t.status} <> 'completed' or ${t.blueprint} is not null`),
+    check("generation_history_failed_has_error", sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`),
     check("generation_history_run_cost_range", sql`${t.runCost} between 1 and 20`),
-    check(
-      "generation_history_edit_summary_length",
-      sql`${t.editSummary} is null or char_length(${t.editSummary}) <= 1000`,
-    ),
-    check(
-      "generation_history_error_detail_length",
-      sql`${t.errorDetail} is null or char_length(${t.errorDetail}) <= 300`,
-    ),
+    check("generation_history_edit_summary_length", sql`${t.editSummary} is null or char_length(${t.editSummary}) <= 1000`),
+    check("generation_history_error_detail_length", sql`${t.errorDetail} is null or char_length(${t.errorDetail}) <= 300`),
     check(
       "generation_history_usage_non_negative",
       sql`(${t.inputTokens} is null or ${t.inputTokens} >= 0)
@@ -420,10 +396,7 @@ export const generationTokenDraws = pgTable(
     index("generation_token_draws_generation_idx").on(t.generationId),
     index("generation_token_draws_grant_idx").on(t.grantId),
     check("generation_token_draws_amount_positive", sql`${t.amount} > 0`),
-    check(
-      "generation_token_draws_refunded_range",
-      sql`${t.refundedAmount} >= 0 and ${t.refundedAmount} <= ${t.amount}`,
-    ),
+    check("generation_token_draws_refunded_range", sql`${t.refundedAmount} >= 0 and ${t.refundedAmount} <= ${t.amount}`),
   ],
 );
 
@@ -463,18 +436,9 @@ export const subscriptions = pgTable(
     index("subscriptions_user_id_idx").on(t.userId),
     index("subscriptions_provider_customer_idx").on(t.provider, t.providerCustomerId),
     check("subscriptions_paid_tier_only", sql`${t.tier} <> 'free'`),
-    check(
-      "subscriptions_last_payment_currency_iso4217",
-      sql`${t.lastPaymentCurrency} is null or ${t.lastPaymentCurrency} ~ '^[A-Z]{3}$'`,
-    ),
-    check(
-      "subscriptions_last_payment_amount_non_negative",
-      sql`${t.lastPaymentAmountMinor} is null or ${t.lastPaymentAmountMinor} >= 0`,
-    ),
-    check(
-      "subscriptions_last_payment_pair",
-      sql`(${t.lastPaymentCurrency} is null) = (${t.lastPaymentAmountMinor} is null)`,
-    ),
+    check("subscriptions_last_payment_currency_iso4217", sql`${t.lastPaymentCurrency} is null or ${t.lastPaymentCurrency} ~ '^[A-Z]{3}$'`),
+    check("subscriptions_last_payment_amount_non_negative", sql`${t.lastPaymentAmountMinor} is null or ${t.lastPaymentAmountMinor} >= 0`),
+    check("subscriptions_last_payment_pair", sql`(${t.lastPaymentCurrency} is null) = (${t.lastPaymentAmountMinor} is null)`),
   ],
 );
 
@@ -531,14 +495,8 @@ export const exportHistory = pgTable(
   },
   (t) => [
     index("export_history_user_created_idx").on(t.userId, t.createdAt),
-    check(
-      "export_history_remote_has_destination",
-      sql`${t.channel} = 'download' or ${t.destination} is not null`,
-    ),
-    check(
-      "export_history_failed_has_error",
-      sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`,
-    ),
+    check("export_history_remote_has_destination", sql`${t.channel} = 'download' or ${t.destination} is not null`),
+    check("export_history_failed_has_error", sql`${t.status} <> 'failed' or ${t.errorMessage} is not null`),
   ],
 );
 
@@ -566,10 +524,7 @@ export const feedback = pgTable(
     index("feedback_created_idx").on(t.createdAt),
     index("feedback_status_created_idx").on(t.status, t.createdAt),
     check("feedback_rating_range", sql`${t.rating} between 1 and 5`),
-    check(
-      "feedback_comment_length",
-      sql`${t.comment} is null or char_length(btrim(${t.comment})) between 1 and 2000`,
-    ),
+    check("feedback_comment_length", sql`${t.comment} is null or char_length(btrim(${t.comment})) between 1 and 2000`),
   ],
 );
 

@@ -43,7 +43,9 @@ export function buildEditPrompt(input: EditPromptInput): string {
     `The person's request:\n"""\n${input.instruction}\n"""`,
   ];
   if (input.feedback !== undefined) {
-    parts.push(`Your previous answer could not be used. Fix exactly these problems and answer again with a complete new list of changes (the previous changes were NOT applied):\n${input.feedback}`);
+    parts.push(
+      `Your previous answer could not be used. Fix exactly these problems and answer again with a complete new list of changes (the previous changes were NOT applied):\n${input.feedback}`,
+    );
   }
   return parts.join("\n\n");
 }

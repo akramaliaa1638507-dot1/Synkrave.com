@@ -40,8 +40,8 @@ function ConnectForm({ busy, onConnect }: { busy: boolean; onConnect: (input: { 
   return (
     <div className="flex flex-col gap-4">
       <p className="text-sm leading-5 text-muted-foreground">
-        Connect your Vercel account to see your website live. Create an access token on Vercel and paste it here. Pick the account or team you
-        want previews to go to.
+        Connect your Vercel account to see your website live. Create an access token on Vercel and paste it here. Pick the account or team
+        you want previews to go to.
       </p>
       <div className="flex flex-col gap-1.5">
         <label htmlFor="vercel-token" className="text-sm font-medium">
@@ -113,7 +113,15 @@ function ConnectForm({ busy, onConnect }: { busy: boolean; onConnect: (input: { 
  *   connected      "Connected as <account>", Deploy preview / Deploy again, Disconnect
  *   deploying      Queued, Building, Ready (with "Open preview"), or "Check again" after a long wait
  */
-export function VercelSheet({ open, onOpenChange, vercel }: { open: boolean; onOpenChange: (open: boolean) => void; vercel: VercelPreview }) {
+export function VercelSheet({
+  open,
+  onOpenChange,
+  vercel,
+}: {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  vercel: VercelPreview;
+}) {
   const { connection, deployment } = vercel;
   const connected = connection.data ?? null;
   const canOpen = deployment !== null && deployment.ready && isOpenableDeploymentUrl(deployment.url);
@@ -125,7 +133,13 @@ export function VercelSheet({ open, onOpenChange, vercel }: { open: boolean; onO
         <p role="status" className="text-sm text-destructive">
           Couldn&apos;t check your Vercel connection. {describeApiError(connection.error)}
         </p>
-        <Button variant="outline" size="sm" className="self-start" onClick={() => void connection.refetch()} disabled={connection.isFetching}>
+        <Button
+          variant="outline"
+          size="sm"
+          className="self-start"
+          onClick={() => void connection.refetch()}
+          disabled={connection.isFetching}
+        >
           Try again
         </Button>
       </div>
@@ -148,8 +162,8 @@ export function VercelSheet({ open, onOpenChange, vercel }: { open: boolean; onO
             {connected.teamId !== null ? ` · team ${connected.teamId}` : ""}
           </p>
           <p className="text-sm leading-5 text-muted-foreground">
-            Publishes a draft of your website to your Vercel account so you can look at it in a browser. Forms are not active in the preview, and the
-            content comes straight from your saved blueprint.
+            Publishes a draft of your website to your Vercel account so you can look at it in a browser. Forms are not active in the
+            preview, and the content comes straight from your saved blueprint.
           </p>
         </div>
 
@@ -163,7 +177,9 @@ export function VercelSheet({ open, onOpenChange, vercel }: { open: boolean; onO
               )}
               {stateTitle(deployment)}
             </p>
-            {vercel.building && <p className="text-xs text-muted-foreground">This usually takes under a minute. You can close this and keep working.</p>}
+            {vercel.building && (
+              <p className="text-xs text-muted-foreground">This usually takes under a minute. You can close this and keep working.</p>
+            )}
             {vercel.stillBuilding && (
               <>
                 <p className="text-xs text-muted-foreground">It&apos;s taking longer than usual. The build is still running on Vercel.</p>
@@ -185,7 +201,8 @@ export function VercelSheet({ open, onOpenChange, vercel }: { open: boolean; onO
                   Open preview
                 </a>
                 <p className="text-xs leading-5 text-muted-foreground">
-                  If the link asks you or others to sign in to Vercel, change the project&apos;s Deployment Protection in your Vercel settings.
+                  If the link asks you or others to sign in to Vercel, change the project&apos;s Deployment Protection in your Vercel
+                  settings.
                 </p>
               </>
             )}
@@ -193,10 +210,20 @@ export function VercelSheet({ open, onOpenChange, vercel }: { open: boolean; onO
         )}
 
         <Button onClick={vercel.deploy} disabled={vercel.working || vercel.building}>
-          {vercel.deploying ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Rocket aria-hidden="true" className="size-4" />}
+          {vercel.deploying ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          ) : (
+            <Rocket aria-hidden="true" className="size-4" />
+          )}
           {deployment === null ? "Deploy preview" : "Deploy again"}
         </Button>
-        <Button variant="ghost" size="sm" className="self-center text-muted-foreground" onClick={vercel.disconnect} disabled={vercel.working}>
+        <Button
+          variant="ghost"
+          size="sm"
+          className="self-center text-muted-foreground"
+          onClick={vercel.disconnect}
+          disabled={vercel.working}
+        >
           {vercel.disconnecting && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
           Disconnect
         </Button>

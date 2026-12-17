@@ -43,7 +43,14 @@ router.get(
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const rows: Array<{ id: string; target: string; status: string; createdAt: Date; completedAt: Date | null; spec: unknown }> = await db
-      .select({ id: buildJobs.id, target: buildJobs.target, status: buildJobs.status, createdAt: buildJobs.createdAt, completedAt: buildJobs.completedAt, spec: buildSpecs.spec })
+      .select({
+        id: buildJobs.id,
+        target: buildJobs.target,
+        status: buildJobs.status,
+        createdAt: buildJobs.createdAt,
+        completedAt: buildJobs.completedAt,
+        spec: buildSpecs.spec,
+      })
       .from(buildJobs)
       .leftJoin(buildSpecs, eq(buildSpecs.id, buildJobs.specId))
       .where(eq(buildJobs.userId, user.id))

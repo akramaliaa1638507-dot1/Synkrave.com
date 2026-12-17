@@ -13,9 +13,7 @@ export function BrandMark({ size = "md" }: { size?: "sm" | "md" }) {
   return (
     <div className="flex shrink-0 items-center gap-2">
       <Image src="/logo-mark.png" alt="" width={width} height={height} priority className="shrink-0" />
-      <span className={cn("shrink-0 font-semibold tracking-tight", size === "md" ? "text-[17px]" : "text-base")}>
-        {BRAND.name}
-      </span>
+      <span className={cn("shrink-0 font-semibold tracking-tight", size === "md" ? "text-[17px]" : "text-base")}>{BRAND.name}</span>
       {SHOW_BETA && (
         <span aria-label="Beta" className="shrink-0 rounded-full border px-1.5 py-px text-[10px] font-semibold tracking-wider text-brand">
           BETA

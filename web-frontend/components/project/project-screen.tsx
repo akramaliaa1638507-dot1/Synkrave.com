@@ -155,7 +155,8 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
     previewFix.mutate(
       { baseRevision: fromRevision },
       {
-        onSuccess: (result) => patchTurn(id, { ...previewPatch(result, before, fromRevision), instruction: fixLabel(result.issueIds.length) }),
+        onSuccess: (result) =>
+          patchTurn(id, { ...previewPatch(result, before, fromRevision), instruction: fixLabel(result.issueIds.length) }),
         onError: (error) => patchTurn(id, previewErrorPatch(error)),
       },
     );
@@ -221,16 +222,15 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
             ? "Accept or reject the preview first."
             : null;
 
-  const fixBlockedReason =
-    archived
-      ? "Restore the project to fix it."
-      : waitingTurn !== undefined
-        ? "Accept or reject the preview first."
-        : busy
-          ? "Working on it..."
-          : check.isFetching || (check.data !== undefined && check.data.revision !== data?.revision)
-            ? "Checking the latest version..."
-            : null;
+  const fixBlockedReason = archived
+    ? "Restore the project to fix it."
+    : waitingTurn !== undefined
+      ? "Accept or reject the preview first."
+      : busy
+        ? "Working on it..."
+        : check.isFetching || (check.data !== undefined && check.data.revision !== data?.revision)
+          ? "Checking the latest version..."
+          : null;
 
   const tabs: TabItem<Tab>[] = [
     { id: "diagram", label: "Diagram", disabled: data !== undefined && data.kind === null },
@@ -266,13 +266,21 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
         )}
         {data !== undefined && (
           <Button variant="outline" size="sm" onClick={() => setGitOpen(true)} aria-label="Push to Git">
-            {git.pushing !== null ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <GitBranch aria-hidden="true" className="size-4" />}
+            {git.pushing !== null ? (
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+            ) : (
+              <GitBranch aria-hidden="true" className="size-4" />
+            )}
             <span className="max-sm:sr-only">Git</span>
           </Button>
         )}
         {data !== undefined && (
           <Button variant="outline" size="sm" onClick={() => void downloadZip()} disabled={zipBusy} aria-label="Download project as ZIP">
-            {zipBusy ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <Download aria-hidden="true" className="size-4" />}
+            {zipBusy ? (
+              <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+            ) : (
+              <Download aria-hidden="true" className="size-4" />
+            )}
             <span className="max-sm:sr-only">Export</span>
           </Button>
         )}
@@ -325,7 +333,13 @@ export function ProjectScreen({ userId, projectId }: { userId: string; projectId
       {data !== undefined && (
         <>
           <TabBar tabs={tabs} active={tab} onChange={setTabChoice} label="Project views" />
-          <div id={TAB_PANEL_ID} role="tabpanel" aria-labelledby={tabDomId(tab)} tabIndex={0} className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+          <div
+            id={TAB_PANEL_ID}
+            role="tabpanel"
+            aria-labelledby={tabDomId(tab)}
+            tabIndex={0}
+            className="rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             {tab === "diagram" ? (
               <DiagramView blueprint={data.blueprint} kind={data.kind} />
             ) : tab === "details" ? (

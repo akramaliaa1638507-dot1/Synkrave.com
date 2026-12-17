@@ -110,7 +110,10 @@ export async function callEdit(input: EditCallInput): Promise<EditCallResult> {
     message = await stream.finalMessage();
   } catch (error) {
     console.error("[build/edit] model call failed", error);
-    throw attachUpstreamDetail(new EditCallError(502, "edit_upstream_error", "The AI engine couldn't be reached. Try again in a moment."), error);
+    throw attachUpstreamDetail(
+      new EditCallError(502, "edit_upstream_error", "The AI engine couldn't be reached. Try again in a moment."),
+      error,
+    );
   }
 
   const usage = usageOf(message);
@@ -118,7 +121,8 @@ export async function callEdit(input: EditCallInput): Promise<EditCallResult> {
     throw new EditCallError(502, "edit_too_large", "That change is too large for one fix. Try asking for a smaller change.", usage);
   }
   const toolUse = message.content.find(
-    (block): block is Extract<(typeof message.content)[number], { type: "tool_use" }> => block.type === "tool_use" && block.name === EMIT_EDITS_TOOL_NAME,
+    (block): block is Extract<(typeof message.content)[number], { type: "tool_use" }> =>
+      block.type === "tool_use" && block.name === EMIT_EDITS_TOOL_NAME,
   );
   if (toolUse === undefined) throw new EditCallError(502, "edit_no_output", "The AI engine didn't return any changes.", usage);
   const parsed = answerSchema.safeParse(toolUse.input);

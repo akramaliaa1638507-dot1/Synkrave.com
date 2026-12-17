@@ -36,10 +36,7 @@ export const buildSpecs = pgTable(
   },
   (t) => [
     index("build_specs_user_created_idx").on(t.userId, t.createdAt),
-    check(
-      "build_specs_kind_valid",
-      sql`${t.kind} in ('website', 'automation', 'agent', 'app', 'website_app', 'web_platform')`,
-    ),
+    check("build_specs_kind_valid", sql`${t.kind} in ('website', 'automation', 'agent', 'app', 'website_app', 'web_platform')`),
     check("build_specs_prompt_length", sql`char_length(${t.prompt}) between 1 and 4000`),
     check("build_specs_status_valid", sql`${t.status} in ('ready', 'failed')`),
     check(

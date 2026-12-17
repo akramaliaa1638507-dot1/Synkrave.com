@@ -117,10 +117,7 @@ export function needsRehash(stored: string): boolean {
     return true;
   }
   return (
-    parsed.params.N !== CURRENT.N ||
-    parsed.params.r !== CURRENT.r ||
-    parsed.params.p !== CURRENT.p ||
-    parsed.hash.length !== KEY_LENGTH
+    parsed.params.N !== CURRENT.N || parsed.params.r !== CURRENT.r || parsed.params.p !== CURRENT.p || parsed.hash.length !== KEY_LENGTH
   );
 }
 
@@ -168,10 +165,7 @@ const COMMON_PASSWORDS: ReadonlySet<string> = new Set([
 ]);
 
 /** Returns a message for the person, or null when the password is acceptable. */
-export function validatePasswordPolicy(
-  password: string,
-  context: { email: string; displayName?: string | undefined },
-): string | null {
+export function validatePasswordPolicy(password: string, context: { email: string; displayName?: string | undefined }): string | null {
   if (password.length < PASSWORD_MIN_LENGTH) {
     return `Use at least ${PASSWORD_MIN_LENGTH} characters.`;
   }

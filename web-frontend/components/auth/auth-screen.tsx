@@ -116,13 +116,7 @@ export function AuthScreen() {
     );
   }
 
-  const submitLabel = pending
-    ? isRegister
-      ? "Creating account"
-      : "Signing in"
-    : isRegister
-      ? "Create account"
-      : "Sign in";
+  const submitLabel = pending ? (isRegister ? "Creating account" : "Signing in") : isRegister ? "Create account" : "Sign in";
 
   return (
     <AuthShell
@@ -130,9 +124,7 @@ export function AuthScreen() {
       onAction={() => switchView(isRegister ? "signIn" : "register")}
       actionDisabled={pending}
     >
-      <h1 className="mb-6 text-[28px] leading-tight font-semibold tracking-tight">
-        {isRegister ? "Create your account" : "Sign in"}
-      </h1>
+      <h1 className="mb-6 text-[28px] leading-tight font-semibold tracking-tight">{isRegister ? "Create your account" : "Sign in"}</h1>
 
       {problem.banner !== null && <FormBanner tone="error">{problem.banner}</FormBanner>}
       {notice !== null && problem.banner === null && <FormBanner tone="info">{notice}</FormBanner>}
@@ -187,13 +179,7 @@ export function AuthScreen() {
           )}
         </div>
 
-        <Button
-          type="submit"
-          size="lg"
-          disabled={pending}
-          aria-busy={pending}
-          className="h-12 w-full rounded-lg text-[15px] font-semibold"
-        >
+        <Button type="submit" size="lg" disabled={pending} aria-busy={pending} className="h-12 w-full rounded-lg text-[15px] font-semibold">
           {pending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
           {submitLabel}
         </Button>
@@ -210,4 +196,4 @@ export function AuthScreen() {
       />
     </AuthShell>
   );
-        }
+}

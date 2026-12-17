@@ -30,11 +30,7 @@ function contextFor(userId: string): string {
   return `${userId}:vercel`;
 }
 
-export async function saveVercelConnection(
-  userId: string,
-  auth: VercelAuth,
-  accountLogin: string,
-): Promise<PublicVercelConnection> {
+export async function saveVercelConnection(userId: string, auth: VercelAuth, accountLogin: string): Promise<PublicVercelConnection> {
   const encryptedToken = encryptSecret(auth.token, contextFor(userId));
   const teamId = auth.teamId === undefined || auth.teamId === "" ? null : auth.teamId;
 
@@ -51,26 +47,18 @@ export async function saveVercelConnection(
 }
 
 export async function getVercelConnection(userId: string): Promise<PublicVercelConnection | null> {
-  const [row] = await db
-    .select(publicVercelConnectionColumns)
-    .from(vercelConnections)
-    .where(eq(vercelConnections.userId, userId));
+  const [row] = await db.select(publicVercelConnectionColumns).from(vercelConnections).where(eq(vercelConnections.userId, userId));
   return row === undefined ? null : (row as PublicVercelConnection);
 }
 
 /** True when a connection existed and was removed. */
 export async function deleteVercelConnection(userId: string): Promise<boolean> {
-  const removed = await db
-    .delete(vercelConnections)
-    .where(eq(vercelConnections.userId, userId))
-    .returning({ id: vercelConnections.id });
+  const removed = await db.delete(vercelConnections).where(eq(vercelConnections.userId, userId)).returning({ id: vercelConnections.id });
   return removed.length > 0;
 }
 
 /** Null when the person has not connected Vercel. */
-export async function loadVercelCredential(
-  userId: string,
-): Promise<{ auth: VercelAuth; accountLogin: string } | null> {
+export async function loadVercelCredential(userId: string): Promise<{ auth: VercelAuth; accountLogin: string } | null> {
   const [row] = await db
     .select({
       encryptedToken: vercelConnections.encryptedToken,

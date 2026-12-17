@@ -71,7 +71,13 @@ export function webPlan(spec: StoredBuildSpec): FilePlanGroup[] {
   });
 
   if (hasData) {
-    groups.push({ key: "data", title: "Sample data", paths: ["lib/data.ts"], contextPaths: ["lib/types.ts"], instructions: dataInstructions(spec) });
+    groups.push({
+      key: "data",
+      title: "Sample data",
+      paths: ["lib/data.ts"],
+      contextPaths: ["lib/types.ts"],
+      instructions: dataInstructions(spec),
+    });
   }
 
   for (let i = 0; i < routes.length; i += PAGES_PER_GROUP) {

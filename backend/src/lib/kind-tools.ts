@@ -57,8 +57,7 @@ const TOOL_DESCRIPTIONS: Record<BlueprintKind, string> = {
     "Emit the finished automation blueprint. Call this exactly once, after choosing every id and checking that every step reference exists and every step is reachable.",
   agent:
     "Emit the finished AI agent blueprint. Call this exactly once, after choosing every id and checking that every tool reference exists.",
-  app:
-    "Emit the finished mobile app blueprint. Call this exactly once, after choosing every id and checking that every screen and model reference exists.",
+  app: "Emit the finished mobile app blueprint. Call this exactly once, after choosing every id and checking that every screen and model reference exists.",
   website_app:
     "Emit the finished website and app blueprint. Call this exactly once, after choosing every id and checking that every page, screen and model reference exists.",
   web_platform:
@@ -109,9 +108,7 @@ export function finalizeToolSchema(kind: BlueprintKind, raw: JsonSchema): KindTo
     delete properties[field];
   }
   const required = new Set<string>(
-    (Array.isArray(schema.required) ? (schema.required as string[]) : []).filter(
-      (field) => !SERVER_OWNED_FIELDS.includes(field),
-    ),
+    (Array.isArray(schema.required) ? (schema.required as string[]) : []).filter((field) => !SERVER_OWNED_FIELDS.includes(field)),
   );
   for (const field of REQUIRED_TOP_LEVEL[kind]) {
     if (!(field in properties)) {
@@ -183,8 +180,6 @@ export function assertKindGenerationReady(): void {
 /** Adds the fields the model may not set. Use on the tool's input before validating it. */
 export function withServerFields(kind: BlueprintKind, modelInput: unknown): Record<string, unknown> {
   const base =
-    typeof modelInput === "object" && modelInput !== null && !Array.isArray(modelInput)
-      ? (modelInput as Record<string, unknown>)
-      : {};
+    typeof modelInput === "object" && modelInput !== null && !Array.isArray(modelInput) ? (modelInput as Record<string, unknown>) : {};
   return { ...base, kind, schema_version: BLUEPRINT_V2_SCHEMA_VERSION, revision: 1 };
 }

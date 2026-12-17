@@ -12,12 +12,7 @@ import { getClient } from "./anthropic";
 import { sumUsage, type EditTokenUsage } from "./edit-pricing";
 import { attachUpstreamDetail } from "./failure-detail";
 import { HttpError } from "./http";
-import {
-  PATCH_MAX_OUTPUT_TOKENS,
-  buildPatchUserMessage,
-  getPatchGeneration,
-  withPatchServerFields,
-} from "./patch-tool";
+import { PATCH_MAX_OUTPUT_TOKENS, buildPatchUserMessage, getPatchGeneration, withPatchServerFields } from "./patch-tool";
 
 /**
  * The chat-edit engine (Phase 3 Step 1). Pure orchestration: no database, no billing.
@@ -85,11 +80,7 @@ export function assertEditableBlueprint(blueprint: unknown): EditableBlueprint {
   const validated = validateKindBlueprint(blueprint);
   if (!validated.success || validated.kind === null || validated.data === null) {
     console.error("[blueprint-edit] stored blueprint failed validation", validated.issues.slice(0, 10));
-    throw new HttpError(
-      422,
-      "blueprint_invalid",
-      "This blueprint can't be edited because its saved data is no longer valid.",
-    );
+    throw new HttpError(422, "blueprint_invalid", "This blueprint can't be edited because its saved data is no longer valid.");
   }
   return { kind: validated.kind, data: validated.data };
 }
@@ -101,11 +92,7 @@ export function normalizeInstruction(raw: unknown): string {
     throw new HttpError(400, "invalid_instruction", "Tell me what you'd like to change.");
   }
   if (text.length > MAX_EDIT_INSTRUCTION_CHARS) {
-    throw new HttpError(
-      400,
-      "invalid_instruction",
-      `That request is too long. Keep it under ${MAX_EDIT_INSTRUCTION_CHARS} characters.`,
-    );
+    throw new HttpError(400, "invalid_instruction", `That request is too long. Keep it under ${MAX_EDIT_INSTRUCTION_CHARS} characters.`);
   }
   return text;
 }
@@ -204,10 +191,7 @@ function describeFailure(failure: ApplyPatchFailure): string {
     default:
       text = "The patch could not be applied.";
   }
-  return `${text} Nothing was changed. Call ${"the tool"} again with a corrected patch that fixes this.`.slice(
-    0,
-    MAX_FEEDBACK_CHARS,
-  );
+  return `${text} Nothing was changed. Call ${"the tool"} again with a corrected patch that fixes this.`.slice(0, MAX_FEEDBACK_CHARS);
 }
 
 type ToolUseBlock = Extract<Anthropic.Message["content"][number], { type: "tool_use" }>;
@@ -222,9 +206,7 @@ export async function editBlueprint(input: EditBlueprintInput): Promise<EditBlue
   const generation = getPatchGeneration(kind);
   const anthropic = getClient();
 
-  const messages: Anthropic.MessageParam[] = [
-    { role: "user", content: buildPatchUserMessage(data, data.revision, input.instruction) },
-  ];
+  const messages: Anthropic.MessageParam[] = [{ role: "user", content: buildPatchUserMessage(data, data.revision, input.instruction) }];
   const usages: EditTokenUsage[] = [];
 
   for (let attempt = 1; attempt <= MAX_EDIT_ATTEMPTS; attempt += 1) {
@@ -269,12 +251,7 @@ export async function editBlueprint(input: EditBlueprintInput): Promise<EditBlue
     );
     if (toolUse === undefined) {
       console.error("[blueprint-edit] no tool_use block", { kind, stopReason: response.stop_reason });
-      throw new BlueprintEditError(
-        502,
-        "edit_no_output",
-        "The AI engine didn't return a change. Try again.",
-        sumUsage(usages),
-      );
+      throw new BlueprintEditError(502, "edit_no_output", "The AI engine didn't return a change. Try again.", sumUsage(usages));
     }
 
     // base_revision is ours to set, never the model's.
@@ -314,12 +291,7 @@ export async function editBlueprint(input: EditBlueprintInput): Promise<EditBlue
     // These two mean our own code is inconsistent, not that the model made a mistake.
     if (failure.code === "revision_conflict" || failure.code === "invalid_blueprint") {
       console.error("[blueprint-edit] unexpected apply failure", { kind, code: failure.code });
-      throw new BlueprintEditError(
-        500,
-        "edit_internal_error",
-        "Something went wrong while applying that change.",
-        sumUsage(usages),
-      );
+      throw new BlueprintEditError(500, "edit_internal_error", "Something went wrong while applying that change.", sumUsage(usages));
     }
 
     console.error("[blueprint-edit] patch rejected", { kind, attempt, code: failure.code });

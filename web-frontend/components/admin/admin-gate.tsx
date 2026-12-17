@@ -14,11 +14,7 @@ export function AdminGate({ children }: { children: (user: AuthUser) => ReactNod
     <AuthGate
       bare
       renderSignedIn={(user) =>
-        user.role === "admin" ? (
-          children(user)
-        ) : (
-          <p className="py-16 text-center text-sm">You don&apos;t have access to this page.</p>
-        )
+        user.role === "admin" ? children(user) : <p className="py-16 text-center text-sm">You don&apos;t have access to this page.</p>
       }
     />
   );

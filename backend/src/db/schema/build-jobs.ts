@@ -51,7 +51,9 @@ export const buildJobs = pgTable(
   },
   (t) => [
     index("build_jobs_user_created_idx").on(t.userId, t.createdAt),
-    uniqueIndex("build_jobs_one_active_per_user_uidx").on(t.userId).where(sql`${t.status} in ('pending', 'running')`),
+    uniqueIndex("build_jobs_one_active_per_user_uidx")
+      .on(t.userId)
+      .where(sql`${t.status} in ('pending', 'running')`),
     check("build_jobs_target_valid", sql`${t.target} in ('web', 'expo', 'agent', 'automation')`),
     check("build_jobs_status_valid", sql`${t.status} in ('pending', 'running', 'completed', 'failed')`),
     check("build_jobs_progress_valid", sql`${t.groupsDone} >= 0 and ${t.groupsDone} <= ${t.groupsTotal}`),
@@ -61,7 +63,10 @@ export const buildJobs = pgTable(
       "build_jobs_tokens_nonnegative",
       sql`${t.inputTokens} >= 0 and ${t.outputTokens} >= 0 and ${t.cacheWriteTokens} >= 0 and ${t.cacheReadTokens} >= 0`,
     ),
-    check("build_jobs_error_lengths", sql`char_length(coalesce(${t.errorCode}, '')) <= 60 and char_length(coalesce(${t.errorMessage}, '')) <= 500 and char_length(coalesce(${t.errorDetail}, '')) <= 300`),
+    check(
+      "build_jobs_error_lengths",
+      sql`char_length(coalesce(${t.errorCode}, '')) <= 60 and char_length(coalesce(${t.errorMessage}, '')) <= 500 and char_length(coalesce(${t.errorDetail}, '')) <= 300`,
+    ),
   ],
 );
 

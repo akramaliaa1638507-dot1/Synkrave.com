@@ -40,9 +40,7 @@ export const AGENT_LIMITS = {
   maxRemember: 20,
 } as const;
 
-export const AGENT_COLLECTIONS = [
-  "tools", "knowledge", "guardrails", "workflows", "handoffs", "channels", "eval_cases",
-] as const;
+export const AGENT_COLLECTIONS = ["tools", "knowledge", "guardrails", "workflows", "handoffs", "channels", "eval_cases"] as const;
 export const AGENT_OBJECT_FIELDS = ["profile", "memory"] as const;
 
 export const agentToolSchema = z.object({

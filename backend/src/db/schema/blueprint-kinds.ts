@@ -1,30 +1,15 @@
 import { z } from "zod/v4";
 import { blueprintSchema, type Blueprint } from "./blueprint";
-import {
-  APP_COLLECTIONS,
-  APP_OBJECT_FIELDS,
-  appBlueprintSchema,
-  type AppBlueprint,
-} from "./app-blueprint";
+import { APP_COLLECTIONS, APP_OBJECT_FIELDS, appBlueprintSchema, type AppBlueprint } from "./app-blueprint";
 import { BLUEPRINT_KINDS, type BlueprintKind } from "./blueprint-common";
-import {
-  AGENT_COLLECTIONS,
-  AGENT_OBJECT_FIELDS,
-  agentBlueprintSchema,
-  type AgentBlueprint,
-} from "./agent-blueprint";
+import { AGENT_COLLECTIONS, AGENT_OBJECT_FIELDS, agentBlueprintSchema, type AgentBlueprint } from "./agent-blueprint";
 import {
   AUTOMATION_COLLECTIONS,
   AUTOMATION_OBJECT_FIELDS,
   automationBlueprintSchema,
   type AutomationBlueprint,
 } from "./automation-blueprint";
-import {
-  WEBSITE_COLLECTIONS,
-  WEBSITE_OBJECT_FIELDS,
-  websiteBlueprintSchema,
-  type WebsiteBlueprint,
-} from "./website-blueprint";
+import { WEBSITE_COLLECTIONS, WEBSITE_OBJECT_FIELDS, websiteBlueprintSchema, type WebsiteBlueprint } from "./website-blueprint";
 import {
   WEBSITE_APP_COLLECTIONS,
   WEBSITE_APP_OBJECT_FIELDS,
@@ -49,12 +34,7 @@ import { formatIssuePath, isJsonObject, type BlueprintValidationIssue } from "./
  */
 
 export type KindBlueprint =
-  | WebsiteBlueprint
-  | AutomationBlueprint
-  | AgentBlueprint
-  | AppBlueprint
-  | WebsiteAppBlueprint
-  | WebPlatformBlueprint;
+  WebsiteBlueprint | AutomationBlueprint | AgentBlueprint | AppBlueprint | WebsiteAppBlueprint | WebPlatformBlueprint;
 
 const KIND_SCHEMAS: Record<BlueprintKind, z.ZodType> = {
   website: websiteBlueprintSchema,
@@ -95,9 +75,7 @@ export function blueprintKindOf(input: unknown): BlueprintKind | null {
     return null;
   }
   const kind = input.kind;
-  return typeof kind === "string" && (BLUEPRINT_KINDS as readonly string[]).includes(kind)
-    ? (kind as BlueprintKind)
-    : null;
+  return typeof kind === "string" && (BLUEPRINT_KINDS as readonly string[]).includes(kind) ? (kind as BlueprintKind) : null;
 }
 
 /**
@@ -178,12 +156,7 @@ export function isUsableBlueprint(blueprint: StoredBlueprint): boolean {
     case "app":
       return countOf(doc, "screens") > 0 && countOf(doc, "blocks") > 0;
     case "website_app":
-      return (
-        countOf(doc, "pages") > 0 &&
-        countOf(doc, "sections") > 0 &&
-        countOf(doc, "screens") > 0 &&
-        countOf(doc, "blocks") > 0
-      );
+      return countOf(doc, "pages") > 0 && countOf(doc, "sections") > 0 && countOf(doc, "screens") > 0 && countOf(doc, "blocks") > 0;
     case "web_platform":
       return countOf(doc, "pages") > 0 && countOf(doc, "sections") > 0 && countOf(doc, "models") > 0;
     case "agent": {

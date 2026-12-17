@@ -109,10 +109,7 @@ router.post(
       await db.transaction(async (tx: any) => {
         await handleLemonSqueezyEvent(tx, eventName, payload);
       });
-      await db
-        .update(webhookEvents)
-        .set({ processedAt: new Date(), processingError: null })
-        .where(eq(webhookEvents.id, rowId));
+      await db.update(webhookEvents).set({ processedAt: new Date(), processingError: null }).where(eq(webhookEvents.id, rowId));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
       console.error("[webhook] lemonsqueezy event failed", { eventName, rowId, message });

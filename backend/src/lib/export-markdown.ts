@@ -50,11 +50,9 @@ export function field(label: string, value: unknown, max: number = 500): string 
 /** Rows must already be built with cell() and code(). */
 export function table(headers: string[], rows: string[][]): string {
   if (rows.length === 0) return "_None defined._";
-  return [
-    `| ${headers.join(" | ")} |`,
-    `| ${headers.map(() => "---").join(" | ")} |`,
-    ...rows.map((row) => `| ${row.join(" | ")} |`),
-  ].join("\n");
+  return [`| ${headers.join(" | ")} |`, `| ${headers.map(() => "---").join(" | ")} |`, ...rows.map((row) => `| ${row.join(" | ")} |`)].join(
+    "\n",
+  );
 }
 
 export function bullets(items: string[]): string {

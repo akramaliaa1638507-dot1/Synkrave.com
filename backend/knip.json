@@ -1,0 +1,4 @@
+{
+  "ignore": ["spike/**"],
+  "exclude": ["exports", "types", "nsExports", "nsTypes", "enumMembers", "duplicates"]
+}

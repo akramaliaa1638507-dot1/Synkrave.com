@@ -48,13 +48,7 @@ export async function sweepLapsedSubscriptions(now: Date = new Date()): Promise<
     const lapsed = await tx
       .update(subscriptions)
       .set({ status: "expired" })
-      .where(
-        and(
-          eq(subscriptions.status, "cancelled"),
-          isNotNull(subscriptions.endsAt),
-          lte(subscriptions.endsAt, lapsedBefore),
-        ),
-      )
+      .where(and(eq(subscriptions.status, "cancelled"), isNotNull(subscriptions.endsAt), lte(subscriptions.endsAt, lapsedBefore)))
       .returning({ userId: subscriptions.userId });
 
     const userIdSet = new Set<string>();
@@ -65,19 +59,13 @@ export async function sweepLapsedSubscriptions(now: Date = new Date()): Promise<
 
     let tiersChanged = 0;
     if (userIds.length > 0) {
-      const before = await tx
-        .select({ id: users.id, tier: users.tier })
-        .from(users)
-        .where(inArray(users.id, userIds));
+      const before = await tx.select({ id: users.id, tier: users.tier }).from(users).where(inArray(users.id, userIds));
 
       for (const userId of userIds) {
         await syncUserTier(tx, userId);
       }
 
-      const after = await tx
-        .select({ id: users.id, tier: users.tier })
-        .from(users)
-        .where(inArray(users.id, userIds));
+      const after = await tx.select({ id: users.id, tier: users.tier }).from(users).where(inArray(users.id, userIds));
 
       const beforeById = new Map(before.map((row: any) => [row.id, row.tier]));
       tiersChanged = after.filter((row: any) => beforeById.get(row.id) !== row.tier).length;
@@ -86,13 +74,7 @@ export async function sweepLapsedSubscriptions(now: Date = new Date()): Promise<
     const [staleRow] = await tx
       .select({ count: sql<number>`count(*)::int` })
       .from(subscriptions)
-      .where(
-        and(
-          eq(subscriptions.status, "active"),
-          isNotNull(subscriptions.renewsAt),
-          lt(subscriptions.renewsAt, staleBefore),
-        ),
-      );
+      .where(and(eq(subscriptions.status, "active"), isNotNull(subscriptions.renewsAt), lt(subscriptions.renewsAt, staleBefore)));
 
     return {
       expired: lapsed.length,

@@ -88,8 +88,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const catalog = templates.data;
   const categories = catalog?.categories ?? [];
   const firstCategory = categories[0];
-  const knownKind = (kind: BlueprintKind | null): kind is BlueprintKind =>
-    kind !== null && categories.some((item) => item.id === kind);
+  const knownKind = (kind: BlueprintKind | null): kind is BlueprintKind => kind !== null && categories.some((item) => item.id === kind);
 
   // The category the template sheet works in (set by the category sheet).
   const sheetCategory: BlueprintKind | null =
@@ -300,13 +299,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const kindUnsure = kindMode === "choose" && chosenKind === null && (chooser === "unsure" || chooser === "closed");
 
   const modelSlot = hasModels ? (
-    <ModelPicker
-      compact
-      models={modelList}
-      selectedModelId={modelChoice}
-      onSelect={(model) => setModelChoice(model.id)}
-      disabled={busy}
-    />
+    <ModelPicker compact models={modelList} selectedModelId={modelChoice} onSelect={(model) => setModelChoice(model.id)} disabled={busy} />
   ) : null;
 
   return (
@@ -382,11 +375,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             />
           )}
 
-          <GenerationPanel
-            state={generation.state}
-            onDismiss={generation.reset}
-            onRetrySave={() => void generation.retrySave()}
-          />
+          <GenerationPanel state={generation.state} onDismiss={generation.reset} onRetrySave={() => void generation.retrySave()} />
 
           {generation.state.phase === "failed" && generation.state.code === "email_not_verified" && (
             <VerifyEmail onVerified={generation.reset} />

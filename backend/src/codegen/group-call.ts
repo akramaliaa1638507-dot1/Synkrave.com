@@ -110,7 +110,10 @@ export async function callGroup(input: GroupCallInput): Promise<GroupCallResult>
     message = await stream.finalMessage();
   } catch (error) {
     console.error("[build] model call failed", error);
-    throw attachUpstreamDetail(new GroupCallError(502, "build_upstream_error", "The AI engine couldn't be reached. Try again in a moment."), error);
+    throw attachUpstreamDetail(
+      new GroupCallError(502, "build_upstream_error", "The AI engine couldn't be reached. Try again in a moment."),
+      error,
+    );
   }
 
   const usage = usageOf(message);

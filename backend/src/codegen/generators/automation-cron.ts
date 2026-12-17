@@ -15,13 +15,30 @@ export interface CronGuess {
 export const DEFAULT_CRON = "0 9 * * *";
 
 const DAYS: Record<string, number> = {
-  sunday: 0, sun: 0, monday: 1, mon: 1, tuesday: 2, tue: 2, tues: 2, wednesday: 3, wed: 3,
-  thursday: 4, thu: 4, thur: 4, thurs: 4, friday: 5, fri: 5, saturday: 6, sat: 6,
+  sunday: 0,
+  sun: 0,
+  monday: 1,
+  mon: 1,
+  tuesday: 2,
+  tue: 2,
+  tues: 2,
+  wednesday: 3,
+  wed: 3,
+  thursday: 4,
+  thu: 4,
+  thur: 4,
+  thurs: 4,
+  friday: 5,
+  fri: 5,
+  saturday: 6,
+  sat: 6,
 };
 
 function timeOf(text: string): { h: number; m: number } | undefined {
   const match =
-    /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.exec(text) ?? /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(text) ?? /\b(\d{1,2}):(\d{2})()\b/.exec(text);
+    /\bat\s+(\d{1,2})(?::(\d{2}))?\s*(am|pm)?/.exec(text) ??
+    /\b(\d{1,2})(?::(\d{2}))?\s*(am|pm)\b/.exec(text) ??
+    /\b(\d{1,2}):(\d{2})()\b/.exec(text);
   if (match === null) return undefined;
   let h = Number(match[1]);
   const m = match[2] === undefined || match[2] === "" ? 0 : Number(match[2]);

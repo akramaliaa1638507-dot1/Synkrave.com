@@ -86,7 +86,9 @@ export function AccountScreen({ user }: { user: AuthUser }) {
       <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4">
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">CURRENT PLAN</p>
-          <span className={cn("rounded-[10px] border px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase", tierBadgeClass(user.tier))}>
+          <span
+            className={cn("rounded-[10px] border px-2 py-0.5 text-[10px] font-bold tracking-[0.14em] uppercase", tierBadgeClass(user.tier))}
+          >
             {user.plan.name}
           </span>
         </div>
@@ -144,7 +146,12 @@ export function AccountScreen({ user }: { user: AuthUser }) {
           <DeleteAccountForm onCancel={() => setDeleteOpen(false)} />
         ) : (
           <>
-            <Button variant="outline" onClick={openDelete} disabled={!isFree} className="h-11 w-fit border-destructive text-destructive hover:text-destructive">
+            <Button
+              variant="outline"
+              onClick={openDelete}
+              disabled={!isFree}
+              className="h-11 w-fit border-destructive text-destructive hover:text-destructive"
+            >
               <Trash2 aria-hidden="true" className="size-4" />
               Delete account
             </Button>

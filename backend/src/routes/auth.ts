@@ -5,13 +5,7 @@ import { z } from "zod/v4";
 import { getEnv } from "../config/env";
 import { toPublicPlan } from "../config/plans";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
-import {
-  hashPassword,
-  needsRehash,
-  validatePasswordPolicy,
-  verifyAgainstDummy,
-  verifyPassword,
-} from "../lib/password";
+import { hashPassword, needsRehash, validatePasswordPolicy, verifyAgainstDummy, verifyPassword } from "../lib/password";
 import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
 import { computeCreditLevel } from "../lib/creditLevel";
 import { planGoogleLink } from "../lib/google-link";
@@ -59,8 +53,7 @@ function invalidCredentials(): HttpError {
 }
 
 function accountLocked(res: Response, until: Date | null): HttpError {
-  const seconds =
-    until === null ? LOCK_MINUTES * 60 : Math.max(1, Math.ceil((until.getTime() - Date.now()) / 1000));
+  const seconds = until === null ? LOCK_MINUTES * 60 : Math.max(1, Math.ceil((until.getTime() - Date.now()) / 1000));
   res.setHeader("Retry-After", String(seconds));
   return new HttpError(429, "account_locked", "Too many failed attempts. Try again later.");
 }
@@ -110,13 +103,7 @@ async function serializeUser(user: PublicUser) {
  * HttpOnly cookie and the token is left out of the body, so no script on the page can ever see
  * it. Native apps get the token in the body as before.
  */
-async function sendAuthResponse(
-  req: Request,
-  res: Response,
-  status: number,
-  user: PublicUser,
-  session: CreatedSession,
-): Promise<void> {
+async function sendAuthResponse(req: Request, res: Response, status: number, user: PublicUser, session: CreatedSession): Promise<void> {
   const cookieMode = wantsCookieSession(req);
   if (cookieMode) {
     setSessionCookie(req, res, session.token, session.expiresAt);
@@ -134,9 +121,7 @@ async function sendAuthResponse(
  * library. Fine for this volume of traffic; revisit if auth becomes a hot path.
  */
 async function verifyGoogleIdToken(idToken: string): Promise<GoogleTokenInfo> {
-  const response = await fetch(
-    `https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`,
-  );
+  const response = await fetch(`https://oauth2.googleapis.com/tokeninfo?id_token=${encodeURIComponent(idToken)}`);
 
   if (!response.ok) {
     throw new HttpError(401, "invalid_google_token", "Google rejected this sign-in token.");
@@ -359,10 +344,7 @@ router.post(
     const avatarUrl = googleAvatarUrl(info) ?? storedUser.avatarUrl;
     const user: PublicUser = { ...storedUser, avatarUrl };
 
-    await db
-      .update(users)
-      .set({ lastLoginAt: new Date(), avatarUrl })
-      .where(eq(users.id, user.id));
+    await db.update(users).set({ lastLoginAt: new Date(), avatarUrl }).where(eq(users.id, user.id));
 
     const session = await createSession(user.id, requestMeta(req));
     await sendAuthResponse(req, res, 200, user, session);

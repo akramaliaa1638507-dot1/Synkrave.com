@@ -18,7 +18,10 @@ const TABS = [
 export function BottomTabs() {
   const pathname = usePathname();
   return (
-    <nav aria-label="Main" className="-mx-4 flex shrink-0 md:hidden border-t bg-background px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]">
+    <nav
+      aria-label="Main"
+      className="-mx-4 flex shrink-0 md:hidden border-t bg-background px-2 pt-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))]"
+    >
       {TABS.map(({ href, label, Icon, isActive }) => {
         const active = isActive(pathname);
         return (

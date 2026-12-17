@@ -25,13 +25,23 @@ import {
  */
 
 export const WEBSITE_SECTION_TYPES = [
-  "hero", "features", "services", "about", "pricing", "testimonials", "faq",
-  "cta", "gallery", "contact", "team", "stats", "logos", "content",
+  "hero",
+  "features",
+  "services",
+  "about",
+  "pricing",
+  "testimonials",
+  "faq",
+  "cta",
+  "gallery",
+  "contact",
+  "team",
+  "stats",
+  "logos",
+  "content",
 ] as const;
 
-export const WEBSITE_FORM_FIELD_TYPES = [
-  "text", "email", "phone", "textarea", "select", "checkbox", "date", "file",
-] as const;
+export const WEBSITE_FORM_FIELD_TYPES = ["text", "email", "phone", "textarea", "select", "checkbox", "date", "file"] as const;
 
 export const WEBSITE_LIMITS = {
   maxPages: 30,

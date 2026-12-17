@@ -16,7 +16,9 @@ export function automationPlan(spec: StoredBuildSpec): FilePlanGroup[] {
       `   What it does: ${step.action}`,
       step.connectorHint === undefined ? "" : `   The spec names this service: ${step.connectorHint}`,
       `   Connector: ${CONNECTOR_LABEL[step.kind]}`,
-      step.kind === "unsupported" ? "   This step must be skipped: return status skipped and say the service is not supported in this version." : "",
+      step.kind === "unsupported"
+        ? "   This step must be skipped: return status skipped and say the service is not supported in this version."
+        : "",
     ]
       .filter((l) => l !== "")
       .join("\n"),

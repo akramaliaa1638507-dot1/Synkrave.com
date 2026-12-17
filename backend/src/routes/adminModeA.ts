@@ -30,7 +30,9 @@ router.get(
             to_regclass('public.build_edits') is not null as build_edits,
             to_regclass('public.build_charges') is not null as build_charges`,
     );
-    const rows: Array<Record<string, unknown>> = Array.isArray(found) ? found : ((found as { rows?: Array<Record<string, unknown>> }).rows ?? []);
+    const rows: Array<Record<string, unknown>> = Array.isArray(found)
+      ? found
+      : ((found as { rows?: Array<Record<string, unknown>> }).rows ?? []);
     const row = rows[0] ?? {};
     const tablesPresent = MODE_A_TABLES.filter((name) => row[name] === true);
     res.json(buildModeAStatus({ env: process.env, user: { id: user.id, email: user.email }, tablesPresent }));

@@ -72,7 +72,12 @@ router.get(
         cacheReadTokens: j.cacheReadTokens,
         costMicroUsd: Number(j.costMicroUsd),
         repairs: j.fixAttempts,
-        fixes: { count: Number(e?.count ?? 0), accepted: Number(e?.accepted ?? 0), failed: Number(e?.failed ?? 0), costMicroUsd: Number(e?.costMicroUsd ?? 0) },
+        fixes: {
+          count: Number(e?.count ?? 0),
+          accepted: Number(e?.accepted ?? 0),
+          failed: Number(e?.failed ?? 0),
+          costMicroUsd: Number(e?.costMicroUsd ?? 0),
+        },
       };
     });
 
@@ -82,7 +87,10 @@ router.get(
       success: true,
       days,
       limitedTo: MAX_JOBS,
-      pricing: { ...pricing, note: "Credits use the cheapest paid credit price. Costs are an upper bound (cache reads at full input price)." },
+      pricing: {
+        ...pricing,
+        note: "Credits use the cheapest paid credit price. Costs are an upper bound (cache reads at full input price).",
+      },
       ...summarizeBuildCosts(rows, pricing),
     });
   }),

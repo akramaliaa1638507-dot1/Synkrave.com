@@ -164,9 +164,7 @@ router.post(
     const inputTokens = response.usage.input_tokens;
     const outputTokens = response.usage.output_tokens;
     // USD per million tokens x tokens = micro-dollars. No markup: this is what the provider bills us.
-    const costMicroUsd = Math.round(
-      inputTokens * model.rates.inputUsdPerMTok + outputTokens * model.rates.outputUsdPerMTok,
-    );
+    const costMicroUsd = Math.round(inputTokens * model.rates.inputUsdPerMTok + outputTokens * model.rates.outputUsdPerMTok);
     try {
       await db
         .update(helperChatUsage)

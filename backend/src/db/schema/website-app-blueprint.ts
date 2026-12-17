@@ -1,19 +1,6 @@
 import { z } from "zod/v4";
-import {
-  addIntegrityIssues,
-  blueprintBaseShape,
-  bodyText,
-  duplicateIdIssues,
-  type IntegrityIssue,
-} from "./blueprint-common";
-import {
-  APP_LIMITS,
-  appBlockSchema,
-  appEndpointSchema,
-  appIntegrityIssues,
-  appModelSchema,
-  appScreenSchema,
-} from "./app-blueprint";
+import { addIntegrityIssues, blueprintBaseShape, bodyText, duplicateIdIssues, type IntegrityIssue } from "./blueprint-common";
+import { APP_LIMITS, appBlockSchema, appEndpointSchema, appIntegrityIssues, appModelSchema, appScreenSchema } from "./app-blueprint";
 import {
   WEBSITE_LIMITS,
   briefSchema,
@@ -47,9 +34,7 @@ export const WEBSITE_APP_LIMITS = {
 } as const;
 
 /** Top-level collections and singleton objects. The patch layer reads these lists. */
-export const WEBSITE_APP_COLLECTIONS = [
-  "pages", "sections", "forms", "screens", "blocks", "models", "endpoints", "integrations",
-] as const;
+export const WEBSITE_APP_COLLECTIONS = ["pages", "sections", "forms", "screens", "blocks", "models", "endpoints", "integrations"] as const;
 export const WEBSITE_APP_OBJECT_FIELDS = ["brief", "design", "stack"] as const;
 
 export const websiteAppStackSchema = z.object({
@@ -57,7 +42,11 @@ export const websiteAppStackSchema = z.object({
   web_rendering: z.enum(["static", "ssr", "spa"]).default("ssr"),
   app: z.enum(["react_native_expo"]).default("react_native_expo"),
   backend: z.enum(["node_express"]).default("node_express"),
-  platforms: z.array(z.enum(["ios", "android"])).min(1).max(2).default(["ios", "android"]),
+  platforms: z
+    .array(z.enum(["ios", "android"]))
+    .min(1)
+    .max(2)
+    .default(["ios", "android"]),
   login: z.enum(["none", "email", "social", "phone"]).default("email"),
   notes: bodyText.default(""),
 });

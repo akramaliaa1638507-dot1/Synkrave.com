@@ -26,11 +26,7 @@ function secret(): string {
     return configured;
   }
   if (ENV.isProd) {
-    throw new HttpError(
-      503,
-      "password_reset_unavailable",
-      "Password reset is temporarily unavailable. Please contact support.",
-    );
+    throw new HttpError(503, "password_reset_unavailable", "Password reset is temporarily unavailable. Please contact support.");
   }
   return DEV_FALLBACK_SECRET;
 }

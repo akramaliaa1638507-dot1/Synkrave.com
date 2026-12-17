@@ -53,11 +53,7 @@ async function defaultWorkspace(auth: BitbucketAuth): Promise<string> {
     const slug = str(first["slug"]);
     if (slug !== "") return slug;
   }
-  throw new HttpError(
-    422,
-    "bitbucket_no_workspace",
-    "Couldn't find a Bitbucket workspace for this account. Enter your workspace name.",
-  );
+  throw new HttpError(422, "bitbucket_no_workspace", "Couldn't find a Bitbucket workspace for this account. Enter your workspace name.");
 }
 
 interface RepoInfo {

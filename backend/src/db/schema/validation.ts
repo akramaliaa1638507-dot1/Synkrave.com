@@ -24,13 +24,9 @@ export interface BlueprintValidationIssue {
   message: string;
 }
 
-export type BlueprintValidationResult =
-  | { success: true; data: Blueprint }
-  | { success: false; issues: BlueprintValidationIssue[] };
+export type BlueprintValidationResult = { success: true; data: Blueprint } | { success: false; issues: BlueprintValidationIssue[] };
 
-export type JsonObjectParseResult =
-  | { success: true; value: Record<string, unknown> }
-  | { success: false; reason: string };
+export type JsonObjectParseResult = { success: true; value: Record<string, unknown> } | { success: false; reason: string };
 
 function summarizeIssues(issues: BlueprintValidationIssue[]): string {
   const first = issues.slice(0, 3).map((issue) => `${issue.path}: ${issue.message}`);
@@ -104,12 +100,7 @@ export function validateBlueprint(input: unknown): BlueprintValidationResult {
 
 /** Safely reads the `issues` array off a failed validation result, whatever its exact declared shape. */
 function extractValidationIssues(result: unknown): BlueprintValidationIssue[] {
-  if (
-    typeof result === "object" &&
-    result !== null &&
-    "issues" in result &&
-    Array.isArray((result as { issues?: unknown }).issues)
-  ) {
+  if (typeof result === "object" && result !== null && "issues" in result && Array.isArray((result as { issues?: unknown }).issues)) {
     return (result as { issues: BlueprintValidationIssue[] }).issues;
   }
   return [];
@@ -134,10 +125,7 @@ export function assertValidBlueprint(input: unknown): Blueprint {
  * Truncated JSON (for example when a model hits its token limit) is rejected on
  * purpose: guessing the missing part would store invented data.
  */
-export function parseJsonObject(
-  text: unknown,
-  maxChars: number = MAX_BLUEPRINT_JSON_CHARS,
-): JsonObjectParseResult {
+export function parseJsonObject(text: unknown, maxChars: number = MAX_BLUEPRINT_JSON_CHARS): JsonObjectParseResult {
   if (typeof text !== "string") {
     return { success: false, reason: "Input is not text" };
   }
@@ -177,4 +165,4 @@ export function parseJsonObject(
   }
 
   return { success: false, reason: "No complete JSON object found in the text" };
-                       }
+}
