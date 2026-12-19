@@ -109,7 +109,7 @@ export default function Page() {
             summaries.
           </li>
           <li>
-            <strong>OpenAI:</strong> receives a short voice recording only when your phone's own voice typing does not work and you use
+            <strong>OpenAI:</strong> receives a short voice recording only when your phone&apos;s own voice typing does not work and you use
             voice typing anyway. It turns the recording into text. We do not store the recording.
           </li>
         </List>
