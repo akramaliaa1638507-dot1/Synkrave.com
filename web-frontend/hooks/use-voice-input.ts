@@ -55,6 +55,8 @@ interface Session {
   heard: string;
   /** True once the phone started capturing sound. Never true means its speech service cut in before that. */
   audio: boolean;
+  /** Who set `stopped`: tap, disabled or unmount. Only used for the ?voicedebug log. */
+  stoppedBy: string;
 }
 
 function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
@@ -64,6 +66,10 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
   };
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
 }
+
+/** Changes with every edit of this file. Shown in the ?voicedebug log, so a phone can prove which JavaScript it runs. */
+const VOICE_BUILD = "voice-2026-12-19-a";
+const COMMIT = (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? "none").slice(0, 7);
 
 const SERVER_VOICE_KEY = "synkrave-voice-server";
 const MAX_RECORD_MS = 30_000;
@@ -96,6 +102,15 @@ function rememberServer() {
 
 function pickMimeType(): string | undefined {
   return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((type) => MediaRecorder.isTypeSupported(type));
+}
+
+/** First lines of the ?voicedebug log: code version and what this browser can do. */
+function debugHeader(language: string): string[] {
+  return [
+    `build ${VOICE_BUILD} commit ${COMMIT}`,
+    `lang ${language}`,
+    `recognition ${getRecognitionConstructor() !== null} canRecord ${canRecord()} preferServer ${prefersServer()} secure ${window.isSecureContext}`,
+  ];
 }
 
 const MIC_BLOCKED = "Microphone is blocked. Allow microphone access in your browser settings, or type your request instead.";
@@ -165,6 +180,7 @@ export function useVoiceInput({
     const session = sessionRef.current;
     if (session === null) return;
     session.stopped = true;
+    session.stoppedBy = "tap";
     sessionRef.current = null;
     session.recognition.stop();
     setListening(false);
@@ -177,6 +193,7 @@ export function useVoiceInput({
     const session = sessionRef.current;
     if (session !== null) {
       session.stopped = true;
+      session.stoppedBy = "disabled";
       session.recognition.stop();
     }
   }, [disabled, endRecording]);
@@ -188,6 +205,7 @@ export function useVoiceInput({
       const session = sessionRef.current;
       if (session !== null) {
         session.stopped = true;
+        session.stoppedBy = "unmount";
         session.recognition.stop();
       }
     };
@@ -248,23 +266,24 @@ export function useVoiceInput({
     }
     if (transcribing) return;
     const Recognition = getRecognitionConstructor();
+    const debugOn = new URLSearchParams(window.location.search).has("voicedebug");
     if (Recognition === null || prefersServer()) {
+      if (debugOn) setDebug([...debugHeader(language), "path: server recording"]);
       if (canRecord()) void startRecording();
       return;
     }
 
     setProblem(null);
-    const debugOn = new URLSearchParams(window.location.search).has("voicedebug");
     const began = Date.now();
     const note = (text: string) => {
       if (debugOn) setDebug((old) => [...old.slice(-14), `${((Date.now() - began) / 1000).toFixed(1)}s ${text}`]);
     };
-    if (debugOn) setDebug([`lang ${language}`]);
+    if (debugOn) setDebug([...debugHeader(language), "path: phone speech service"]);
     const recognition = new Recognition();
     recognition.lang = language;
     recognition.continuous = false;
     recognition.interimResults = true;
-    const session: Session = { recognition, stopped: false, heard: "", audio: false };
+    const session: Session = { recognition, stopped: false, heard: "", audio: false, stoppedBy: "" };
     recognition.onaudiostart = () => {
       session.audio = true;
       note("audiostart");
@@ -287,24 +306,30 @@ export function useVoiceInput({
       if (transcript !== "") session.heard = transcript;
     };
     recognition.onerror = (event) => {
-      note(`error ${event?.error ?? "?"}`);
+      note(`error ${event?.error ?? "?"} stopped ${session.stopped}${session.stopped ? ` by ${session.stoppedBy}` : ""} audio ${session.audio} canRecord ${canRecord()}`);
       if (sessionRef.current === session) {
         sessionRef.current = null;
         setListening(false);
       }
-      if (session.stopped) return;
+      if (session.stopped) {
+        note("no message: session was stopped");
+        return;
+      }
       if (event?.error === "aborted" && !session.audio) {
         // Not the person's doing and no sound was ever captured: the phone's speech service gave up.
         if (canRecord()) {
           rememberServer();
+          note("message: use server next time");
           setProblem("This phone's own voice typing isn't working, so Synkrave will use its server instead. Tap the microphone again.");
           return;
         }
+        note("message: speech service stopped");
         setProblem(
           "Your phone's speech service stopped before it heard anything. Check that the Google app is allowed to use the microphone, or type your request instead.",
         );
         return;
       }
+      note(`message: ${problemText(event?.error) === null ? "none" : "other"}`);
       setProblem(problemText(event?.error));
     };
     recognition.onend = () => {

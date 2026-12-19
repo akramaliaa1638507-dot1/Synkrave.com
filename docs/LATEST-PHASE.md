@@ -17,3 +17,7 @@ Everything at run time: CI, a real recording, the OpenAI call, Urdu quality.
 Costs money per use (OpenAI price list: owner to check). Needs an OpenAI key and billing; the key was not created. The mobile app (native) keeps its own voice code.
 
 Next: upload, check CI, merge; create an OpenAI key, add OPENAI_API_KEY in the backend project, redeploy; test on the phone.
+
+
+## Addendum 2026-12-19: voice debug stamp
+Only web-frontend/hooks/use-voice-input.ts changed (plus this file and the brief log). With ?voicedebug the log now starts with `build voice-2026-12-19-a commit <sha>`, then what the browser supports, which path runs, and on an error: stopped (and by whom: tap, disabled, unmount), audio, canRecord, and which message was chosen. Tested: syntax check only. NOT tested: CI, a phone run.

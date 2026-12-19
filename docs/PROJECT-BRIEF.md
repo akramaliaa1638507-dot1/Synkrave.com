@@ -184,6 +184,7 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-19: voice typing debug (task A, step 1). Owner's phone at 4:52 PM showed only start, error aborted, end and no message. Read from the code: the new message code runs on every aborted-with-no-audio error unless the session was marked stopped, so the cause is either stopped=true (tap, disabled or unmount) or old JavaScript on the phone; this is NOT yet proven. Added a build stamp and flag values to the ?voicedebug log (web-frontend/hooks/use-voice-input.ts only). Syntax checked only. One more phone test settles it.
 - 2026-12-17: voice typing through the server (OpenAI) added as fallback, off until OPENAI_API_KEY is set. Privacy pages updated. Not run yet.
 - 2026-12-17: voice log shows the phone cancels the session before capturing sound (aborted, no audiostart). Message added; phone-side fix needed.
 - 2026-12-17: voice still fails on the owner's Android Chrome after the interim-results change; ?voicedebug event log added to find the cause.
