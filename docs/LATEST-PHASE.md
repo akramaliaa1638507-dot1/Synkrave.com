@@ -1,19 +1,19 @@
-# LATEST PHASE: web voice input, diagnostic (2026-12-17)
+# LATEST PHASE: web voice input, the real cause (2026-12-17)
 
-The previous voice change is live, but on Android Chrome with English (US) the box stays empty and "Listening..." stays on. The cause is unknown.
+The ?voicedebug log from the owner's Android Chrome (English US): "start", then 3.7 s later "error aborted", then "end". There was never an "audiostart". Our code does not call abort(), so the phone's speech service cancelled the session before it captured any sound. This is a phone setting or service problem (for example the Google app has no microphone permission), not a bug in the page.
 
 ## Built
-Opening the site with ?voicedebug in the address shows a small event log under the box (start, audiostart, speechstart, result, error, end, with times). Nothing changes without it.
+When a session is aborted without any sound captured, and the person did not stop it, a message now says the phone's speech service stopped and to check the Google app's microphone permission. Before, this ended silently.
 
-Changed: web-frontend/hooks/use-voice-input.ts, components/home/prompt-card.tsx, docs. New: docs/history/phase-21-voice-report.md.
+Changed: web-frontend/hooks/use-voice-input.ts, docs. New: docs/history/phase-21-voicedebug-report.md.
 
 ## Tested
 Syntax check only.
 
 ## NOT tested
-On a phone.
+On a phone. The suggested cause (Google app permission) is likely, not confirmed.
 
 ## Open problems
-Voice still does not work on the owner's phone. The log will show whether the microphone hears speech at all.
+Voice still cannot work on that phone until the phone's side is fixed. A different way (record the sound and send it to a speech-to-text service) would work on any phone but costs money per use and sends voice to a third party. Not built.
 
-Next: owner opens synkrave.com/?voicedebug, taps the microphone, speaks, waits 10 seconds and sends a screenshot.
+Next: the owner checks the Google app's microphone permission and tries again.

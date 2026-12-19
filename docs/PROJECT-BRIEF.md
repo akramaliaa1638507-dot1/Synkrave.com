@@ -184,6 +184,7 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-17: voice log shows the phone cancels the session before capturing sound (aborted, no audiostart). Message added; phone-side fix needed.
 - 2026-12-17: voice still fails on the owner's Android Chrome after the interim-results change; ?voicedebug event log added to find the cause.
 - 2026-12-17: web voice input reworked for Android Chrome (interim results, honest error messages). Not tested on a phone. Two-buttons change confirmed working by the owner.
 - 2026-12-17: Mode A testers get both Build and Generate Blueprint buttons. Not run yet. R2-5, M6, S1 done.

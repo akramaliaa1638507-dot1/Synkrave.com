@@ -46,6 +46,8 @@ interface Session {
   stopped: boolean;
   /** The latest text heard, final or not. It is handed over once, when the session ends. */
   heard: string;
+  /** True once the phone started capturing sound. Never true means its speech service cut in before that. */
+  audio: boolean;
 }
 
 function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
@@ -152,11 +154,14 @@ export function useVoiceInput({
     recognition.lang = language;
     recognition.continuous = false;
     recognition.interimResults = true;
-    const session: Session = { recognition, stopped: false, heard: "" };
+    const session: Session = { recognition, stopped: false, heard: "", audio: false };
+    recognition.onaudiostart = () => {
+      session.audio = true;
+      note("audiostart");
+    };
 
     if (debugOn) {
       recognition.onstart = () => note("start");
-      recognition.onaudiostart = () => note("audiostart");
       recognition.onsoundstart = () => note("soundstart");
       recognition.onspeechstart = () => note("speechstart");
       recognition.onspeechend = () => note("speechend");
@@ -178,6 +183,13 @@ export function useVoiceInput({
         setListening(false);
       }
       if (session.stopped) return;
+      if (event?.error === "aborted" && !session.audio) {
+        // Not the person's doing and no sound was ever captured: the phone's speech service gave up.
+        setProblem(
+          "Your phone's speech service stopped before it heard anything. Check that the Google app is allowed to use the microphone, or type your request instead.",
+        );
+        return;
+      }
       setProblem(problemText(event?.error));
     };
     recognition.onend = () => {
