@@ -93,6 +93,8 @@ export interface PromptWorkbenchProps {
   submitLabel?: string;
   /** Hides Cancel while the busy work cannot be cancelled. */
   hideCancel?: boolean;
+  /** A second, quieter "Generate Blueprint" button under the main one (Mode A testers). */
+  onSecondarySubmit?: () => void;
 }
 
 export function PromptWorkbench({
@@ -115,6 +117,7 @@ export function PromptWorkbench({
   allowEmptySubmit = false,
   submitLabel,
   hideCancel = false,
+  onSecondarySubmit,
 }: PromptWorkbenchProps) {
   const colors = useColors();
   const toast = useToast();
@@ -474,6 +477,18 @@ export function PromptWorkbench({
           </>
         )}
       </Pressable>
+
+      {onSecondarySubmit !== undefined ? (
+        <Pressable
+          accessibilityRole="button"
+          accessibilityLabel="Generate blueprint"
+          disabled={!canSubmit}
+          onPress={onSecondarySubmit}
+          style={{ borderWidth: 1, borderColor: colors.border, borderRadius: colors.radius, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: canSubmit ? 1 : 0.45 }}
+        >
+          <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 15 }}>Generate Blueprint</Text>
+        </Pressable>
+      ) : null}
 
       {isGenerating && !hideCancel ? (
         <Pressable

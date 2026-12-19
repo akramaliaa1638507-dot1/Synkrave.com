@@ -199,7 +199,8 @@ export function HomeScreen({ user }: { user: AuthUser }) {
     }
   };
 
-  const submit = async () => {
+  // asBlueprint: a Mode A tester pressed "Generate Blueprint" instead of "Build".
+  const submit = async (asBlueprint = false) => {
     if (selected === null || busy || checkingKind || reading || photos.preparing) return;
     if (selected.promptMode === "freeform" && photos.items.length > 0) {
       if (cameraBlockedReason !== null) {
@@ -223,7 +224,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
       setHint("Describe what you want to build first.");
       return;
     }
-    if (modeA.available) {
+    if (modeA.available && !asBlueprint) {
       setHint(null);
       startBuild.mutate(
         { prompt: prompt.trim() },
@@ -397,6 +398,18 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             {(busy || checkingKind || reading) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
             {reading ? "Reading your photos" : modeA.available && selected?.promptMode === "freeform" ? "Build" : "Generate Blueprint"}
           </Button>
+
+          {modeA.available && selected?.promptMode === "freeform" && (
+            <Button
+              size="lg"
+              variant="outline"
+              disabled={selected === null || busy || checkingKind || reading || photos.preparing}
+              onClick={() => void submit(true)}
+              className="h-12 w-full shrink-0 rounded-xl text-base"
+            >
+              Generate Blueprint
+            </Button>
+          )}
 
           {keyboardHeight === 0 && (
             <button

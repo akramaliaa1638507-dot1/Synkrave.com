@@ -1,19 +1,19 @@
-# LATEST PHASE: 21 follow-up, review item R2-5, mobile error reporting (2026-12-17)
+# LATEST PHASE: tester gets both buttons (2026-12-17)
 
-S3: CI #47 green, mobile typecheck clean.
+R2-5 and everything before it: merged to main, all CI green. M6 and S1 checked by the owner (the only gitleaks finding is a fake test value; ALLOW_LOCALHOST_ORIGINS is already false).
 
 ## Built
-JavaScript errors in the mobile app are sent to Sentry, only when EXPO_PUBLIC_SENTRY_DSN is set at build time. No new package.
+A Mode A tester now has "Build" (a whole project) and a second "Generate Blueprint" button on the home screen, in web and mobile. Other users see no change.
 
-New: mobile-app/lib/crashReport.ts, docs/history/phase-21-s3-report.md. Changed: mobile-app/app/_layout.tsx, public/privacy.html, .github/workflows/mobile-lockfile.yml, docs.
+Changed: web-frontend/components/home/home-screen.tsx, mobile-app/app/index.tsx, mobile-app/components/promptWorkbench.tsx, docs. New: docs/history/phase-21-r2-5-report.md.
 
 ## Tested
 Syntax check only.
 
 ## NOT tested
-Typecheck, bundle, a real event in Sentry.
+Screens in browser or phone, CI.
 
 ## Open problems
-Native crashes are not caught and stacks are not mapped back to source. For that, @sentry/react-native is needed later. The DSN is not set.
+No Anthropic balance. The second button was not shown in a drawing first (small change).
 
-Next: upload, check CI and the mobile typecheck step.
+Next: upload, check CI, test both buttons with the tester account.

@@ -233,7 +233,8 @@ export default function HomeScreen() {
   // Generate stays tappable: an empty prompt gets a short message instead of a greyed-out button.
   // For the person's own prompt the kind is settled before any credit is used: the chosen one, else
   // the detected one, else the server is asked now, else the person is asked.
-  const submit = async () => {
+  // asBlueprint: a Mode A tester pressed "Generate Blueprint" instead of "Build".
+  const submit = async (asBlueprint = false) => {
     if (!selectedTemplate || isRunning || checkingKind || reading || photos.picking) return;
     const model = selectedModelId ?? undefined;
 
@@ -270,7 +271,7 @@ export default function HomeScreen() {
     }
 
     // Mode A testers build a real project. The server works out the kind and says so if it cannot.
-    if (modeA) {
+    if (modeA && !asBlueprint) {
       setHint(null);
       setStartingBuild(true);
       try {
@@ -368,6 +369,7 @@ export default function HomeScreen() {
         isGenerating={isRunning || reading || checkingKind}
         busyLabel={reading ? "Reading your photos" : checkingKind ? "Checking what this is" : startingBuild ? "Starting your build" : undefined}
         submitLabel={modeA && selectedTemplate?.promptMode === "freeform" ? "Build" : undefined}
+        onSecondarySubmit={modeA && selectedTemplate?.promptMode === "freeform" ? () => void submit(true) : undefined}
         hideCancel={startingBuild}
         allowEmptySubmit
         footerSlot={
