@@ -109,7 +109,8 @@ export default function Page() {
             summaries.
           </li>
           <li>
-            <strong>OpenAI:</strong> receives a short voice recording only when your phone's own voice typing does not work and you use voice typing anyway. It turns the recording into text. We do not store the recording.
+            <strong>OpenAI:</strong> receives a short voice recording only when your phone's own voice typing does not work and you use
+            voice typing anyway. It turns the recording into text. We do not store the recording.
           </li>
         </List>
         <p>We may also disclose information if the law requires it or to protect our rights and users.</p>
@@ -129,7 +130,10 @@ export default function Page() {
         <p>
           For project builds and change requests, your description and the generated files needed for the task are sent to the AI provider.
         </p>
-        <p>If voice typing falls back to our server, the recording is sent to OpenAI to be turned into text. We keep only the text you then see in the prompt box.</p>
+        <p>
+          If voice typing falls back to our server, the recording is sent to OpenAI to be turned into text. We keep only the text you then
+          see in the prompt box.
+        </p>
       </Section>
 
       <Section title="6. Storage and your sign-in on your device">
