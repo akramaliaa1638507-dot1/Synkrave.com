@@ -266,9 +266,9 @@ function FreeformBox({
       <div className="flex shrink-0 items-center gap-1.5 px-2.5 pt-1 pb-2.5">
         {modelSlot}
         <div className="ml-auto flex shrink-0 items-center gap-1 text-xs">
-          {voice.listening && (
+          {(voice.listening || voice.transcribing) && (
             <span aria-live="polite" className="mr-1 text-brand">
-              Listening…
+              {voice.transcribing ? "Writing it down…" : "Listening…"}
             </span>
           )}
           {showCounter && (
@@ -293,7 +293,7 @@ function FreeformBox({
             <button
               type="button"
               onClick={voice.toggle}
-              disabled={disabled}
+              disabled={disabled || voice.transcribing}
               aria-pressed={voice.listening}
               aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
               className={cn(

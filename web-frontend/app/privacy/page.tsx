@@ -10,7 +10,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="16 December 2026"
+      updated="17 December 2026"
       note="Synkrave turns a written description into a build-ready blueprint you can export. Testers can also build a working project from it. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
       other={{ href: "/terms", label: "Terms of Service" }}
     >
@@ -108,6 +108,9 @@ export default function Page() {
             <strong>Inngest:</strong> runs the background jobs that build projects. It receives job identifiers, progress and error
             summaries.
           </li>
+          <li>
+            <strong>OpenAI:</strong> receives a short voice recording only when your phone's own voice typing does not work and you use voice typing anyway. It turns the recording into text. We do not store the recording.
+          </li>
         </List>
         <p>We may also disclose information if the law requires it or to protect our rights and users.</p>
       </Section>
@@ -126,6 +129,7 @@ export default function Page() {
         <p>
           For project builds and change requests, your description and the generated files needed for the task are sent to the AI provider.
         </p>
+        <p>If voice typing falls back to our server, the recording is sent to OpenAI to be turned into text. We keep only the text you then see in the prompt box.</p>
       </Section>
 
       <Section title="6. Storage and your sign-in on your device">

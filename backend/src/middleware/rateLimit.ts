@@ -147,6 +147,14 @@ export const readImagesLimiter = buildLimiter({
   key: (req) => req.auth?.user.id ?? ipKey(req),
 });
 
+/** Voice typing sends a short recording to a paid speech-to-text service. Mount it AFTER requireAuth. */
+export const transcribeLimiter = buildLimiter({
+  name: "voice-transcribe",
+  windowMs: 10 * 60 * 1000,
+  limit: () => intFromEnv("VOICE_TRANSCRIBE_LIMIT", 20),
+  key: (req) => req.auth?.user.id ?? ipKey(req),
+});
+
 /**
  * Edit previews run the AI model but charge the person nothing until Accept, so a rejected preview
  * costs us money. This keeps bursts and loops in check. Mount it AFTER requireAuth.

@@ -11,6 +11,7 @@ import { requireAuth } from "./middleware/auth";
 import { assertKindGenerationReady } from "./lib/kind-tools";
 import { inngestHandler } from "./lib/inngest/serve";
 import { READ_IMAGES_BODY_LIMIT } from "./routes/readImages";
+import { TRANSCRIBE_BODY_LIMIT } from "./routes/transcribe";
 
 /**
  * Build all three category tools once at startup. A schema, prompt or registry mismatch is
@@ -127,6 +128,17 @@ app.use((req, res, next) => {
         return;
       }
       json({ limit: READ_IMAGES_BODY_LIMIT, inflate: false })(req, res, next);
+    });
+    return;
+  }
+  // Voice typing carries a short recording as base64. Same rule as above: signed in first, then the larger body.
+  if (req.path === "/api/voice/transcribe") {
+    requireAuth(req, res, (error?: unknown) => {
+      if (error !== undefined) {
+        next(error);
+        return;
+      }
+      json({ limit: TRANSCRIBE_BODY_LIMIT, inflate: false })(req, res, next);
     });
     return;
   }

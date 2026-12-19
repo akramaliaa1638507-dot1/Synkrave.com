@@ -1,19 +1,19 @@
-# LATEST PHASE: web voice input, the real cause (2026-12-17)
+# LATEST PHASE: voice typing through the server (2026-12-17)
 
-The ?voicedebug log from the owner's Android Chrome (English US): "start", then 3.7 s later "error aborted", then "end". There was never an "audiostart". Our code does not call abort(), so the phone's speech service cancelled the session before it captured any sound. This is a phone setting or service problem (for example the Google app has no microphone permission), not a bug in the page.
+The owner's phone cancels the browser's own speech service before any sound is captured (log: start, aborted, no audiostart), and the voice-cause message is live on main. His phone's own voice typing does not work, so this adds a second way.
 
 ## Built
-When a session is aborted without any sound captured, and the person did not stop it, a message now says the phone's speech service stopped and to check the Google app's microphone permission. Before, this ended silently.
+When the phone's own voice typing fails that way, the page remembers it and from then on records a clip (up to 30 seconds), sends it to POST /api/voice/transcribe, and puts the text in the box. The server calls OpenAI (gpt-4o-mini-transcribe). OFF until OPENAI_API_KEY is set in the backend Vercel project; without it the person is told voice typing is not available. Signed-in only, 20 clips per 10 minutes per person (env VOICE_TRANSCRIBE_LIMIT), recording never stored or logged.
 
-Changed: web-frontend/hooks/use-voice-input.ts, docs. New: docs/history/phase-21-voicedebug-report.md.
+New: backend/src/routes/transcribe.ts, backend/tests/db/transcribe.test.ts, web-frontend/lib/api/voice.ts, docs/history/phase-21-voice-cause-report.md. Changed: backend/src/app.ts, config/env.ts, middleware/rateLimit.ts, routes/index.ts, web-frontend/hooks/use-voice-input.ts, components/home/prompt-card.tsx, both privacy pages (OpenAI added, dated 17 December 2026), docs. No SQL.
 
 ## Tested
 Syntax check only.
 
 ## NOT tested
-On a phone. The suggested cause (Google app permission) is likely, not confirmed.
+Everything at run time: CI, a real recording, the OpenAI call, Urdu quality.
 
 ## Open problems
-Voice still cannot work on that phone until the phone's side is fixed. A different way (record the sound and send it to a speech-to-text service) would work on any phone but costs money per use and sends voice to a third party. Not built.
+Costs money per use (OpenAI price list: owner to check). Needs an OpenAI key and billing; the key was not created. The mobile app (native) keeps its own voice code.
 
-Next: the owner checks the Google app's microphone permission and tries again.
+Next: upload, check CI, merge; create an OpenAI key, add OPENAI_API_KEY in the backend project, redeploy; test on the phone.

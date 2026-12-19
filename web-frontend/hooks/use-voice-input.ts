@@ -1,6 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { ApiError } from "@/lib/api/client";
+import { transcribeAudio } from "@/lib/api/voice";
 
 /**
  * Voice input with the browser's own speech recognition, ported from the logic in
@@ -9,6 +11,11 @@ import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from "
  *
  * Android Chrome often ends a session without ever marking a result "final", so interim results are
  * kept and the last one is used. (Asking for final results only gave an empty box there.)
+ *
+ * When the phone's own speech service does not work (Android Chrome often cancels it before any sound is
+ * captured), the clip is recorded in the page and sent to the server to be turned into text. The page
+ * remembers this choice on that phone. Needs OPENAI_API_KEY on the server; without it the person is told
+ * voice typing is not available.
  *
  * `supported` is false on the server and on browsers without the API (Firefox), so the page
  * renders the same on both and the mic appears after hydration. `disabled` stops a running
@@ -58,12 +65,47 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
   return scope.SpeechRecognition ?? scope.webkitSpeechRecognition ?? null;
 }
 
+const SERVER_VOICE_KEY = "synkrave-voice-server";
+const MAX_RECORD_MS = 30_000;
+
+interface Recording {
+  recorder: MediaRecorder;
+  /** True when the recording was thrown away on purpose (screen left, generation started). */
+  cancelled: boolean;
+}
+
+function canRecord(): boolean {
+  return typeof MediaRecorder !== "undefined" && typeof navigator !== "undefined" && navigator.mediaDevices?.getUserMedia !== undefined;
+}
+
+function prefersServer(): boolean {
+  try {
+    return globalThis.localStorage.getItem(SERVER_VOICE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+
+function rememberServer() {
+  try {
+    globalThis.localStorage.setItem(SERVER_VOICE_KEY, "1");
+  } catch {
+    // Private mode: the choice is simply not remembered.
+  }
+}
+
+function pickMimeType(): string | undefined {
+  return ["audio/webm;codecs=opus", "audio/webm", "audio/mp4", "audio/ogg;codecs=opus"].find((type) => MediaRecorder.isTypeSupported(type));
+}
+
+const MIC_BLOCKED = "Microphone is blocked. Allow microphone access in your browser settings, or type your request instead.";
+
 const subscribeNothing = () => () => {};
 
 function useVoiceSupported(): boolean {
   return useSyncExternalStore(
     subscribeNothing,
-    () => getRecognitionConstructor() !== null,
+    () => getRecognitionConstructor() !== null || canRecord(),
     () => false,
   );
 }
@@ -98,50 +140,118 @@ export function useVoiceInput({
   const [problem, setProblem] = useState<string | null>(null);
   // A short event log for finding why voice fails on one phone. Only filled with ?voicedebug in the address.
   const [debug, setDebug] = useState<string[]>([]);
+  const [transcribing, setTranscribing] = useState(false);
   const sessionRef = useRef<Session | null>(null);
+  const recordingRef = useRef<Recording | null>(null);
   const onTranscriptRef = useRef(onTranscript);
 
   useEffect(() => {
     onTranscriptRef.current = onTranscript;
   });
 
+  /** Ends a recording. With cancel, the clip is thrown away instead of being turned into text. */
+  const endRecording = useCallback((cancel: boolean) => {
+    const recording = recordingRef.current;
+    if (recording === null) return;
+    if (cancel) recording.cancelled = true;
+    if (recording.recorder.state === "recording") recording.recorder.stop();
+  }, []);
+
   const stop = useCallback(() => {
+    if (recordingRef.current !== null) {
+      endRecording(false);
+      return;
+    }
     const session = sessionRef.current;
     if (session === null) return;
     session.stopped = true;
     sessionRef.current = null;
     session.recognition.stop();
     setListening(false);
-  }, []);
+  }, [endRecording]);
 
   // Generation started: stop listening. The session's own onend clears the "listening" state.
   useEffect(() => {
     if (!disabled) return;
+    endRecording(true);
     const session = sessionRef.current;
     if (session !== null) {
       session.stopped = true;
       session.recognition.stop();
     }
-  }, [disabled]);
+  }, [disabled, endRecording]);
 
   // Leaving the screen: let go of the microphone.
   useEffect(() => {
     return () => {
+      endRecording(true);
       const session = sessionRef.current;
       if (session !== null) {
         session.stopped = true;
         session.recognition.stop();
       }
     };
-  }, []);
+  }, [endRecording]);
+
+  // Record a clip here and let the server turn it into text.
+  const startRecording = useCallback(async () => {
+    setProblem(null);
+    let stream: MediaStream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      setProblem(MIC_BLOCKED);
+      return;
+    }
+    const mimeType = pickMimeType();
+    const recorder = new MediaRecorder(stream, mimeType === undefined ? undefined : { mimeType });
+    const chunks: Blob[] = [];
+    const recording: Recording = { recorder, cancelled: false };
+    recordingRef.current = recording;
+    const timer = setTimeout(() => {
+      if (recorder.state === "recording") recorder.stop();
+    }, MAX_RECORD_MS);
+
+    recorder.ondataavailable = (event) => {
+      if (event.data.size > 0) chunks.push(event.data);
+    };
+    recorder.onstop = () => {
+      clearTimeout(timer);
+      stream.getTracks().forEach((track) => track.stop());
+      recordingRef.current = null;
+      setListening(false);
+      if (recording.cancelled) return;
+      const blob = new Blob(chunks, { type: recorder.mimeType || mimeType || "audio/webm" });
+      if (blob.size < 1000) {
+        setProblem("Didn't catch that. Tap the microphone and try speaking again.");
+        return;
+      }
+      setTranscribing(true);
+      transcribeAudio(blob, language)
+        .then((text) => {
+          if (text === "") setProblem("Didn't catch that. Tap the microphone and try speaking again.");
+          else onTranscriptRef.current(text);
+        })
+        .catch((error) => {
+          setProblem(error instanceof ApiError ? error.message : "Voice typing failed. You can type your request instead.");
+        })
+        .finally(() => setTranscribing(false));
+    };
+    recorder.start();
+    setListening(true);
+  }, [language]);
 
   const toggle = useCallback(() => {
-    if (sessionRef.current !== null) {
+    if (sessionRef.current !== null || recordingRef.current !== null) {
       stop();
       return;
     }
+    if (transcribing) return;
     const Recognition = getRecognitionConstructor();
-    if (Recognition === null) return;
+    if (Recognition === null || prefersServer()) {
+      if (canRecord()) void startRecording();
+      return;
+    }
 
     setProblem(null);
     const debugOn = new URLSearchParams(window.location.search).has("voicedebug");
@@ -185,6 +295,11 @@ export function useVoiceInput({
       if (session.stopped) return;
       if (event?.error === "aborted" && !session.audio) {
         // Not the person's doing and no sound was ever captured: the phone's speech service gave up.
+        if (canRecord()) {
+          rememberServer();
+          setProblem("This phone's own voice typing isn't working, so Synkrave will use its server instead. Tap the microphone again.");
+          return;
+        }
         setProblem(
           "Your phone's speech service stopped before it heard anything. Check that the Google app is allowed to use the microphone, or type your request instead.",
         );
@@ -215,7 +330,7 @@ export function useVoiceInput({
       setListening(false);
       setProblem("Voice input isn't available. You can type your request instead.");
     }
-  }, [language, stop]);
+  }, [language, stop, startRecording, transcribing]);
 
-  return { supported, listening, problem, debug, toggle, stop };
+  return { supported, listening, transcribing, problem, debug, toggle, stop };
 }

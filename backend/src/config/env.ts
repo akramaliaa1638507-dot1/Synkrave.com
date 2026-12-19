@@ -24,6 +24,8 @@ export interface AppEnv {
   GIT_TOKEN_SECRET: string | undefined;
   /** Anthropic API key. Required for any Claude API calls (src/lib/anthropic.ts). */
   ANTHROPIC_API_KEY: string | undefined;
+  /** OpenAI API key, used only for voice typing on phones whose own speech service fails (routes/transcribe.ts). Off when unset. */
+  OPENAI_API_KEY: string | undefined;
   /**
    * Lemon Squeezy config. All optional until the store application is approved — see
    * src/routes/billing.ts, which returns "billing_not_configured" (503) for any tier
@@ -96,6 +98,7 @@ export function getEnv(): AppEnv {
     OTP_SECRET: otpSecret,
     GIT_TOKEN_SECRET: gitTokenSecret,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
+    OPENAI_API_KEY: process.env.OPENAI_API_KEY?.trim() || undefined,
     LEMONSQUEEZY_STORE_SUBDOMAIN: process.env.LEMONSQUEEZY_STORE_SUBDOMAIN?.trim() || undefined,
     LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID: process.env.LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID?.trim() || undefined,
     LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID: process.env.LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID?.trim() || undefined,
