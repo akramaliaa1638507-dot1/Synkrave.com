@@ -68,7 +68,7 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
 }
 
 /** Changes with every edit of this file. Shown in the ?voicedebug log, so a phone can prove which JavaScript it runs. */
-const VOICE_BUILD = "voice-2026-12-19-a";
+const VOICE_BUILD = "voice-2026-12-19-b";
 const COMMIT = (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? "none").slice(0, 7);
 
 const SERVER_VOICE_KEY = "synkrave-voice-server";
@@ -311,7 +311,11 @@ export function useVoiceInput({
         sessionRef.current = null;
         setListening(false);
       }
-      if (session.stopped) {
+      // The person tapped Stop after 2 seconds or more and the phone never began capturing sound
+      // (seen in the owner's ?voicedebug log: aborted, stopped by tap, audio false after 4s).
+      // That is the phone's speech service failing, so it is reported like the other case.
+      const stoppedTooLate = session.stopped && session.stoppedBy === "tap" && Date.now() - began >= 2000;
+      if (session.stopped && !(stoppedTooLate && event?.error === "aborted" && !session.audio)) {
         note("no message: session was stopped");
         return;
       }
