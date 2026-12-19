@@ -1,19 +1,19 @@
-# LATEST PHASE: web voice input on Android Chrome (2026-12-17)
+# LATEST PHASE: web voice input, diagnostic (2026-12-17)
 
-Two buttons for testers: owner uploaded and saw them working on synkrave.com. The owner then tested the microphone in Android Chrome: Urdu and English (US) showed "Listening..." but no text arrived; English (UK) showed "Microphone is blocked".
+The previous voice change is live, but on Android Chrome with English (US) the box stays empty and "Listening..." stays on. The cause is unknown.
 
 ## Built
-web-frontend/hooks/use-voice-input.ts: interim results are kept and the last one is handed over when the session ends (before, only final results were used, and Android Chrome often sends none). service-not-allowed and language-not-supported now say the language is not available on this device, not "blocked". The generic message now includes the browser's error code.
+Opening the site with ?voicedebug in the address shows a small event log under the box (start, audiostart, speechstart, result, error, end, with times). Nothing changes without it.
 
-Changed: web-frontend/hooks/use-voice-input.ts, docs. New: docs/history/phase-21-two-buttons-report.md. No mobile app change (the native app has its own voice code).
+Changed: web-frontend/hooks/use-voice-input.ts, components/home/prompt-card.tsx, docs. New: docs/history/phase-21-voice-report.md.
 
 ## Tested
-Syntax check only. Could not be run on a phone.
+Syntax check only.
 
 ## NOT tested
-Everything on a real Android phone. The cause is an inference from known Chrome behaviour.
+On a phone.
 
 ## Open problems
-If text still does not arrive, the new message shows an error code; ask the owner for it. English (UK) may simply not be installed on that phone.
+Voice still does not work on the owner's phone. The log will show whether the microphone hears speech at all.
 
-Next: upload, test Urdu, English (US), English (UK) again.
+Next: owner opens synkrave.com/?voicedebug, taps the microphone, speaks, waits 10 seconds and sends a screenshot.

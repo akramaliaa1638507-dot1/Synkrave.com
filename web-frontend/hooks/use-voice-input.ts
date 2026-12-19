@@ -26,6 +26,15 @@ interface SpeechRecognitionLike {
   onresult: ((event: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
   onerror: ((event: { error?: string }) => void) | null;
   onend: (() => void) | null;
+  // Progress events, only listened to when the page is opened with ?voicedebug.
+  onstart?: (() => void) | null;
+  onaudiostart?: (() => void) | null;
+  onsoundstart?: (() => void) | null;
+  onspeechstart?: (() => void) | null;
+  onspeechend?: (() => void) | null;
+  onsoundend?: (() => void) | null;
+  onaudioend?: (() => void) | null;
+  onnomatch?: (() => void) | null;
   start: () => void;
   stop: () => void;
 }
@@ -85,6 +94,8 @@ export function useVoiceInput({
   const supported = useVoiceSupported();
   const [listening, setListening] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // A short event log for finding why voice fails on one phone. Only filled with ?voicedebug in the address.
+  const [debug, setDebug] = useState<string[]>([]);
   const sessionRef = useRef<Session | null>(null);
   const onTranscriptRef = useRef(onTranscript);
 
@@ -131,19 +142,37 @@ export function useVoiceInput({
     if (Recognition === null) return;
 
     setProblem(null);
+    const debugOn = new URLSearchParams(window.location.search).has("voicedebug");
+    const began = Date.now();
+    const note = (text: string) => {
+      if (debugOn) setDebug((old) => [...old.slice(-14), `${((Date.now() - began) / 1000).toFixed(1)}s ${text}`]);
+    };
+    if (debugOn) setDebug([`lang ${language}`]);
     const recognition = new Recognition();
     recognition.lang = language;
     recognition.continuous = false;
     recognition.interimResults = true;
     const session: Session = { recognition, stopped: false, heard: "" };
 
+    if (debugOn) {
+      recognition.onstart = () => note("start");
+      recognition.onaudiostart = () => note("audiostart");
+      recognition.onsoundstart = () => note("soundstart");
+      recognition.onspeechstart = () => note("speechstart");
+      recognition.onspeechend = () => note("speechend");
+      recognition.onsoundend = () => note("soundend");
+      recognition.onaudioend = () => note("audioend");
+      recognition.onnomatch = () => note("nomatch");
+    }
     recognition.onresult = (event) => {
       // One tap is one phrase, so the newest result is the whole phrase so far.
       const newest = event.results[event.results.length - 1];
       const transcript = newest?.[0]?.transcript?.trim() ?? "";
+      note(`result "${transcript.slice(0, 40)}"`);
       if (transcript !== "") session.heard = transcript;
     };
     recognition.onerror = (event) => {
+      note(`error ${event?.error ?? "?"}`);
       if (sessionRef.current === session) {
         sessionRef.current = null;
         setListening(false);
@@ -152,6 +181,7 @@ export function useVoiceInput({
       setProblem(problemText(event?.error));
     };
     recognition.onend = () => {
+      note("end");
       if (sessionRef.current === session) {
         sessionRef.current = null;
         setListening(false);
@@ -175,5 +205,5 @@ export function useVoiceInput({
     }
   }, [language, stop]);
 
-  return { supported, listening, problem, toggle, stop };
+  return { supported, listening, problem, debug, toggle, stop };
 }
