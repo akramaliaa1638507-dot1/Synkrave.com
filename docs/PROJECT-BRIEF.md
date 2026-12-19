@@ -184,6 +184,7 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-17: web voice input reworked for Android Chrome (interim results, honest error messages). Not tested on a phone. Two-buttons change confirmed working by the owner.
 - 2026-12-17: Mode A testers get both Build and Generate Blueprint buttons. Not run yet. R2-5, M6, S1 done.
 - 2026-12-17 (review R2-5, JavaScript errors only): mobile error reporting added, off until EXPO_PUBLIC_SENTRY_DSN is set. S3 CI green.
 - 2026-12-17 (review S3): phone sign-in token moved to expo-secure-store. Not installed or run yet.
