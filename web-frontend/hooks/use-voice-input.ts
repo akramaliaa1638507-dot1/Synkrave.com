@@ -68,7 +68,7 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
 }
 
 /** Changes with every edit of this file. Shown in the ?voicedebug log, so a phone can prove which JavaScript it runs. */
-const VOICE_BUILD = "voice-2026-12-19-b";
+const VOICE_BUILD = "voice-2026-12-19-c";
 const COMMIT = (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? "none").slice(0, 7);
 
 const SERVER_VOICE_KEY = "synkrave-voice-server";
@@ -89,6 +89,15 @@ function prefersServer(): boolean {
     return globalThis.localStorage.getItem(SERVER_VOICE_KEY) === "1";
   } catch {
     return false;
+  }
+}
+
+/** Used when the server says voice typing is off: do not stay stuck on a path that cannot work. */
+function forgetServer() {
+  try {
+    globalThis.localStorage.removeItem(SERVER_VOICE_KEY);
+  } catch {
+    // Private mode: nothing was remembered anyway.
   }
 }
 
@@ -251,6 +260,9 @@ export function useVoiceInput({
           else onTranscriptRef.current(text);
         })
         .catch((error) => {
+          // The server has no speech service switched on (503 voice_unavailable). Forget the saved
+          // choice so the next tap tries this phone's own voice typing again.
+          if (error instanceof ApiError && error.code === "voice_unavailable") forgetServer();
           setProblem(error instanceof ApiError ? error.message : "Voice typing failed. You can type your request instead.");
         })
         .finally(() => setTranscribing(false));

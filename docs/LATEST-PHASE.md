@@ -21,3 +21,7 @@ Next: upload, check CI, merge; create an OpenAI key, add OPENAI_API_KEY in the b
 
 ## Addendum 2026-12-19: voice debug stamp
 Only web-frontend/hooks/use-voice-input.ts changed (plus this file and the brief log). With ?voicedebug the log now starts with `build voice-2026-12-19-a commit <sha>`, then what the browser supports, which path runs, and on an error: stopped (and by whom: tap, disabled, unmount), audio, canRecord, and which message was chosen. Tested: syntax check only. NOT tested: CI, a phone run.
+
+
+## Addendum 2026-12-19 (b): forget the server choice when the server is off
+web-frontend/hooks/use-voice-input.ts: new forgetServer(), called when transcribeAudio fails with ApiError code voice_unavailable. Stamp is now voice-2026-12-19-c. Tested: syntax check only. NOT tested: CI, a phone run. The earlier addendum's stamp (a) and the step-2 change (b) are superseded by this file.
