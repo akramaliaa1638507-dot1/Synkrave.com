@@ -184,6 +184,14 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-19 (voice, step 3): ROOT CAUSE on the owner's phone: the app "Speech Recognition and Synthesis from Google" had its Microphone permission set to Not allowed. After it was allowed, Google AI Mode and Synkrave voice typing both worked. No OPENAI_API_KEY is needed for this phone; the server path stays off. Code change: when the server answers 503 voice_unavailable, the saved "use server" choice (localStorage synkrave-voice-server) is removed, so a phone is not stuck on a path that cannot work. Stamp voice-2026-12-19-c. Syntax checked only; CI and phone not run. Known gap: the message shown after the phone service fails still says Synkrave will use its server, which is wrong while the key is missing.
+- 2026-12-19 (voice, step 2): phone log showed build voice-2026-12-19-a ran, so no stale cache. Test 2: aborted, stopped by tap at 4s, audio false (owner pressed Stop): the code stayed silent on purpose. Test 1: not-allowed at 0.5s (cause unknown). Fix: Stop after 2s or more with no audio now shows the server message and remembers the server path. Build stamp is now voice-2026-12-19-b. Syntax checked only.
+- 2026-12-19: voice typing debug (task A, step 1). Owner's phone at 4:52 PM showed only start, error aborted, end and no message. Read from the code: the new message code runs on every aborted-with-no-audio error unless the session was marked stopped, so the cause is either stopped=true (tap, disabled or unmount) or old JavaScript on the phone; this is NOT yet proven. Added a build stamp and flag values to the ?voicedebug log (web-frontend/hooks/use-voice-input.ts only). Syntax checked only. One more phone test settles it.
+- 2026-12-17: voice typing through the server (OpenAI) added as fallback, off until OPENAI_API_KEY is set. Privacy pages updated. Not run yet.
+- 2026-12-17: voice log shows the phone cancels the session before capturing sound (aborted, no audiostart). Message added; phone-side fix needed.
+- 2026-12-17: voice still fails on the owner's Android Chrome after the interim-results change; ?voicedebug event log added to find the cause.
+- 2026-12-17: web voice input reworked for Android Chrome (interim results, honest error messages). Not tested on a phone. Two-buttons change confirmed working by the owner.
+- 2026-12-17: Mode A testers get both Build and Generate Blueprint buttons. Not run yet. R2-5, M6, S1 done.
 - 2026-12-17 (review R2-5, JavaScript errors only): mobile error reporting added, off until EXPO_PUBLIC_SENTRY_DSN is set. S3 CI green.
 - 2026-12-17 (review S3): phone sign-in token moved to expo-secure-store. Not installed or run yet.
 - 2026-12-17: format workflow added, knip CI command fixed. After the format commit, ask the owner for a fresh repository ZIP before any code change.

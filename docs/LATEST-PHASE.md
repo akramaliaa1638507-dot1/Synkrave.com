@@ -1,19 +1,27 @@
-# LATEST PHASE: 21 follow-up, review item R2-5, mobile error reporting (2026-12-17)
+# LATEST PHASE: voice typing through the server (2026-12-17)
 
-S3: CI #47 green, mobile typecheck clean.
+The owner's phone cancels the browser's own speech service before any sound is captured (log: start, aborted, no audiostart), and the voice-cause message is live on main. His phone's own voice typing does not work, so this adds a second way.
 
 ## Built
-JavaScript errors in the mobile app are sent to Sentry, only when EXPO_PUBLIC_SENTRY_DSN is set at build time. No new package.
+When the phone's own voice typing fails that way, the page remembers it and from then on records a clip (up to 30 seconds), sends it to POST /api/voice/transcribe, and puts the text in the box. The server calls OpenAI (gpt-4o-mini-transcribe). OFF until OPENAI_API_KEY is set in the backend Vercel project; without it the person is told voice typing is not available. Signed-in only, 20 clips per 10 minutes per person (env VOICE_TRANSCRIBE_LIMIT), recording never stored or logged.
 
-New: mobile-app/lib/crashReport.ts, docs/history/phase-21-s3-report.md. Changed: mobile-app/app/_layout.tsx, public/privacy.html, .github/workflows/mobile-lockfile.yml, docs.
+New: backend/src/routes/transcribe.ts, backend/tests/db/transcribe.test.ts, web-frontend/lib/api/voice.ts, docs/history/phase-21-voice-cause-report.md. Changed: backend/src/app.ts, config/env.ts, middleware/rateLimit.ts, routes/index.ts, web-frontend/hooks/use-voice-input.ts, components/home/prompt-card.tsx, both privacy pages (OpenAI added, dated 17 December 2026), docs. No SQL.
 
 ## Tested
 Syntax check only.
 
 ## NOT tested
-Typecheck, bundle, a real event in Sentry.
+Everything at run time: CI, a real recording, the OpenAI call, Urdu quality.
 
 ## Open problems
-Native crashes are not caught and stacks are not mapped back to source. For that, @sentry/react-native is needed later. The DSN is not set.
+Costs money per use (OpenAI price list: owner to check). Needs an OpenAI key and billing; the key was not created. The mobile app (native) keeps its own voice code.
 
-Next: upload, check CI and the mobile typecheck step.
+Next: upload, check CI, merge; create an OpenAI key, add OPENAI_API_KEY in the backend project, redeploy; test on the phone.
+
+
+## Addendum 2026-12-19: voice debug stamp
+Only web-frontend/hooks/use-voice-input.ts changed (plus this file and the brief log). With ?voicedebug the log now starts with `build voice-2026-12-19-a commit <sha>`, then what the browser supports, which path runs, and on an error: stopped (and by whom: tap, disabled, unmount), audio, canRecord, and which message was chosen. Tested: syntax check only. NOT tested: CI, a phone run.
+
+
+## Addendum 2026-12-19 (b): forget the server choice when the server is off
+web-frontend/hooks/use-voice-input.ts: new forgetServer(), called when transcribeAudio fails with ApiError code voice_unavailable. Stamp is now voice-2026-12-19-c. Tested: syntax check only. NOT tested: CI, a phone run. The earlier addendum's stamp (a) and the step-2 change (b) are superseded by this file.

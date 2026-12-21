@@ -249,6 +249,9 @@ function FreeformBox({
         onPaste={onPaste}
         className="min-h-0 w-full resize-none overflow-y-auto bg-transparent px-4 pt-3.5 pb-1 text-base leading-6 outline-none placeholder:text-muted-foreground disabled:opacity-60 md:max-h-80 md:min-h-24"
       />
+      {voice.debug.length > 0 && (
+        <pre className="shrink-0 whitespace-pre-wrap rounded-lg border p-2 text-xs text-muted-foreground">{voice.debug.join("\n")}</pre>
+      )}
       {(voice.problem !== null || notice !== null || photos.problem !== null) && (
         <p role="status" className="px-4 pb-1 text-sm text-muted-foreground">
           {voice.problem ?? notice ?? photos.problem}
@@ -263,9 +266,9 @@ function FreeformBox({
       <div className="flex shrink-0 items-center gap-1.5 px-2.5 pt-1 pb-2.5">
         {modelSlot}
         <div className="ml-auto flex shrink-0 items-center gap-1 text-xs">
-          {voice.listening && (
+          {(voice.listening || voice.transcribing) && (
             <span aria-live="polite" className="mr-1 text-brand">
-              Listening…
+              {voice.transcribing ? "Writing it down…" : "Listening…"}
             </span>
           )}
           {showCounter && (
@@ -290,7 +293,7 @@ function FreeformBox({
             <button
               type="button"
               onClick={voice.toggle}
-              disabled={disabled}
+              disabled={disabled || voice.transcribing}
               aria-pressed={voice.listening}
               aria-label={voice.listening ? "Stop voice input" : "Start voice input"}
               className={cn(
