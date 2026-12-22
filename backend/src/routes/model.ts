@@ -1,5 +1,6 @@
 import { Router } from "express";
 import { listPublicModels } from "../config/models";
+import { getAuth } from "../middleware/auth";
 import { asyncHandler } from "../lib/http";
 import { requireAuth } from "../middleware/auth";
 
@@ -20,9 +21,10 @@ const router = Router();
 router.get(
   "/models",
   requireAuth,
-  asyncHandler(async (_req, res) => {
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
     res.setHeader("Cache-Control", "private, max-age=60");
-    res.json({ models: listPublicModels() });
+    res.json({ models: listPublicModels(user.tier) });
   }),
 );
 

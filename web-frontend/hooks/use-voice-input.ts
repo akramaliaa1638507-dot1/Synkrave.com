@@ -337,7 +337,6 @@ export function useVoiceInput({
           rememberServer();
           note("message: use server next time");
           setProblem("This phone's own voice typing isn't working. Tap the microphone again, or type your request.");
-          setProblem("This phone's own voice typing isn't working, so Synkrave will use its server instead. Tap the microphone again.");
           return;
         }
         note("message: speech service stopped");

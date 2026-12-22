@@ -3,6 +3,8 @@
 import { FolderOpen, Sparkles, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { MainMenu } from "@/components/app/main-menu";
+import type { AuthUser } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -15,7 +17,7 @@ const TABS = [
  * The three main places of the app, always at the bottom of the main screens. It replaces the
  * loose "My projects" link on the home screen.
  */
-export function BottomTabs() {
+export function BottomTabs({ user }: { user?: AuthUser }) {
   const pathname = usePathname();
   return (
     <nav
@@ -39,6 +41,7 @@ export function BottomTabs() {
           </Link>
         );
       })}
+      {user !== undefined && <MainMenu user={user} variant="bottom" />}
     </nav>
   );
 }

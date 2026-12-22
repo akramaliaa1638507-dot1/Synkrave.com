@@ -13,6 +13,7 @@ import {
   View,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabBar } from "@/components/BottomTabBar";
 import { useColors } from "@/hooks/useColors";
 import { BRAND, supportMailto } from "@/constants/brand";
 import { isApiError, userFacingMessage } from "@/lib/api";
@@ -130,191 +131,195 @@ export default function AccountScreen() {
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={[styles.container, { paddingTop: insets.top + 12 }]}
-    >
-      <View style={styles.headerRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} hitSlop={12}>
-          <Feather name="arrow-left" size={22} color={colors.foreground} />
-        </Pressable>
-        <Text style={[styles.title, { color: colors.foreground }]}>Account</Text>
-        <View style={{ width: 22 }} />
-      </View>
-
-      {/* Identity — directly visible, no extra tap required. */}
-      <View style={styles.identityRow}>
-        <UserAvatar borderColor={tone} initials={initials} size={60} uri={avatarUrlOf(user)} />
-        <View style={styles.identityText}>
-          <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>
-            {displayName}
-          </Text>
-          <Text numberOfLines={1} style={[styles.email, { color: colors.mutedForeground }]}>
-            {user.email}
-          </Text>
-          {user.role === "admin" ? <Text style={[styles.adminTag, { color: colors.primary }]}>ADMIN</Text> : null}
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={[styles.container, { paddingTop: insets.top + 12 }]}
+      >
+        <View style={styles.headerRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} hitSlop={12}>
+            <Feather name="arrow-left" size={22} color={colors.foreground} />
+          </Pressable>
+          <Text style={[styles.title, { color: colors.foreground }]}>Account</Text>
+          <View style={{ width: 22 }} />
         </View>
-      </View>
 
-      {/* Plan — directly visible, same card content the old dropdown showed, now the first thing under identity. */}
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        <View style={styles.planTop}>
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>CURRENT PLAN</Text>
-          <View style={[styles.tierBadge, { borderColor: tone }]}>
-            <Text style={[styles.tierBadgeText, { color: tone }]}>{user.plan.name.toUpperCase()}</Text>
+        {/* Identity — directly visible, no extra tap required. */}
+        <View style={styles.identityRow}>
+          <UserAvatar borderColor={tone} initials={initials} size={60} uri={avatarUrlOf(user)} />
+          <View style={styles.identityText}>
+            <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>
+              {displayName}
+            </Text>
+            <Text numberOfLines={1} style={[styles.email, { color: colors.mutedForeground }]}>
+              {user.email}
+            </Text>
+            {user.role === "admin" ? <Text style={[styles.adminTag, { color: colors.primary }]}>ADMIN</Text> : null}
           </View>
         </View>
-        <Text style={[styles.planPrice, { color: colors.foreground }]}>{priceOf(user.plan)}</Text>
-        <Text style={[styles.planLimit, { color: colors.mutedForeground }]}>{limitOf(user.plan)}</Text>
 
-        <Pressable
-          accessibilityRole="button"
-          onPress={goToPlans}
-          style={({ pressed }) =>
-            isFreeTier
-              ? [styles.planButtonPrimary, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]
-              : [styles.planButton, { borderColor: colors.border, opacity: pressed ? 0.75 : 1 }]
-          }
-        >
-          <Feather
-            name={isFreeTier ? "trending-up" : "settings"}
-            size={15}
-            color={isFreeTier ? colors.primaryForeground : colors.primary}
-          />
-          <Text
-            style={
+        {/* Plan — directly visible, same card content the old dropdown showed, now the first thing under identity. */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={styles.planTop}>
+            <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>CURRENT PLAN</Text>
+            <View style={[styles.tierBadge, { borderColor: tone }]}>
+              <Text style={[styles.tierBadgeText, { color: tone }]}>{user.plan.name.toUpperCase()}</Text>
+            </View>
+          </View>
+          <Text style={[styles.planPrice, { color: colors.foreground }]}>{priceOf(user.plan)}</Text>
+          <Text style={[styles.planLimit, { color: colors.mutedForeground }]}>{limitOf(user.plan)}</Text>
+
+          <Pressable
+            accessibilityRole="button"
+            onPress={goToPlans}
+            style={({ pressed }) =>
               isFreeTier
-                ? [styles.planButtonTextPrimary, { color: colors.primaryForeground }]
-                : [styles.planButtonText, { color: colors.primary }]
+                ? [styles.planButtonPrimary, { backgroundColor: colors.primary, opacity: pressed ? 0.88 : 1 }]
+                : [styles.planButton, { borderColor: colors.border, opacity: pressed ? 0.75 : 1 }]
             }
           >
-            {isFreeTier ? "Upgrade" : "Manage plan"}
+            <Feather
+              name={isFreeTier ? "trending-up" : "settings"}
+              size={15}
+              color={isFreeTier ? colors.primaryForeground : colors.primary}
+            />
+            <Text
+              style={
+                isFreeTier
+                  ? [styles.planButtonTextPrimary, { color: colors.primaryForeground }]
+                  : [styles.planButtonText, { color: colors.primary }]
+              }
+            >
+              {isFreeTier ? "Upgrade" : "Manage plan"}
+            </Text>
+          </Pressable>
+        </View>
+
+        {/* Routine actions. */}
+        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          {user.role === "admin" ? (
+            <MenuRow icon="users" label="Admin panel" onPress={() => router.push("/admin")} />
+          ) : null}
+          <MenuRow
+            icon="life-buoy"
+            label="Contact support"
+            sublabel={BRAND.supportEmail}
+            onPress={() => Linking.openURL(supportMailto("Support request"))}
+          />
+          <MenuRow icon="message-square" label="Send feedback" onPress={() => setFeedbackOpen(true)} />
+          <MenuRow icon="file-text" label="Terms of Service" onPress={() => void Linking.openURL(BRAND.termsUrl)} />
+          <MenuRow icon="lock" label="Privacy Policy" onPress={() => void Linking.openURL(BRAND.privacyUrl)} />
+          <MenuRow icon="log-out" label="Log out" onPress={() => void logout()} />
+          <MenuRow
+            icon="shield-off"
+            label={confirmAllLogout ? "Tap again to log out everywhere" : "Log out of all devices"}
+            onPress={handleLogoutAll}
+            tone={confirmAllLogout ? "warning" : "default"}
+          />
+        </View>
+
+        {/* Destructive — separated by extra space and a distinct red style, deliberately the
+            last thing on the screen, so it can't be hit by habit right after a routine action. */}
+        <View style={styles.dangerZone}>
+          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>DANGER ZONE</Text>
+          <Pressable
+            accessibilityRole="button"
+            onPress={openDeleteModal}
+            style={({ pressed }) => [
+              styles.deleteButton,
+              { borderColor: colors.destructive, opacity: pressed ? 0.75 : 1 },
+            ]}
+          >
+            <Feather name="trash-2" size={16} color={colors.destructive} />
+            <Text style={[styles.deleteButtonText, { color: colors.destructive }]}>Delete account</Text>
+          </Pressable>
+          <Text style={[styles.dangerNote, { color: colors.mutedForeground }]}>
+            This permanently removes your account and all of its data. This cannot be undone.
           </Text>
-        </Pressable>
-      </View>
+        </View>
 
-      {/* Routine actions. */}
-      <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border }]}>
-        {user.role === "admin" ? (
-          <MenuRow icon="users" label="Admin panel" onPress={() => router.push("/admin")} />
-        ) : null}
-        <MenuRow
-          icon="life-buoy"
-          label="Contact support"
-          sublabel={BRAND.supportEmail}
-          onPress={() => Linking.openURL(supportMailto("Support request"))}
-        />
-        <MenuRow icon="message-square" label="Send feedback" onPress={() => setFeedbackOpen(true)} />
-        <MenuRow icon="file-text" label="Terms of Service" onPress={() => void Linking.openURL(BRAND.termsUrl)} />
-        <MenuRow icon="lock" label="Privacy Policy" onPress={() => void Linking.openURL(BRAND.privacyUrl)} />
-        <MenuRow icon="log-out" label="Log out" onPress={() => void logout()} />
-        <MenuRow
-          icon="shield-off"
-          label={confirmAllLogout ? "Tap again to log out everywhere" : "Log out of all devices"}
-          onPress={handleLogoutAll}
-          tone={confirmAllLogout ? "warning" : "default"}
-        />
-      </View>
+        <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
 
-      {/* Destructive — separated by extra space and a distinct red style, deliberately the
-          last thing on the screen, so it can't be hit by habit right after a routine action. */}
-      <View style={styles.dangerZone}>
-        <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>DANGER ZONE</Text>
-        <Pressable
-          accessibilityRole="button"
-          onPress={openDeleteModal}
-          style={({ pressed }) => [
-            styles.deleteButton,
-            { borderColor: colors.destructive, opacity: pressed ? 0.75 : 1 },
-          ]}
-        >
-          <Feather name="trash-2" size={16} color={colors.destructive} />
-          <Text style={[styles.deleteButtonText, { color: colors.destructive }]}>Delete account</Text>
-        </Pressable>
-        <Text style={[styles.dangerNote, { color: colors.mutedForeground }]}>
-          This permanently removes your account and all of its data. This cannot be undone.
-        </Text>
-      </View>
+        <Modal animationType="fade" transparent visible={deleteModalOpen} onRequestClose={closeDeleteModal}>
+          <View style={styles.modalOverlay}>
+            <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
+              <View style={styles.modalHeaderRow}>
+                <Text style={[styles.modalTitle, { color: colors.foreground }]}>Delete your account</Text>
+                <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeDeleteModal} hitSlop={10}>
+                  <Feather name="x" size={20} color={colors.mutedForeground} />
+                </Pressable>
+              </View>
 
-      <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
+              <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>
+                This permanently deletes your account, your blueprints, and your billing history. This
+                cannot be undone.
+              </Text>
 
-      <Modal animationType="fade" transparent visible={deleteModalOpen} onRequestClose={closeDeleteModal}>
-        <View style={styles.modalOverlay}>
-          <View style={[styles.modalCard, { backgroundColor: colors.card, borderColor: colors.border }]}>
-            <View style={styles.modalHeaderRow}>
-              <Text style={[styles.modalTitle, { color: colors.foreground }]}>Delete your account</Text>
-              <Pressable accessibilityRole="button" accessibilityLabel="Close" onPress={closeDeleteModal} hitSlop={10}>
-                <Feather name="x" size={20} color={colors.mutedForeground} />
+              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                Type {DELETE_CONFIRM_WORD} to confirm
+              </Text>
+              <TextInput
+                accessibilityLabel={`Type ${DELETE_CONFIRM_WORD} to confirm`}
+                autoCapitalize="characters"
+                autoCorrect={false}
+                editable={!deleting}
+                onChangeText={setDeleteConfirmText}
+                placeholder={DELETE_CONFIRM_WORD}
+                placeholderTextColor={colors.mutedForeground}
+                style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}
+                value={deleteConfirmText}
+              />
+
+              <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
+                Password (only if your account has one)
+              </Text>
+              <TextInput
+                accessibilityLabel="Password"
+                autoCapitalize="none"
+                autoCorrect={false}
+                editable={!deleting}
+                onChangeText={setDeletePassword}
+                placeholder="Your password"
+                placeholderTextColor={colors.mutedForeground}
+                secureTextEntry
+                style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}
+                value={deletePassword}
+              />
+
+              {deleteError ? (
+                <Text style={[styles.modalError, { color: colors.destructive }]}>{deleteError}</Text>
+              ) : null}
+
+              <Pressable
+                accessibilityRole="button"
+                accessibilityState={{ disabled: !canSubmitDelete }}
+                disabled={!canSubmitDelete}
+                onPress={submitDelete}
+                style={({ pressed }) => [
+                  styles.confirmDeleteButton,
+                  {
+                    backgroundColor: colors.destructive,
+                    opacity: !canSubmitDelete ? 0.4 : pressed ? 0.85 : 1,
+                  },
+                ]}
+              >
+                {deleting ? (
+                  <ActivityIndicator color="#fff" />
+                ) : (
+                  <Text style={styles.confirmDeleteText}>Permanently delete my account</Text>
+                )}
+              </Pressable>
+
+              <Pressable accessibilityRole="button" onPress={closeDeleteModal} style={styles.cancelRow} disabled={deleting}>
+                <Text style={[styles.cancelText, { color: colors.mutedForeground }]}>Cancel</Text>
               </Pressable>
             </View>
-
-            <Text style={[styles.modalBody, { color: colors.mutedForeground }]}>
-              This permanently deletes your account, your blueprints, and your billing history. This
-              cannot be undone.
-            </Text>
-
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
-              Type {DELETE_CONFIRM_WORD} to confirm
-            </Text>
-            <TextInput
-              accessibilityLabel={`Type ${DELETE_CONFIRM_WORD} to confirm`}
-              autoCapitalize="characters"
-              autoCorrect={false}
-              editable={!deleting}
-              onChangeText={setDeleteConfirmText}
-              placeholder={DELETE_CONFIRM_WORD}
-              placeholderTextColor={colors.mutedForeground}
-              style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}
-              value={deleteConfirmText}
-            />
-
-            <Text style={[styles.fieldLabel, { color: colors.mutedForeground }]}>
-              Password (only if your account has one)
-            </Text>
-            <TextInput
-              accessibilityLabel="Password"
-              autoCapitalize="none"
-              autoCorrect={false}
-              editable={!deleting}
-              onChangeText={setDeletePassword}
-              placeholder="Your password"
-              placeholderTextColor={colors.mutedForeground}
-              secureTextEntry
-              style={[styles.input, { borderColor: colors.border, color: colors.foreground }]}
-              value={deletePassword}
-            />
-
-            {deleteError ? (
-              <Text style={[styles.modalError, { color: colors.destructive }]}>{deleteError}</Text>
-            ) : null}
-
-            <Pressable
-              accessibilityRole="button"
-              accessibilityState={{ disabled: !canSubmitDelete }}
-              disabled={!canSubmitDelete}
-              onPress={submitDelete}
-              style={({ pressed }) => [
-                styles.confirmDeleteButton,
-                {
-                  backgroundColor: colors.destructive,
-                  opacity: !canSubmitDelete ? 0.4 : pressed ? 0.85 : 1,
-                },
-              ]}
-            >
-              {deleting ? (
-                <ActivityIndicator color="#fff" />
-              ) : (
-                <Text style={styles.confirmDeleteText}>Permanently delete my account</Text>
-              )}
-            </Pressable>
-
-            <Pressable accessibilityRole="button" onPress={closeDeleteModal} style={styles.cancelRow} disabled={deleting}>
-              <Text style={[styles.cancelText, { color: colors.mutedForeground }]}>Cancel</Text>
-            </Pressable>
           </View>
-        </View>
-      </Modal>
-    </ScrollView>
+        </Modal>
+      </ScrollView>
+    )
+      <BottomTabBar active="account" />
+    </View>
   );
 }
 

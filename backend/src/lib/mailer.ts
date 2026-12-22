@@ -65,6 +65,12 @@ export async function sendEmail(email: OutgoingEmail): Promise<void> {
   }
 }
 
+/** Absolute address of the logo for emails. Email clients need a public URL, not a relative path. */
+function logoUrl(): string {
+  const base = (ENV.FRONTEND_URL ?? "https://www.synkrave.com").replace(/\/+$/, "");
+  return `${base}/logo-mark.png`;
+}
+
 /** `code` is digits only and `ttlMinutes` is a number, so nothing here needs HTML escaping. */
 export function buildPasswordResetEmail(code: string, ttlMinutes: number): { subject: string; html: string; text: string } {
   const subject = `${code} is your Synkrave password reset code`;
@@ -91,6 +97,7 @@ export function buildPasswordResetEmail(code: string, ttlMinutes: number): { sub
             <tr>
               <td style="padding:32px 28px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#ffffff;">
                 <div style="font-size:13px;font-weight:700;letter-spacing:3px;color:#6ce6f7;">SYNKRAVE</div>
+                <img src="${logoUrl()}" width="40" height="40" alt="Synkrave" style="display:block;border:0;margin-bottom:12px;" />
                 <h1 style="margin:16px 0 8px 0;font-size:24px;line-height:32px;color:#ffffff;">Reset your password</h1>
                 <p style="margin:0 0 24px 0;font-size:16px;line-height:24px;color:#94a3b8;">
                   Enter this code on the Synkrave website or app to choose a new password.

@@ -3,6 +3,7 @@ import { router, useFocusEffect } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabBar } from "@/components/BottomTabBar";
 import { BuildList } from "@/components/BuildList";
 import { useToast } from "@/components/ui/Toast";
 import { useColors } from "@/hooks/useColors";
@@ -98,84 +99,88 @@ export default function ProjectsScreen() {
   };
 
   return (
-    <ScrollView
-      style={{ backgroundColor: colors.background }}
-      contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}
-    >
-      <View style={styles.topRow}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} hitSlop={12}>
-          <Feather name="arrow-left" size={22} color={colors.foreground} />
-        </Pressable>
-        <Text style={[styles.title, { color: colors.foreground }]}>My projects</Text>
-      </View>
-
-      <View style={styles.tabs}>
-        {tab("active", "Active")}
-        {tab("archived", "Archived")}
-      </View>
-
-      {filter === "active" ? <BuildList /> : null}
-
-      {state === "loading" ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
-
-      {state === "failed" ? (
-        <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
-          <Text style={{ color: colors.destructive }}>{error}</Text>
-          <Pressable
-            accessibilityRole="button"
-            onPress={() => void load(filter)}
-            style={[styles.button, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
-          >
-            <Text style={{ color: colors.primaryForeground, fontWeight: "600" }}>Try again</Text>
+    <View style={{ flex: 1 }}>
+      <ScrollView
+        style={{ backgroundColor: colors.background }}
+        contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 16 }}
+      >
+        <View style={styles.topRow}>
+          <Pressable accessibilityRole="button" accessibilityLabel="Back" onPress={() => goBack()} hitSlop={12}>
+            <Feather name="arrow-left" size={22} color={colors.foreground} />
           </Pressable>
+          <Text style={[styles.title, { color: colors.foreground }]}>My projects</Text>
         </View>
-      ) : null}
 
-      {state === "ready" && items.length === 0 ? (
-        <Text style={{ color: colors.mutedForeground, marginTop: 8 }}>
-          {filter === "active"
-            ? "No projects yet. Generate a blueprint and it shows up here."
-            : "Nothing archived."}
-        </Text>
-      ) : null}
+        <View style={styles.tabs}>
+          {tab("active", "Active")}
+          {tab("archived", "Archived")}
+        </View>
 
-      {state === "ready"
-        ? items.map((project) => (
+        {filter === "active" ? <BuildList /> : null}
+
+        {state === "loading" ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
+
+        {state === "failed" ? (
+          <View style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}>
+            <Text style={{ color: colors.destructive }}>{error}</Text>
             <Pressable
-              key={project.id}
               accessibilityRole="button"
-              accessibilityLabel={`Open ${project.name}`}
-              onPress={() => router.push(`/project/${project.id}`)}
-              style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}
+              onPress={() => void load(filter)}
+              style={[styles.button, { backgroundColor: colors.primary, borderRadius: colors.radius }]}
             >
-              <View style={{ flex: 1, gap: 4 }}>
-                <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>
-                  {project.name}
-                </Text>
-                <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>
-                  {project.kind !== null ? (KIND_LABEL[project.kind] ?? project.kind) : "Older format (not editable)"}
-                  {project.revision !== null ? ` · v${project.revision}` : ""}
-                  {` · ${whenText(project.updatedAt)}`}
-                </Text>
-              </View>
-              <Pressable
-                accessibilityRole="button"
-                accessibilityLabel={project.status === "active" ? `Archive ${project.name}` : `Restore ${project.name}`}
-                disabled={busyId !== null}
-                onPress={() => void toggleArchive(project)}
-                hitSlop={10}
-                style={{ opacity: busyId !== null ? 0.5 : 1, padding: 6 }}
-              >
-                {busyId === project.id ? (
-                  <ActivityIndicator size="small" color={colors.mutedForeground} />
-                ) : (
-                  <Feather name={project.status === "active" ? "archive" : "rotate-ccw"} size={18} color={colors.mutedForeground} />
-                )}
-              </Pressable>
+              <Text style={{ color: colors.primaryForeground, fontWeight: "600" }}>Try again</Text>
             </Pressable>
-          ))
-        : null}
-    </ScrollView>
+          </View>
+        ) : null}
+
+        {state === "ready" && items.length === 0 ? (
+          <Text style={{ color: colors.mutedForeground, marginTop: 8 }}>
+            {filter === "active"
+              ? "No projects yet. Generate a blueprint and it shows up here."
+              : "Nothing archived."}
+          </Text>
+        ) : null}
+
+        {state === "ready"
+          ? items.map((project) => (
+              <Pressable
+                key={project.id}
+                accessibilityRole="button"
+                accessibilityLabel={`Open ${project.name}`}
+                onPress={() => router.push(`/project/${project.id}`)}
+                style={[styles.card, { backgroundColor: colors.card, borderColor: colors.border, borderRadius: colors.radius }]}
+              >
+                <View style={{ flex: 1, gap: 4 }}>
+                  <Text numberOfLines={1} style={[styles.name, { color: colors.foreground }]}>
+                    {project.name}
+                  </Text>
+                  <Text style={{ color: colors.mutedForeground, fontSize: 13 }}>
+                    {project.kind !== null ? (KIND_LABEL[project.kind] ?? project.kind) : "Older format (not editable)"}
+                    {project.revision !== null ? ` · v${project.revision}` : ""}
+                    {` · ${whenText(project.updatedAt)}`}
+                  </Text>
+                </View>
+                <Pressable
+                  accessibilityRole="button"
+                  accessibilityLabel={project.status === "active" ? `Archive ${project.name}` : `Restore ${project.name}`}
+                  disabled={busyId !== null}
+                  onPress={() => void toggleArchive(project)}
+                  hitSlop={10}
+                  style={{ opacity: busyId !== null ? 0.5 : 1, padding: 6 }}
+                >
+                  {busyId === project.id ? (
+                    <ActivityIndicator size="small" color={colors.mutedForeground} />
+                  ) : (
+                    <Feather name={project.status === "active" ? "archive" : "rotate-ccw"} size={18} color={colors.mutedForeground} />
+                  )}
+                </Pressable>
+              </Pressable>
+            ))
+          : null}
+      </ScrollView>
+    )
+      <BottomTabBar active="projects" />
+    </View>
   );
 }
 

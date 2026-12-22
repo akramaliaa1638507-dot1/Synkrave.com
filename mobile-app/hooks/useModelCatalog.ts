@@ -14,6 +14,7 @@ const FALLBACK_MODELS: readonly ModelDefinition[] = [
   { id: "claude-fable-5.2", label: "Claude Fable 5.2", provider: "fable", status: "active", recommended: false },
   { id: "claude-opus-5.6", label: "Claude Opus 5.6", provider: "anthropic", status: "active", recommended: true },
   { id: "claude-sonnet-5.6", label: "Claude Sonnet 5.6", provider: "anthropic", status: "active", recommended: false },
+  { id: "claude-haiku-5.5", label: "Claude Haiku 5.5", provider: "anthropic", status: "active", recommended: false },
 ];
 
 export function useModelCatalog(): UseModelCatalog {

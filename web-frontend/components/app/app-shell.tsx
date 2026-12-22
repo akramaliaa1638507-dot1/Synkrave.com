@@ -95,7 +95,9 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
 
           <div className="ml-auto flex shrink-0 items-center gap-2">
             {pathname !== APP_LINKS.plans && <CreditsChip user={user} />}
-            <MainMenu user={user} />
+            <div className={fixed ? "hidden md:block" : undefined}>
+              <MainMenu user={user} />
+            </div>
           </div>
         </header>
 
@@ -109,7 +111,7 @@ export function AppShell({ user, children, layout = "page" }: { user: AuthUser; 
         >
           {children}
         </main>
-        {fixed && !keyboardOpen && <BottomTabs />}
+        {fixed && !keyboardOpen && <BottomTabs user={user} />}
       </div>
     </div>
   );
@@ -136,7 +138,7 @@ export function PlainShell({ children, tabs = false, user }: { children: ReactNo
           </header>
         )}
         <main className={cn("flex-1 pt-3 pb-4 md:pb-10", tabs && "min-h-0 overflow-y-auto md:overflow-visible")}>{children}</main>
-        {tabs && <BottomTabs />}
+        {tabs && <BottomTabs user={user} />}
       </div>
     </div>
   );
