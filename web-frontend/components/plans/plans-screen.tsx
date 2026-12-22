@@ -98,7 +98,6 @@ export function PlansScreen({ user }: { user: AuthUser }) {
           {checkoutMessage(checkout.error)}
         </p>
       )}
-
     </div>
   );
 }
