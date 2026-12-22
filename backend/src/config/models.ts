@@ -79,18 +79,16 @@ export const MODELS: readonly ModelDefinition[] = [
     rates: { inputUsdPerMTok: 2, outputUsdPerMTok: 10 },
   },
   {
-    id: "gemini-3-5-pro",
-    label: "Gemini 3.5 Pro",
-    provider: "google",
-    status: "coming_soon",
+    id: "claude-fable-5.2",
+    label: "Claude Fable 5.2",
+    provider: "fable",
+    status: "active",
     recommended: false,
-  },
-  {
-    id: "gpt-6-astra",
-    label: "GPT-6 Astra",
-    provider: "openai",
-    status: "coming_soon",
-    recommended: false,
+    apiModelId: "claude-fable-5-2",
+    // Official API prices from platform.claude.com pricing page: $8 per million input tokens,
+    // $40 per million output tokens.
+    rates: { inputUsdPerMTok: 8, outputUsdPerMTok: 40 },
+    supportsImages: true,
   },
 ];
 

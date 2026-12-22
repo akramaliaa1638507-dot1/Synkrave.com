@@ -29,7 +29,7 @@ export const HELPER_MAX_OUTPUT_TOKENS = 500;
 export const HELPER_MODEL_ID: string = DEFAULT_MODEL_ID;
 
 /** Where people are sent for anything the helper cannot settle itself. */
-export const HELPER_SUPPORT_EMAIL = "support@synkrave.com";
+export const HELPER_SUPPORT_EMAIL = "hello@synkrave.com";
 
 function usd(amount: number): string {
   return `$${amount}`;

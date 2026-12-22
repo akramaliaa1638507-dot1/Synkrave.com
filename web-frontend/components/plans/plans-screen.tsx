@@ -82,7 +82,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                 <p className="text-[13px] leading-[18px] text-muted-foreground">{plan.description}</p>
                 {plan.tier === "enterprise" && !isCurrent && (
                   <a
-                    href={`mailto:support@synkrave.com?subject=Enterprise%20plan`}
+                    href={`mailto:hello@synkrave.com?subject=Enterprise%20plan`}
                     className="mt-2.5 inline-flex h-11 items-center justify-center rounded-md border text-sm font-semibold"
                   >
                     Contact sales
@@ -108,6 +108,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
           {checkoutMessage(checkout.error)}
         </p>
       )}
+
     </div>
   );
 }

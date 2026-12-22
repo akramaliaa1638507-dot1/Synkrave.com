@@ -396,7 +396,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             className="h-12 w-full shrink-0 rounded-xl text-base"
           >
             {(busy || checkingKind || reading) && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-            {reading ? "Reading your photos" : modeA.available && selected?.promptMode === "freeform" ? "Build" : "Generate Blueprint"}
+            {reading ? "Reading your photos" : modeA.available && selected?.promptMode === "freeform" ? "Build Full Project" : "Blueprint Only"}
           </Button>
 
           {modeA.available && selected?.promptMode === "freeform" && (
@@ -407,7 +407,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
               onClick={() => void submit(true)}
               className="h-12 w-full shrink-0 rounded-xl text-base"
             >
-              Generate Blueprint
+              Blueprint Only
             </Button>
           )}
 
