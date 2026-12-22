@@ -340,7 +340,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
               <>
                 <Image src="/logo-mark.png" alt="" width={72} height={65} priority className="opacity-90" />
                 {greeting !== null && <p className="text-xl font-semibold tracking-tight">{greeting}</p>}
-                <p className="text-sm text-muted-foreground">Describe an idea and get a blueprint.</p>
+                <p className="text-sm text-muted-foreground">Describe your idea. Build the full project, or get a blueprint first.</p>
               </>
             )}
           </div>

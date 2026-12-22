@@ -2,7 +2,6 @@
 
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import Link from "next/link";
-import { ComingSoonBanner } from "@/components/home/coming-soon-banner";
 import { Button } from "@/components/ui/button";
 import { useCheckout, usePlans } from "@/hooks/use-plans";
 import { ApiError, isTransient } from "@/lib/api/client";
@@ -100,7 +99,6 @@ export function PlansScreen({ user }: { user: AuthUser }) {
         </p>
       )}
 
-      <ComingSoonBanner />
     </div>
   );
 }

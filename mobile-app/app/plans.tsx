@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
-import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { useColors } from "@/hooks/useColors";
 import { goBack } from "@/lib/goBack";
 import { useSignedInUser } from "@/lib/session";
@@ -138,7 +137,6 @@ export default function PlansScreen() {
         </View>
       )}
 
-      <ComingSoonBanner />
     </ScrollView>
   );
 }

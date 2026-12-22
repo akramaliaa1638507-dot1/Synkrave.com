@@ -57,11 +57,22 @@ export const IMPLEMENTED_PROVIDERS: readonly ModelProvider[] = ["fable", "anthro
 
 export const MODELS: readonly ModelDefinition[] = [
   {
+    id: "claude-opus-5.6",
+    label: "Claude Opus 5.6",
+    provider: "anthropic",
+    status: "active",
+    recommended: true,
+    apiModelId: "claude-opus-5-6",
+    // Official API prices from platform.claude.com pricing page: $4 per million input tokens,
+    // $20 per million output tokens. Newer tokenizer: about 30% more tokens for the same text.
+    rates: { inputUsdPerMTok: 4, outputUsdPerMTok: 20 },
+  },
+  {
     id: "claude-fable-5.1",
     label: "Claude Fable 5.1",
     provider: "fable",
     status: "active",
-    recommended: true,
+    recommended: false,
     apiModelId: "claude-fable-5-1",
     // Official API prices, confirmed by the owner on 2026-10-11: $10 per million input tokens,
     // $50 per million output tokens.
