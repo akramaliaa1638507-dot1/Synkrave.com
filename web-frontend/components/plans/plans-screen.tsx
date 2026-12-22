@@ -76,9 +76,19 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                     <span className="rounded-full border border-brand px-2 py-0.5 text-[11px] font-semibold text-brand">CURRENT</span>
                   )}
                 </div>
-                <p className="mt-1 text-2xl font-bold">{plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}</p>
+                <p className="mt-1 text-2xl font-bold">
+                  {plan.tier === "enterprise" ? "Contact sales" : plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}
+                </p>
                 <p className="text-[13px] leading-[18px] text-muted-foreground">{plan.description}</p>
-                {!isCurrent && tier !== null && (
+                {plan.tier === "enterprise" && !isCurrent && (
+                  <a
+                    href={`mailto:hello@synkrave.com?subject=Enterprise%20plan`}
+                    className="mt-2.5 inline-flex h-11 items-center justify-center rounded-md border text-sm font-semibold"
+                  >
+                    Contact sales
+                  </a>
+                )}
+                {!isCurrent && tier !== null && plan.tier !== "enterprise" && (
                   <Button onClick={() => checkout.mutate(tier)} disabled={checkout.isPending} className="mt-2.5 h-11">
                     {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
                     Upgrade
@@ -98,6 +108,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
           {checkoutMessage(checkout.error)}
         </p>
       )}
+
     </div>
   );
 }

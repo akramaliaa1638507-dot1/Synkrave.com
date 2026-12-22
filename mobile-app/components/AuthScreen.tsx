@@ -49,7 +49,7 @@ const colors = {
 // Without this call the redirect back from Google never completes.
 WebBrowser.maybeCompleteAuthSession();
 
-const SUPPORT_EMAIL = 'support@synkrave.com';
+const SUPPORT_EMAIL = 'hello@synkrave.com';
 
 // On the live site the redirect URI is the exact string registered in Google Cloud Console
 // (https://www.synkrave.com). Anywhere else (localhost, native) fall back to Expo's default.

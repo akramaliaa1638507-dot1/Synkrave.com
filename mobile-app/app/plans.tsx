@@ -108,11 +108,18 @@ export default function PlansScreen() {
                   ) : null}
                 </View>
                 <Text style={[styles.price, { color: colors.foreground }]}>
-                  {plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}
+                  {plan.tier === "enterprise" ? "Contact sales" : plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}
                 </Text>
                 <Text style={[styles.description, { color: colors.mutedForeground }]}>{plan.description}</Text>
 
-                {!isCurrent && isSelfServeTier(plan.tier) ? (
+                {plan.tier === "enterprise" && !isCurrent ? (
+                  <Pressable
+                    onPress={() => Linking.openURL("mailto:hello@synkrave.com?subject=Enterprise%20plan")}
+                    style={({ pressed }) => [styles.upgradeButton, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
+                  >
+                    <Text style={{ color: colors.background, fontWeight: "600" }}>Contact sales</Text>
+                  </Pressable>
+                ) : !isCurrent && isSelfServeTier(plan.tier) ? (
                   <Pressable
                     disabled={isBusy}
                     onPress={() => upgrade(plan.tier as SelfServeTier)}

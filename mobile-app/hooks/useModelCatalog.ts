@@ -11,7 +11,8 @@ export interface UseModelCatalog {
 }
 
 const FALLBACK_MODELS: readonly ModelDefinition[] = [
-  { id: "fable-5-1", label: "Fable 5.1", provider: "fable", status: "active", recommended: true },
+  { id: "claude-opus-5.6", label: "Claude Opus 5.6", provider: "anthropic", status: "active", recommended: true },
+  { id: "claude-sonnet-5.6", label: "Claude Sonnet 5.6", provider: "anthropic", status: "active", recommended: false },
   { id: "gemini-3-5-pro", label: "Gemini 3.5 Pro", provider: "google", status: "coming_soon", recommended: false },
   { id: "gpt-6-astra", label: "GPT-6 Astra", provider: "openai", status: "coming_soon", recommended: false }
 ];
