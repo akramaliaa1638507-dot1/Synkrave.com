@@ -411,8 +411,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
               onClick={() => void submit(true)}
               className="h-12 w-full shrink-0 rounded-xl text-base"
             >
-              Blueprint Only
-              Generate Blueprint
+              Blueprint Only Generate Blueprint
             </Button>
           )}
 
