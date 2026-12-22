@@ -67,7 +67,7 @@ export async function sendEmail(email: OutgoingEmail): Promise<void> {
 
 /** Absolute address of the logo for emails. Email clients need a public URL, not a relative path. */
 function logoUrl(): string {
-  const base = (ENV.FRONTEND_URL ?? "https://www.synkrave.com").replace(/\/+$/, "");
+  const base = (getEnv().FRONTEND_URL ?? "https://www.synkrave.com").replace(/\/+$/, "");
   return `${base}/logo-mark.png`;
 }
 

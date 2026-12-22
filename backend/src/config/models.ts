@@ -120,7 +120,10 @@ const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(MODELS.map((mo
 export const DEFAULT_MODEL_ID: string = MODELS.find((model) => model.recommended)?.id ?? MODELS[0].id;
 
 /** The model a plan starts with when the app does not name one. Starter starts on Sonnet 5.6. */
-const PLAN_DEFAULT_MODEL_ID: Partial<Record<PlanTier, string>> = { starter: "claude-sonnet-5.6" };
+const PLAN_DEFAULT_MODEL_ID: Partial<Record<PlanTier, string>> = {
+  free: "claude-haiku-5.5",
+  starter: "claude-sonnet-5.6",
+};
 
 export function defaultModelFor(tier: PlanTier): string {
   const preferred = PLAN_DEFAULT_MODEL_ID[tier];
@@ -174,9 +177,6 @@ export function modelAllowedFor(id: unknown, tier: PlanTier): boolean {
 export function listPublicModels(tier?: PlanTier): Omit<ModelDefinition, "apiModelId" | "rates" | "allowedTiers">[] {
   const planDefault = tier === undefined ? DEFAULT_MODEL_ID : defaultModelFor(tier);
   return MODELS.filter((model) => tier === undefined || model.allowedTiers === undefined || model.allowedTiers.includes(tier)).map(
-    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers: _allowedTiers, ...rest }) => ({
-      ...rest,
-      recommended: rest.id === planDefault,
-    }),
+    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers: _allowedTiers, ...rest }) => ({ ...rest, recommended: rest.id === planDefault }),
   );
 }
