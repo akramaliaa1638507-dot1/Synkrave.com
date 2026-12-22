@@ -77,7 +77,8 @@ export function buildPasswordResetEmail(code: string, ttlMinutes: number): { sub
     `It expires in ${ttlMinutes} minutes and can only be used once.`,
     "",
     "If you did not ask to reset your password, you can ignore this email. Your password has not been changed.",
-    "Synkrave will never ask you for this code by phone, chat or email.",
+    "Need help? Contact hello@synkrave.com.",
+    "Do not share this code with anyone, including Synkrave staff.",
   ].join("\n");
 
   const html = `<!doctype html>
@@ -92,7 +93,7 @@ export function buildPasswordResetEmail(code: string, ttlMinutes: number): { sub
                 <div style="font-size:13px;font-weight:700;letter-spacing:3px;color:#6ce6f7;">SYNKRAVE</div>
                 <h1 style="margin:16px 0 8px 0;font-size:24px;line-height:32px;color:#ffffff;">Reset your password</h1>
                 <p style="margin:0 0 24px 0;font-size:16px;line-height:24px;color:#94a3b8;">
-                  Enter this code in the app to choose a new password.
+                  Enter this code on the Synkrave website or app to choose a new password.
                 </p>
                 <div style="background:#1a1f2c;border:1px solid #273246;border-radius:14px;padding:18px 0;text-align:center;font-size:36px;font-weight:800;letter-spacing:10px;color:#6ce6f7;font-family:'SFMono-Regular',Menlo,Consolas,monospace;">
                   ${code}
@@ -102,7 +103,7 @@ export function buildPasswordResetEmail(code: string, ttlMinutes: number): { sub
                 </p>
                 <p style="margin:12px 0 0 0;font-size:14px;line-height:22px;color:#64748b;">
                   If you did not ask to reset your password, ignore this email. Your password has not been changed.
-                  Synkrave will never ask you for this code by phone, chat or email.
+                  Do not share this code with anyone, including Synkrave staff.
                 </p>
               </td>
             </tr>
