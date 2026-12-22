@@ -3,5 +3,5 @@ export const BRAND = {
   name: "Synkrave",
   termsUrl: "/terms",
   privacyUrl: "/privacy",
-  supportEmail: "support@synkrave.com",
+  supportEmail: "hello@synkrave.com",
 } as const;

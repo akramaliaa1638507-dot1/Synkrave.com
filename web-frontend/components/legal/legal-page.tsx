@@ -64,8 +64,8 @@ export function List({ children }: { children: ReactNode }) {
 
 export function MailLink() {
   return (
-    <a href="mailto:support@synkrave.com" className="text-brand hover:underline">
-      support@synkrave.com
+    <a href="mailto:hello@synkrave.com" className="text-brand hover:underline">
+      hello@synkrave.com
     </a>
   );
 }

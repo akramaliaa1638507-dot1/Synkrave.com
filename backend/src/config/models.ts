@@ -57,30 +57,38 @@ export const IMPLEMENTED_PROVIDERS: readonly ModelProvider[] = ["fable", "anthro
 
 export const MODELS: readonly ModelDefinition[] = [
   {
-    id: "claude-fable-5.1",
-    label: "Claude Fable 5.1",
-    provider: "fable",
+    id: "claude-opus-5.6",
+    label: "Claude Opus 5.6",
+    provider: "anthropic",
     status: "active",
     recommended: true,
-    apiModelId: "claude-fable-5-1",
-    // Official API prices, confirmed by the owner on 2026-10-11: $10 per million input tokens,
-    // $50 per million output tokens.
-    rates: { inputUsdPerMTok: 10, outputUsdPerMTok: 50 },
+    apiModelId: "claude-opus-5-6",
+    // Official API prices from platform.claude.com pricing page: $4 per million input tokens,
+    // $20 per million output tokens. Newer tokenizer: about 30% more tokens for the same text.
+    rates: { inputUsdPerMTok: 4, outputUsdPerMTok: 20 },
+  },
+  {
+    id: "claude-sonnet-5.6",
+    label: "Claude Sonnet 5.6",
+    provider: "anthropic",
+    status: "active",
+    recommended: false,
+    apiModelId: "claude-sonnet-5-6",
+    // Official API prices from platform.claude.com pricing page: $2 per million input tokens,
+    // $10 per million output tokens.
+    rates: { inputUsdPerMTok: 2, outputUsdPerMTok: 10 },
+  },
+  {
+    id: "claude-fable-5.2",
+    label: "Claude Fable 5.2",
+    provider: "fable",
+    status: "active",
+    recommended: false,
+    apiModelId: "claude-fable-5-2",
+    // Official API prices from platform.claude.com pricing page: $8 per million input tokens,
+    // $40 per million output tokens.
+    rates: { inputUsdPerMTok: 8, outputUsdPerMTok: 40 },
     supportsImages: true,
-  },
-  {
-    id: "gemini-3-5-pro",
-    label: "Gemini 3.5 Pro",
-    provider: "google",
-    status: "coming_soon",
-    recommended: false,
-  },
-  {
-    id: "gpt-6-astra",
-    label: "GPT-6 Astra",
-    provider: "openai",
-    status: "coming_soon",
-    recommended: false,
   },
 ];
 

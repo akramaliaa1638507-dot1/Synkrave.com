@@ -368,6 +368,7 @@ export default function HomeScreen() {
         onCancel={generation.cancel}
         isGenerating={isRunning || reading || checkingKind}
         busyLabel={reading ? "Reading your photos" : checkingKind ? "Checking what this is" : startingBuild ? "Starting your build" : undefined}
+        submitLabel={modeA && selectedTemplate?.promptMode === "freeform" ? "Build Full Project" : undefined}
         submitLabel={modeA && selectedTemplate?.promptMode === "freeform" ? "Build" : undefined}
         onSecondarySubmit={modeA && selectedTemplate?.promptMode === "freeform" ? () => void submit(true) : undefined}
         hideCancel={startingBuild}
