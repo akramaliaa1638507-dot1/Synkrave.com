@@ -1,7 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import type { ReactNode } from "react";
-import { Analytics } from "@vercel/analytics/next";
 import { SITE_DESCRIPTION, SITE_URL } from "@/lib/site";
 import { Providers } from "./providers";
 import "./globals.css";
@@ -38,7 +37,6 @@ export default function RootLayout({ children }: { children: ReactNode }) {
     <html lang="en" className={inter.variable}>
       <body className="min-h-dvh font-sans antialiased">
         <Providers>{children}</Providers>
-        <Analytics />
       </body>
     </html>
   );

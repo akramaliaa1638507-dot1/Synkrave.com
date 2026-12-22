@@ -10,10 +10,8 @@ import {
   LifeBuoy,
   LoaderCircle,
   Layers,
-  LogOut,
   Menu,
   Repeat,
-  Search,
   Smartphone,
   Users,
   X,
@@ -24,7 +22,6 @@ import { useRef, useState } from "react";
 import { HelperChat } from "@/components/helper/helper-chat";
 import { VoiceLanguageDialog } from "@/components/home/voice-language-dialog";
 import { UserAvatar } from "@/components/app/user-avatar";
-import { useLogout } from "@/hooks/use-auth-actions";
 import { useProjects } from "@/hooks/use-projects";
 import type { AuthUser } from "@/lib/api/types";
 import type { ProjectSummary } from "@/lib/api/projects";
@@ -65,47 +62,6 @@ function KindIcon({ kind }: { kind: ProjectSummary["kind"] }) {
 }
 
 /**
- * The recent projects list. It is only drawn while the menu is open, so the projects request is
- * only made then. With a search text it filters the list by name.
- */
-function RecentProjects({ userId, query, onNavigate }: { userId: string; query: string; onNavigate: () => void }) {
-  const projects = useProjects(userId, "active");
-  const needle = query.trim().toLowerCase();
-
-  if (projects.isPending) {
-    return (
-      <p className="flex items-center gap-2 px-2 py-2 text-sm text-muted-foreground" aria-busy="true">
-        <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-        Loading projects
-      </p>
-    );
-  }
-  if (projects.isError) {
-    return <p className="px-2 py-2 text-sm text-muted-foreground">Couldn&apos;t load your projects.</p>;
-  }
-
-  const all = projects.data;
-  const shown = needle === "" ? all.slice(0, 8) : all.filter((project) => project.name.toLowerCase().includes(needle)).slice(0, 20);
-
-  if (shown.length === 0) {
-    return <p className="px-2 py-2 text-sm text-muted-foreground">{needle === "" ? "No projects yet." : "No project matches."}</p>;
-  }
-
-  return (
-    <ul className="flex flex-col">
-      {shown.map((project) => (
-        <li key={project.id}>
-          <Link href={`/project/${encodeURIComponent(project.id)}`} onClick={onNavigate} className={ROW_CLASS}>
-            <KindIcon kind={project.kind} />
-            <span className="min-w-0 flex-1 truncate">{project.name}</span>
-          </Link>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/**
  * The three-line button at the top right of the header and the menu it opens from the right:
  * the account card first (photo, email, plan, what is left), then project search, recent projects,
  * and at the bottom Plans, Help (opens the helper chat), Admin panel (admins only) and Log out.
@@ -117,14 +73,10 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
   const [languageOpen, setLanguageOpen] = useState(false);
   const voiceLanguage = useVoiceStore((state) => state.language);
   const setVoiceLanguage = useVoiceStore((state) => state.setLanguage);
-  const [query, setQuery] = useState("");
   // Set when Help or Voice language is chosen so the closing menu does not pull focus back over the window that opens.
   const helpRequested = useRef(false);
-  const logout = useLogout();
   const level = user.credits?.level ?? "ok";
   const close = () => setOpen(false);
-
-  const logoutLabel = logout.isPending ? "Logging out…" : logout.isError ? "Couldn't log out. Try again" : "Log out";
 
   return (
     <>
@@ -132,7 +84,6 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setQuery("");
         }}
       >
         <Dialog.Trigger asChild>
@@ -206,23 +157,6 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
               <ChevronRight aria-hidden="true" className="size-[18px] shrink-0 text-muted-foreground" />
             </Link>
 
-            <label className="mt-3 flex h-10 items-center gap-2 rounded-full border px-3.5 text-sm focus-within:ring-2 focus-within:ring-ring">
-              <Search aria-hidden="true" className="size-[17px] shrink-0 text-muted-foreground" />
-              <span className="sr-only">Search projects</span>
-              <input
-                type="search"
-                value={query}
-                onChange={(event) => setQuery(event.target.value)}
-                placeholder="Search projects"
-                className="min-w-0 flex-1 bg-transparent outline-none placeholder:text-muted-foreground"
-              />
-            </label>
-
-            <p className="mt-4 mb-1 px-2 text-xs text-muted-foreground">Recent</p>
-            <div className="min-h-0 flex-1 overflow-y-auto">
-              <RecentProjects userId={user.id} query={query} onNavigate={close} />
-            </div>
-
             <div className="mt-2 flex flex-col border-t pt-2">
               <Link href={APP_LINKS.plans} onClick={close} className={ROW_CLASS}>
                 <CreditCard aria-hidden="true" className="size-[19px] text-muted-foreground" />
@@ -259,18 +193,6 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
                   Admin panel
                 </Link>
               )}
-              <button
-                type="button"
-                className={cn(ROW_CLASS, logout.isError && "text-destructive")}
-                onClick={() => {
-                  // The menu stays open while the request runs so a failure can be seen. On success
-                  // this whole screen is replaced by the sign-in screen.
-                  if (!logout.isPending) logout.mutate();
-                }}
-              >
-                <LogOut aria-hidden="true" className="size-[19px] text-muted-foreground" />
-                {logoutLabel}
-              </button>
             </div>
           </Dialog.Content>
         </Dialog.Portal>

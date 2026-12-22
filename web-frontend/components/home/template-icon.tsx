@@ -3,6 +3,11 @@ import {
   Briefcase,
   Calendar,
   ChartColumn,
+  CheckSquare,
+  Mail,
+  MessageCircle,
+  Scissors,
+  Ticket,
   Cpu,
   CreditCard,
   DollarSign,
@@ -73,6 +78,16 @@ export function TemplateIcon({ name, className }: { name: string; className?: st
       return <Monitor aria-hidden="true" className={className} />;
     case "users":
       return <Users aria-hidden="true" className={className} />;
+    case "scissors":
+      return <Scissors aria-hidden="true" className={className} />;
+    case "mail":
+      return <Mail aria-hidden="true" className={className} />;
+    case "message-circle":
+      return <MessageCircle aria-hidden="true" className={className} />;
+    case "check-square":
+      return <CheckSquare aria-hidden="true" className={className} />;
+    case "ticket":
+      return <Ticket aria-hidden="true" className={className} />;
     default:
       return <LayoutTemplate aria-hidden="true" className={className} />;
   }

@@ -83,4 +83,43 @@ export const AUTOMATION_TEMPLATES: readonly TemplateDefinition[] = [
     prompt: "",
     icon: "repeat",
   },
+  {
+    id: "invoice-reminder-automation",
+    title: "Invoice Reminder Automation",
+    summary: "Watches unpaid invoices and sends reminders on a schedule.",
+    category: "automation",
+    domain: "finance",
+    tags: ["invoices", "reminders", "accounts-receivable", "finance"],
+    minTier: "free",
+    promptMode: "fixed",
+    prompt:
+      "Plan an automation that watches the list of issued invoices every morning. When an invoice is 7 days past due, it sends a friendly reminder email to the client with the invoice number, amount and a payment link. At 14 days it sends a second, firmer reminder and notifies the finance owner. At 30 days it flags the invoice for review and stops further automatic emails. Mark an invoice as paid and the automation stops for it at once. Log every message sent, and never send the same reminder twice in one day. This automation runs unattended.",
+    icon: "dollar-sign",
+  },
+  {
+    id: "new-lead-routing-automation",
+    title: "New Lead Routing Automation",
+    summary: "Assigns each new form lead to the right person and tells them.",
+    category: "automation",
+    domain: "saas",
+    tags: ["leads", "crm", "routing", "sales"],
+    minTier: "free",
+    promptMode: "fixed",
+    prompt:
+      "Plan an automation that runs whenever a new lead arrives from a website form. It reads the lead's company size and the product they asked about, picks the sales owner for that region and size from a simple rule table, creates the lead in the CRM with the source and the first note, and sends the owner a short message with the lead's details. If no owner matches, it sends the lead to a shared inbox. If the CRM is down, it retries three times and then sends an alert, so no lead is lost.",
+    icon: "users",
+  },
+  {
+    id: "support-email-triage-automation",
+    title: "Support Email Triage Automation",
+    summary: "Reads incoming support emails, tags them and routes them to the right team.",
+    category: "automation",
+    domain: "saas",
+    tags: ["support", "email", "triage", "helpdesk"],
+    minTier: "free",
+    promptMode: "fixed",
+    prompt:
+      "Plan an automation that reads each new email sent to the support inbox. It identifies the topic (billing, technical problem, account access, feature request, other) and the urgency from the wording and any words like urgent or cannot access. It tags the email, sends it to the matching team queue, and sends the customer an automatic reply with the ticket number and the expected response time. Emails that look like spam or contain no clear request go to a review folder. Anything marked urgent also alerts the on-call person within five minutes. This automation runs unattended.",
+    icon: "mail",
+  },
 ];
