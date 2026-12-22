@@ -67,7 +67,11 @@ const KINDS = [
 ] as const;
 
 const FEATURES = [
-  { icon: Mic, title: "Voice input", text: "Speak your idea instead of typing it. It uses your browser's speech recognition." },
+  {
+    icon: Mic,
+    title: "Voice input",
+    text: "Speak your idea instead of typing it. If voice typing does not work on your phone, you can always type.",
+  },
   {
     icon: Pencil,
     title: "Plain-language edits",

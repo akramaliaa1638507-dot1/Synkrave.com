@@ -111,7 +111,7 @@ function RecentProjects({ userId, query, onNavigate }: { userId: string; query: 
  * and at the bottom Plans, Help (opens the helper chat), Admin panel (admins only) and Log out.
  * Create, Projects and Account stay in the bottom tabs, so they are not repeated here.
  */
-export function MainMenu({ user }: { user: AuthUser }) {
+export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant?: "header" | "bottom" }) {
   const [open, setOpen] = useState(false);
   const [helpOpen, setHelpOpen] = useState(false);
   const [languageOpen, setLanguageOpen] = useState(false);
@@ -136,13 +136,24 @@ export function MainMenu({ user }: { user: AuthUser }) {
         }}
       >
         <Dialog.Trigger asChild>
-          <button
-            type="button"
-            aria-label="Open menu"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full border outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
-          >
-            <Menu aria-hidden="true" className="size-[18px]" />
-          </button>
+          {variant === "bottom" ? (
+            <button
+              type="button"
+              aria-label="Open menu"
+              className="flex flex-1 flex-col items-center gap-0.5 rounded-lg py-1.5 text-[11px] text-muted-foreground outline-none focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Menu aria-hidden="true" className="size-5" />
+              Menu
+            </button>
+          ) : (
+            <button
+              type="button"
+              aria-label="Open menu"
+              className="flex size-9 shrink-0 items-center justify-center rounded-full border outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+            >
+              <Menu aria-hidden="true" className="size-[18px]" />
+            </button>
+          )}
         </Dialog.Trigger>
 
         <Dialog.Portal>

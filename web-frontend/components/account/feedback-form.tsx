@@ -1,6 +1,7 @@
 "use client";
 
 import { LoaderCircle } from "lucide-react";
+import { Dialog } from "radix-ui";
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useSubmitFeedback } from "@/hooks/use-account-actions";
@@ -23,7 +24,7 @@ function errorText(error: unknown): string {
  * message per person per 24 hours. Ported from mobile-app/components/FeedbackModal.tsx, as a panel
  * on the page instead of a pop-up.
  */
-export function FeedbackForm({ onClose }: { onClose: () => void }) {
+function FeedbackCard({ onClose }: { onClose: () => void }) {
   const [rating, setRating] = useState<number | null>(null);
   const [comment, setComment] = useState("");
   const send = useSubmitFeedback();
@@ -99,5 +100,28 @@ export function FeedbackForm({ onClose }: { onClose: () => void }) {
         </Button>
       </div>
     </div>
+  );
+}
+
+/**
+ * Opens the feedback form as a dialog over the page, like the other menu actions. Escape, the
+ * overlay and Cancel all close it.
+ */
+export function FeedbackForm({ onClose }: { onClose: () => void }) {
+  return (
+    <Dialog.Root
+      open
+      onOpenChange={(next) => {
+        if (!next) onClose();
+      }}
+    >
+      <Dialog.Portal>
+        <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60" />
+        <Dialog.Content className="fixed top-1/2 left-1/2 z-50 w-[calc(100%-2rem)] max-w-md -translate-x-1/2 -translate-y-1/2 outline-none">
+          <Dialog.Title className="sr-only">Send feedback</Dialog.Title>
+          <FeedbackCard onClose={onClose} />
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

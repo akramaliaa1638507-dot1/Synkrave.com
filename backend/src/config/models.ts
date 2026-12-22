@@ -46,7 +46,15 @@ export interface ModelDefinition {
    * model without it, and the server checks it again (getImageReadModel).
    */
   readonly supportsImages?: boolean;
+  /**
+   * Plan tiers allowed to use this model. Missing means every tier. Enforced by the server
+   * (modelAllowedFor), and the picker only lists what the signed-in plan can use.
+   */
+  readonly allowedTiers?: readonly PlanTier[];
 }
+
+/** The plan tiers, as the database names them. Kept as plain strings to avoid a circular import. */
+export type PlanTier = "free" | "starter" | "pro" | "elite" | "enterprise";
 
 /**
  * Providers this backend has an engine for today. lib/anthropic.ts and lib/blueprint-edit.ts
@@ -62,6 +70,7 @@ export const MODELS: readonly ModelDefinition[] = [
     provider: "anthropic",
     status: "active",
     recommended: true,
+    allowedTiers: ["starter", "pro", "elite", "enterprise"],
     apiModelId: "claude-opus-5-6",
     // Official API prices from platform.claude.com pricing page: $4 per million input tokens,
     // $20 per million output tokens. Newer tokenizer: about 30% more tokens for the same text.
@@ -73,6 +82,7 @@ export const MODELS: readonly ModelDefinition[] = [
     provider: "anthropic",
     status: "active",
     recommended: false,
+    allowedTiers: ["starter", "pro", "elite", "enterprise"],
     apiModelId: "claude-sonnet-5-6",
     // Official API prices from platform.claude.com pricing page: $2 per million input tokens,
     // $10 per million output tokens.
@@ -84,11 +94,23 @@ export const MODELS: readonly ModelDefinition[] = [
     provider: "fable",
     status: "active",
     recommended: false,
+    allowedTiers: ["pro", "elite", "enterprise"],
     apiModelId: "claude-fable-5-2",
     // Official API prices from platform.claude.com pricing page: $8 per million input tokens,
     // $40 per million output tokens.
     rates: { inputUsdPerMTok: 8, outputUsdPerMTok: 40 },
     supportsImages: true,
+  },
+  {
+    id: "claude-haiku-5.5",
+    label: "Claude Haiku 5.5",
+    provider: "anthropic",
+    status: "active",
+    recommended: false,
+    allowedTiers: ["free", "starter"],
+    apiModelId: "claude-haiku-5-5",
+    // Official API prices (up to 100,000 input tokens): $0.10 per million input, $0.50 per million output.
+    rates: { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5 },
   },
 ];
 
@@ -96,6 +118,17 @@ const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(MODELS.map((mo
 
 /** The model /api/generate uses when the client doesn't specify one. */
 export const DEFAULT_MODEL_ID: string = MODELS.find((model) => model.recommended)?.id ?? MODELS[0].id;
+
+/** The model a plan starts with when the app does not name one. Starter starts on Sonnet 5.6. */
+const PLAN_DEFAULT_MODEL_ID: Partial<Record<PlanTier, string>> = {
+  free: "claude-haiku-5.5",
+  starter: "claude-sonnet-5.6",
+};
+
+export function defaultModelFor(tier: PlanTier): string {
+  const preferred = PLAN_DEFAULT_MODEL_ID[tier];
+  return preferred !== undefined && modelAllowedFor(preferred, tier) ? preferred : DEFAULT_MODEL_ID;
+}
 
 export type RunnableModel = ModelDefinition & { apiModelId: string; rates: ModelRates };
 
@@ -134,6 +167,19 @@ export function getRatesByApiModelId(apiModelId: string): ModelRates | undefined
 }
 
 /** Plain copy safe to send to a client. Strips apiModelId and rates — the client never needs them. */
-export function listPublicModels(): Omit<ModelDefinition, "apiModelId" | "rates">[] {
-  return MODELS.map(({ apiModelId: _apiModelId, rates: _rates, ...rest }) => rest);
+/** True when this plan tier may use the model. A model with no allowedTiers is open to every tier. */
+export function modelAllowedFor(id: unknown, tier: PlanTier): boolean {
+  const model = typeof id === "string" ? MODEL_BY_ID.get(id) : undefined;
+  if (model === undefined) return false;
+  return model.allowedTiers === undefined || model.allowedTiers.includes(tier);
+}
+
+export function listPublicModels(tier?: PlanTier): Omit<ModelDefinition, "apiModelId" | "rates" | "allowedTiers">[] {
+  const planDefault = tier === undefined ? DEFAULT_MODEL_ID : defaultModelFor(tier);
+  return MODELS.filter((model) => tier === undefined || model.allowedTiers === undefined || model.allowedTiers.includes(tier)).map(
+    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers: _allowedTiers, ...rest }) => ({
+      ...rest,
+      recommended: rest.id === planDefault,
+    }),
+  );
 }

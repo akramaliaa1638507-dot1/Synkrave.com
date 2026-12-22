@@ -2,9 +2,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ScrollView, View, Pressable, Text } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { BottomTabBar } from "@/components/BottomTabBar";
 import { BlueprintCatalog } from "@/components/BlueprintCatalog";
 import { CategoryTabs } from "@/components/CategoryTabs";
-import { ComingSoonBanner } from "@/components/ComingSoonBanner";
 import { EditPanel } from "@/components/EditPanel";
 import { Header } from "@/components/header";
 import { HelperChat } from "@/components/HelperChat";
@@ -337,111 +337,113 @@ export default function HomeScreen() {
   const canUseFreeform = freeformTemplate ? !freeformTemplate.locked : false;
 
   return (
-    <ScrollView ref={scrollRef} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
-      <Header onHelpPress={() => setHelpOpen(true)} />
-      <LowCreditsBanner />
-      <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
-        <Text style={{ color: colors.primary, fontWeight: "600" }}>My projects</Text>
-      </Pressable>
-      {categoryMode && category !== null ? (
-        <View>
-          <CategoryTabs
-            categories={categories}
-            active={category}
-            onChange={handleTab}
-            disabled={isRunning || reading}
+    <View style={{ flex: 1 }}>
+      <ScrollView ref={scrollRef} style={{ backgroundColor: colors.background }} contentContainerStyle={{ paddingTop: insets.top + 12, paddingHorizontal: 20, paddingBottom: 40, gap: 24 }}>
+        <Header onHelpPress={() => setHelpOpen(true)} />
+        <LowCreditsBanner />
+        <Pressable accessibilityRole="button" onPress={() => router.push("/projects")} style={{ alignSelf: "flex-start" }}>
+          <Text style={{ color: colors.primary, fontWeight: "600" }}>My projects</Text>
+        </Pressable>
+        {categoryMode && category !== null ? (
+          <View>
+            <CategoryTabs
+              categories={categories}
+              active={category}
+              onChange={handleTab}
+              disabled={isRunning || reading}
+            />
+          </View>
+        ) : null}
+        {modelsStatus === "ready" ? (
+          <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
+        ) : null}
+        <PromptWorkbench
+          template={selectedTemplate}
+          category={category}
+          templatesStatus={templatesStatus}
+          templatesError={templatesError}
+          onRetryTemplates={reload}
+          prompt={prompt}
+          onChangePrompt={changePrompt}
+          onSubmit={() => void submit()}
+          onCancel={generation.cancel}
+          isGenerating={isRunning || reading || checkingKind}
+          busyLabel={reading ? "Reading your photos" : checkingKind ? "Checking what this is" : startingBuild ? "Starting your build" : undefined}
+          submitLabel={modeA && selectedTemplate?.promptMode === "freeform" ? "Build Full Project" : undefined}
+          onSecondarySubmit={modeA && selectedTemplate?.promptMode === "freeform" ? () => void submit(true) : undefined}
+          hideCancel={startingBuild}
+          allowEmptySubmit
+          footerSlot={
+            <PhotoButtons
+              photos={photos}
+              disabled={isRunning || reading}
+              blockedReason={cameraBlockedReason}
+              onBlocked={setHint}
+            />
+          }
+          belowBoxSlot={
+            <View style={{ gap: 10 }}>
+              <PhotoStrip photos={photos} disabled={isRunning || reading} notice={photoNotice} />
+              {kindMode !== null ? (
+                <KindLine
+                  mode={kindMode}
+                  kind={chosenKind ?? detection.kind}
+                  chosen={chosenKind !== null}
+                  unsure={kindUnsure}
+                  categories={categories ?? []}
+                  onChange={() => setChooser("change")}
+                  onChoose={(next) => {
+                    handleTab(next);
+                  }}
+                />
+              ) : null}
+              {hint !== null ? (
+                <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 4 }}>
+                  {hint}
+                </Text>
+              ) : null}
+            </View>
+          }
+          canUseFreeform={canUseFreeform}
+          onUpgradePress={openPlans}
+        />
+        {templatesStatus === "ready" && catalog ? (
+          <BlueprintCatalog
+            domains={catalog.domains}
+            templates={templatesInView}
+            selectedTemplateId={selectedTemplate?.id ?? null}
+            onSelectTemplate={handleSelectTemplate}
+            onLockedTemplatePress={openPlans}
+          />
+        ) : null}
+        <View onLayout={(event) => { outputY.current = event.nativeEvent.layout.y; }}>
+          <OutputWorkspace
+            status={generation.state.status}
+            result={shownResult}
+            error={generation.state.error}
+            startedAt={generation.state.startedAt}
+            onRetry={() => void submit()}
+            onCancel={generation.cancel}
           />
         </View>
-      ) : null}
-      {modelsStatus === "ready" ? (
-        <ModelPicker models={models} selectedModelId={selectedModelId} onSelect={(m) => setSelectedModelId(m.id)} />
-      ) : null}
-      <PromptWorkbench
-        template={selectedTemplate}
-        category={category}
-        templatesStatus={templatesStatus}
-        templatesError={templatesError}
-        onRetryTemplates={reload}
-        prompt={prompt}
-        onChangePrompt={changePrompt}
-        onSubmit={() => void submit()}
-        onCancel={generation.cancel}
-        isGenerating={isRunning || reading || checkingKind}
-        busyLabel={reading ? "Reading your photos" : checkingKind ? "Checking what this is" : startingBuild ? "Starting your build" : undefined}
-        submitLabel={modeA && selectedTemplate?.promptMode === "freeform" ? "Build Full Project" : undefined}
-        submitLabel={modeA && selectedTemplate?.promptMode === "freeform" ? "Build" : undefined}
-        onSecondarySubmit={modeA && selectedTemplate?.promptMode === "freeform" ? () => void submit(true) : undefined}
-        hideCancel={startingBuild}
-        allowEmptySubmit
-        footerSlot={
-          <PhotoButtons
-            photos={photos}
-            disabled={isRunning || reading}
-            blockedReason={cameraBlockedReason}
-            onBlocked={setHint}
+        {generation.state.errorCode === "email_not_verified" ? <VerifyEmail onVerified={generation.reset} /> : null}
+        {generation.state.status === "succeeded" ? (
+          <EditPanel
+            state={editing.state}
+            canEdit={canEditByChat}
+            onAsk={(instruction) => void editing.ask(instruction)}
+            onAccept={(turnId) => void editing.accept(turnId)}
+            onReject={(turnId) => void editing.reject(turnId)}
+            onRunAgain={(turnId) => void editing.runAgain(turnId)}
+            onUpgradePress={openPlans}
+            onFix={editing.askFix}
           />
-        }
-        belowBoxSlot={
-          <View style={{ gap: 10 }}>
-            <PhotoStrip photos={photos} disabled={isRunning || reading} notice={photoNotice} />
-            {kindMode !== null ? (
-              <KindLine
-                mode={kindMode}
-                kind={chosenKind ?? detection.kind}
-                chosen={chosenKind !== null}
-                unsure={kindUnsure}
-                categories={categories ?? []}
-                onChange={() => setChooser("change")}
-                onChoose={(next) => {
-                  handleTab(next);
-                }}
-              />
-            ) : null}
-            {hint !== null ? (
-              <Text accessibilityLiveRegion="polite" style={{ color: colors.mutedForeground, fontSize: 13, paddingHorizontal: 4 }}>
-                {hint}
-              </Text>
-            ) : null}
-          </View>
-        }
-        canUseFreeform={canUseFreeform}
-        onUpgradePress={openPlans}
-      />
-      {templatesStatus === "ready" && catalog ? (
-        <BlueprintCatalog
-          domains={catalog.domains}
-          templates={templatesInView}
-          selectedTemplateId={selectedTemplate?.id ?? null}
-          onSelectTemplate={handleSelectTemplate}
-          onLockedTemplatePress={openPlans}
-        />
-      ) : null}
-      <View onLayout={(event) => { outputY.current = event.nativeEvent.layout.y; }}>
-        <OutputWorkspace
-          status={generation.state.status}
-          result={shownResult}
-          error={generation.state.error}
-          startedAt={generation.state.startedAt}
-          onRetry={() => void submit()}
-          onCancel={generation.cancel}
-        />
-      </View>
-      {generation.state.errorCode === "email_not_verified" ? <VerifyEmail onVerified={generation.reset} /> : null}
-      {generation.state.status === "succeeded" ? (
-        <EditPanel
-          state={editing.state}
-          canEdit={canEditByChat}
-          onAsk={(instruction) => void editing.ask(instruction)}
-          onAccept={(turnId) => void editing.accept(turnId)}
-          onReject={(turnId) => void editing.reject(turnId)}
-          onRunAgain={(turnId) => void editing.runAgain(turnId)}
-          onUpgradePress={openPlans}
-          onFix={editing.askFix}
-        />
-      ) : null}
-      {/* Every tier sees this — previously only visible on /plans, so most users never saw it. */}
-      <ComingSoonBanner />
-      <HelperChat visible={helpOpen} onClose={() => setHelpOpen(false)} />
-    </ScrollView>
+        ) : null}
+        {/* Every tier sees this — previously only visible on /plans, so most users never saw it. */}
+        <HelperChat visible={helpOpen} onClose={() => setHelpOpen(false)} />
+      </ScrollView>
+    )
+      <BottomTabBar active="create" />
+    </View>
   );
     }
