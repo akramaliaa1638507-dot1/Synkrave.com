@@ -114,7 +114,7 @@ export default function PlansScreen() {
 
                 {plan.tier === "enterprise" && !isCurrent ? (
                   <Pressable
-                    onPress={() => Linking.openURL("mailto:hello@synkrave.com?subject=Enterprise%20plan")}
+                    onPress={() => Linking.openURL("mailto:support@synkrave.com?subject=Enterprise%20plan")}
                     style={({ pressed }) => [styles.upgradeButton, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
                   >
                     <Text style={{ color: colors.background, fontWeight: "600" }}>Contact sales</Text>
