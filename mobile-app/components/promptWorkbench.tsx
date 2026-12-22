@@ -487,6 +487,7 @@ export function PromptWorkbench({
           style={{ borderWidth: 1, borderColor: colors.border, borderRadius: colors.radius, minHeight: 48, alignItems: "center", justifyContent: "center", opacity: canSubmit ? 1 : 0.45 }}
         >
           <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 15 }}>Blueprint Only</Text>
+          <Text style={{ color: colors.foreground, fontWeight: "600", fontSize: 15 }}>Generate Blueprint</Text>
         </Pressable>
       ) : null}
 
