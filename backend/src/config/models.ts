@@ -177,6 +177,9 @@ export function modelAllowedFor(id: unknown, tier: PlanTier): boolean {
 export function listPublicModels(tier?: PlanTier): Omit<ModelDefinition, "apiModelId" | "rates" | "allowedTiers">[] {
   const planDefault = tier === undefined ? DEFAULT_MODEL_ID : defaultModelFor(tier);
   return MODELS.filter((model) => tier === undefined || model.allowedTiers === undefined || model.allowedTiers.includes(tier)).map(
-    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers: _allowedTiers, ...rest }) => ({ ...rest, recommended: rest.id === planDefault }),
+    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers: _allowedTiers, ...rest }) => ({
+      ...rest,
+      recommended: rest.id === planDefault,
+    }),
   );
 }
