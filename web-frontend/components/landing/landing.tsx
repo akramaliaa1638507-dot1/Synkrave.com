@@ -83,7 +83,13 @@ const PLAN_LIST = [
   { name: "Starter", price: "$9", period: "per month", line: "300 credits per month", extra: "Usable across every template." },
   { name: "Pro", price: "$29", period: "per month", line: "1,200 credits per month", extra: "Usable across every template." },
   { name: "Elite", price: "$79", period: "per month", line: "4,000 credits per month", extra: "Priority queue." },
-  { name: "Enterprise", price: "Contact sales", period: "", line: "Custom credits for teams and high-volume use", extra: "Talk to us about a plan that fits." },
+  {
+    name: "Enterprise",
+    price: "Contact sales",
+    period: "",
+    line: "Custom credits for teams and high-volume use",
+    extra: "Talk to us about a plan that fits.",
+  },
 ] as const;
 
 const FAQ = [
