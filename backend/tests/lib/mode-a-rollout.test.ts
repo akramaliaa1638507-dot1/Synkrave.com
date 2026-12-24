@@ -7,18 +7,8 @@ import { cleanTags, levelForBuildFailure, MODE_A_ALERTS, reportModeA } from "../
 const USER = { id: "11111111-2222-3333-4444-555555555555", email: "someone@example.test" };
 
 describe("rollout to everyone", () => {
-  it("lets everyone in with * only while charging is on", () => {
-    expect(isModeAAllowedFor(USER, { MODE_A_ENABLED: "1", MODE_A_ALLOWLIST: "*", MODE_A_CHARGING: "1" })).toBe(true);
-    expect(isModeAAllowedFor(USER, { MODE_A_ENABLED: "1", MODE_A_ALLOWLIST: "owner@x.test, *", MODE_A_CHARGING: "on" })).toBe(true);
-  });
-
-  it("ignores * while charging is off, so Mode A is never free for everyone by mistake", () => {
-    expect(isModeAAllowedFor(USER, { MODE_A_ENABLED: "1", MODE_A_ALLOWLIST: "*" })).toBe(false);
-    expect(isModeAAllowedFor(USER, { MODE_A_ENABLED: "1", MODE_A_ALLOWLIST: "*", MODE_A_CHARGING: "0" })).toBe(false);
-  });
-
-  it("still lets named people in while charging is off", () => {
-    expect(isModeAAllowedFor(USER, { MODE_A_ENABLED: "1", MODE_A_ALLOWLIST: `*, ${USER.email}` })).toBe(true);
+  it("lets everyone in while Mode A is on", () => {
+    expect(isModeAAllowedFor(USER, { MODE_A_ENABLED: "1" })).toBe(true);
   });
 
   it("never lets anyone in while Mode A is off, even with * and charging", () => {

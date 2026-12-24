@@ -100,14 +100,6 @@ describe("pause switch", () => {
     expect(res.status).toBe(200);
   });
 
-  it("still answers 404, not 503, to people outside the allowlist", async () => {
-    const user = await seedUser();
-    const { token } = await createSession(user.id, META);
-    process.env.MODE_A_ENABLED = "1";
-    process.env.MODE_A_PAUSED = "1";
-    const res = await post({ authorization: `Bearer ${token}` }, "/api/build/start", { specId: "11111111-1111-4111-8111-111111111111" });
-    expect(res.status).toBe(404);
-  });
 
   it("makes a running build's next model step fail, and only while halted", () => {
     process.env.MODE_A_ENABLED = "1";

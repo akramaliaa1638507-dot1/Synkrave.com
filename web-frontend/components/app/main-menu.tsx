@@ -117,7 +117,7 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
                 helpRequested.current = false;
               }
             }}
-            className="fixed inset-y-0 right-0 z-50 flex w-[88%] max-w-[360px] flex-col border-l bg-background p-4 outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right"
+            className="fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-y-auto lg:max-w-[360px] lg:border-l bg-background p-4 outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right"
           >
             <Dialog.Title className="sr-only">Menu</Dialog.Title>
 

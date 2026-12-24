@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, FileText, LifeBuoy, Lock, LogOut, MessageSquare, Settings, ShieldOff, Trash2, TrendingUp, Users } from "lucide-react";
+import { ArrowLeft, FileText, LifeBuoy, Lock, LogOut, MessageSquare, Settings, ShieldOff, Trash2, TrendingUp } from "lucide-react";
 import Link from "next/link";
 import { useRef, useState } from "react";
 import { AccountRow } from "@/components/account/account-row";
@@ -24,7 +24,7 @@ const CONFIRM_WINDOW_MS = 4000;
  * actions, and Delete account at the very bottom.
  *
  * Differences from the old screen: feedback and delete are panels on the page, not pop-ups. The
- * Admin panel row opens the live site (the admin screens are not built here yet), and so does
+ * Admin panel link lives in the main menu only.
  * Manage plan (the Plans page is not built here yet).
  */
 export function AccountScreen({ user }: { user: AuthUser }) {
@@ -103,9 +103,6 @@ export function AccountScreen({ user }: { user: AuthUser }) {
       </section>
 
       <section className="flex flex-col rounded-2xl border bg-card p-2">
-        {user.role === "admin" && (
-          <AccountRow icon={<Users aria-hidden="true" className="size-[17px]" />} label="Admin panel" href={APP_LINKS.admin} />
-        )}
         <AccountRow
           icon={<LifeBuoy aria-hidden="true" className="size-[17px]" />}
           label="Contact support"

@@ -216,13 +216,6 @@ const reply = (u = usage(1000, 200)): EditCallResult => ({ summary: "Changed it.
 const propose = (headers: Record<string, string>, jobId: string) => send(server.baseUrl, `/api/build/jobs/${jobId}/edits`, { method: "POST", headers, body: { instruction: "Change the heading" } });
 
 describe("a chat fix with MODE_A_CHARGING on", () => {
-  it("costs nothing while charging is off", async () => {
-    const { user, job, headers } = await world(100000);
-    fakeCall.mockResolvedValueOnce(reply());
-    expect((await propose(headers, job.id)).status).toBe(201);
-    expect(await getTokenBalance(user.id)).toBe(100000);
-    expect(await db.select().from(buildCharges)).toHaveLength(0);
-  });
 
   it("refuses to start without enough credits, before any paid call", async () => {
     process.env.MODE_A_CHARGING = "1";

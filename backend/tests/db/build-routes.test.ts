@@ -92,20 +92,11 @@ describe("the switch", () => {
     expect(generateBuildSpec).not.toHaveBeenCalled();
   });
 
-  it("answers 404 for a signed-in person who is not on the allowlist", async () => {
-    const { headers } = await signedIn();
-    modeA({ enabled: true, allowlist: "someone-else@example.test" });
-    expect((await post("/api/build/spec", headers, { prompt: PROMPT })).status).toBe(404);
-    expect((await post("/api/build/route", headers, { prompt: PROMPT })).status).toBe(404);
-    expect(generateBuildSpec).not.toHaveBeenCalled();
-  });
 
-  it("is on only with the flag AND the allowlist, and still needs a sign-in", async () => {
-    const { user, headers } = await signedIn("owner@example.test");
-    modeA({ enabled: true, allowlist: user.id });
+  it("is open to every signed-in person while the flag is on, and still needs a sign-in", async () => {
+    const { headers } = await signedIn("anyone@example.test");
+    modeA({ enabled: true });
     expect((await send(server.baseUrl, "/api/build/route", { method: "POST", body: { prompt: PROMPT } })).status).toBe(401);
-    expect((await post("/api/build/route", headers, { prompt: PROMPT })).status).toBe(200);
-    modeA({ enabled: true, allowlist: "OWNER@example.test" });
     expect((await post("/api/build/route", headers, { prompt: PROMPT })).status).toBe(200);
   });
 });

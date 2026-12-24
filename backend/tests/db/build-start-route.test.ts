@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetTables, seedUser } from "../helpers/testDb";
+import { resetTables, seedGrant, seedUser } from "../helpers/testDb";
 import { send, startApp, type TestServer } from "../helpers/server";
 import { seedReadySpec, stubGenerator } from "../helpers/build-fixtures";
 
@@ -51,6 +51,7 @@ afterEach(() => {
 
 async function allowed() {
   const user = await seedUser();
+  await seedGrant({ userId: user.id, amount: 100000 });
   const { token } = await createSession(user.id, META);
   process.env.MODE_A_ENABLED = "1";
   process.env.MODE_A_ALLOWLIST = [process.env.MODE_A_ALLOWLIST, user.id].filter(Boolean).join(",");
@@ -73,14 +74,14 @@ describe("the switch still guards the new routes", () => {
     expect(sendSpy).not.toHaveBeenCalled();
   });
 
-  it("answers 404 for someone who is not on the allowlist", async () => {
+  it("refuses someone with no credits, and queues nothing", async () => {
     const user = await seedUser();
     const { token } = await createSession(user.id, META);
     const spec = await seedReadySpec(user.id);
     process.env.MODE_A_ENABLED = "1";
-    process.env.MODE_A_ALLOWLIST = "somebody-else@example.test";
     registerGenerator(stubGenerator());
-    expect((await start({ authorization: `Bearer ${token}` }, { specId: spec.id })).status).toBe(404);
+    expect((await start({ authorization: `Bearer ${token}` }, { specId: spec.id })).status).toBe(402);
+    expect(sendSpy).not.toHaveBeenCalled();
   });
 });
 
