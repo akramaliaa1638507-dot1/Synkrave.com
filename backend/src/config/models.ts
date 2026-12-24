@@ -177,12 +177,19 @@ export function modelAllowedFor(id: unknown, tier: PlanTier): boolean {
   return model.allowedTiers === undefined || model.allowedTiers.includes(tier);
 }
 
-export function listPublicModels(tier?: PlanTier): Omit<ModelDefinition, "apiModelId" | "rates" | "allowedTiers">[] {
+export type PublicModel = Omit<ModelDefinition, "apiModelId" | "rates" | "allowedTiers"> & {
+  /** Set when this person's plan can't use the model: the lowest plan that can. */
+  readonly requiredPlan?: PlanTier;
+};
+
+/** The free plan sees every model, with the ones it can't use marked. Paid plans see only their own. */
+export function listPublicModels(tier?: PlanTier): PublicModel[] {
   const planDefault = tier === undefined ? DEFAULT_MODEL_ID : defaultModelFor(tier);
-  return MODELS.filter((model) => tier === undefined || model.allowedTiers === undefined || model.allowedTiers.includes(tier)).map(
-    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers: _allowedTiers, ...rest }) => ({
+  return MODELS.filter((model) => tier === undefined || tier === "free" || modelAllowedFor(model.id, tier)).map(
+    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers, ...rest }) => ({
       ...rest,
       recommended: rest.id === planDefault,
+      ...(tier === "free" && !modelAllowedFor(rest.id, tier) ? { requiredPlan: allowedTiers?.[0] } : {}),
     }),
   );
 }

@@ -13,6 +13,8 @@ export interface ModelDefinition {
   recommended: boolean;
   /** Can read photos. Missing or false: the camera is switched off for this model. */
   supportsImages?: boolean;
+  /** Set when the person's plan can't use this model: the lowest plan that can. */
+  requiredPlan?: "starter" | "pro" | "elite" | "enterprise";
 }
 
 export interface ModelCatalog {

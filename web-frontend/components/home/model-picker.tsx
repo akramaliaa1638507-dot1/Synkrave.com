@@ -4,6 +4,7 @@ import { Check, ChevronDown, Cpu } from "lucide-react";
 import { Dialog } from "radix-ui";
 import { useState } from "react";
 import type { ModelDefinition } from "@/lib/api/models";
+import { APP_LINKS } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
 /**
@@ -65,12 +66,17 @@ export function ModelPicker({
                     disabled={comingSoon}
                     aria-pressed={isSelected}
                     onClick={() => {
+                      if (model.requiredPlan !== undefined) {
+                        window.location.assign(APP_LINKS.plans);
+                        return;
+                      }
                       onSelect(model);
                       setOpen(false);
                     }}
                     className={cn(
                       "flex min-h-14 w-full items-center justify-between gap-3 rounded-xl border px-3.5 text-left outline-none focus-visible:ring-2 focus-visible:ring-ring",
                       comingSoon ? "opacity-50" : "hover:bg-accent",
+                      model.requiredPlan !== undefined && "text-muted-foreground",
                       isSelected && "border-brand",
                     )}
                   >
@@ -79,7 +85,11 @@ export function ModelPicker({
                       <span className="text-xs text-muted-foreground capitalize">{model.provider}</span>
                     </span>
                     <span className="flex items-center gap-2">
-                      {model.recommended ? (
+                      {model.requiredPlan !== undefined ? (
+                        <span className="rounded-lg border border-brand px-2 py-1 text-[9.5px] font-bold tracking-wider text-brand uppercase">
+                          {model.requiredPlan}
+                        </span>
+                      ) : model.recommended ? (
                         <span className="rounded-lg bg-primary px-2 py-1 text-[9.5px] font-bold tracking-wider text-primary-foreground">
                           RECOMMENDED
                         </span>

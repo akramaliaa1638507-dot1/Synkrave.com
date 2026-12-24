@@ -1,6 +1,6 @@
 import { eq } from "drizzle-orm";
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
-import { resetTables, seedUser } from "../helpers/testDb";
+import { resetTables, seedGrant, seedUser } from "../helpers/testDb";
 import { send, startApp, type TestServer } from "../helpers/server";
 
 vi.mock("../../src/db/client", async () => {
@@ -74,6 +74,7 @@ afterEach(() => {
 
 async function signedIn(email?: string) {
   const user = await seedUser(email === undefined ? {} : { email });
+  await seedGrant({ userId: user.id, amount: 100 });
   const { token } = await createSession(user.id, META);
   return { user, headers: { authorization: `Bearer ${token}` } };
 }
@@ -127,6 +128,14 @@ describe("POST /api/build/route", () => {
 });
 
 describe("POST /api/build/spec", () => {
+  it("refuses someone with no credits before any AI call", async () => {
+    const user = await seedUser();
+    const { token } = await createSession(user.id, META);
+    modeA({ enabled: true });
+    expect((await post("/api/build/spec", { authorization: `Bearer ${token}` }, { prompt: PROMPT })).status).toBe(402);
+    expect(generateBuildSpec).not.toHaveBeenCalled();
+  });
+
   it("makes and saves a spec, and records its tokens", async () => {
     const { user, headers } = await signedIn();
     modeA({ enabled: true, allowlist: user.id });

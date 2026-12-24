@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { checkTemplateAccess, MAX_CUSTOM_PROMPT_CHARS, resolvePrompt } from "../config/templates";
-import { DEFAULT_MODEL_ID, getRunnableModel } from "../config/models";
+import { defaultModelFor, getRunnableModel, modelAllowedFor } from "../config/models";
 import { getPlan } from "../config/plans";
 import { db, generationHistory, isUsableBlueprint } from "../db";
 import { generateBlueprint, generateKindBlueprint } from "../lib/anthropic";
@@ -61,9 +61,12 @@ router.post(
       );
     }
 
-    const runnableModel = getRunnableModel(input.model ?? DEFAULT_MODEL_ID);
+    const runnableModel = getRunnableModel(input.model ?? defaultModelFor(user.tier));
     if (runnableModel === undefined) {
       throw new HttpError(403, "model_unavailable", "This AI engine isn't available yet. Pick a different one.");
+    }
+    if (!modelAllowedFor(runnableModel.id, user.tier)) {
+      throw new HttpError(403, "model_not_on_plan", "This AI model isn't included in your plan. Pick a different one.");
     }
 
     await failStalePendingRuns(user.id);

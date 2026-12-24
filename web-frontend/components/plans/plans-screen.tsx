@@ -31,6 +31,14 @@ function features(plan: PublicPlan): string[] {
   ];
 }
 
+const TAGLINES: Record<PublicPlan["tier"], string> = {
+  free: "Try Synkrave with one blueprint.",
+  starter: "For first ideas and small projects.",
+  pro: "For people who build every week.",
+  elite: "For heavy use.",
+  enterprise: "For teams and high-volume use.",
+};
+
 function checkoutMessage(error: unknown): string {
   // While a plan has no store item set on the server, checkout answers 503 billing_not_configured.
   // That is expected, not a fault, so it gets a friendly sentence instead of the generic 5xx one.
@@ -80,26 +88,30 @@ export function PlansScreen({ user }: { user: AuthUser }) {
       )}
 
       {plans.data !== undefined && (
-        <div className="flex flex-col gap-3.5 md:grid md:grid-cols-2">
+        <div className="flex flex-col gap-5 md:grid md:grid-cols-2">
           {plans.data.map((plan) => {
             const isCurrent = plan.tier === user.tier;
             const tier = selfServeTier(plan);
             const busy = checkout.isPending && checkout.variables === tier;
             return (
-              <section key={plan.tier} className="flex flex-col gap-1.5 rounded-2xl border bg-card p-[18px]">
+              <section
+                key={plan.tier}
+                className={`flex flex-col rounded-3xl border bg-card p-6 ${plan.tier === "pro" ? "border-2 border-brand" : ""}`}
+              >
                 <div className="flex items-center justify-between">
-                  <h2 className="text-base font-bold">{plan.name}</h2>
+                  <h2 className="text-4xl font-bold tracking-tight">{plan.name}</h2>
                   {isCurrent && (
                     <span className="rounded-full border border-brand px-2 py-0.5 text-[11px] font-semibold text-brand">CURRENT</span>
                   )}
                 </div>
-                <p className="mt-1 text-2xl font-bold">
-                  {plan.tier === "enterprise" ? "Contact sales" : plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}
+                <p className="mt-3 text-lg">
+                  {plan.tier === "enterprise" ? "Custom" : plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly} / month`}
                 </p>
-                <ul className="mt-2 flex flex-col gap-2 text-sm">
+                <p className="mt-4 text-[15px] text-muted-foreground">{TAGLINES[plan.tier]}</p>
+                <ul className="mt-8 mb-4 flex flex-col gap-4 text-[15px] leading-6">
                   {features(plan).map((feature) => (
                     <li key={feature} className="flex gap-2">
-                      <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
+                      <Check aria-hidden="true" className="mt-0.5 size-5 shrink-0 text-brand" />
                       {feature}
                     </li>
                   ))}
@@ -107,15 +119,15 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                 {plan.tier === "enterprise" && !isCurrent && (
                   <a
                     href={`mailto:hello@synkrave.com?subject=Enterprise%20plan`}
-                    className="mt-2.5 inline-flex h-11 items-center justify-center rounded-md border text-sm font-semibold"
+                    className="mt-4 inline-flex h-12 items-center justify-center rounded-xl border text-base font-semibold"
                   >
                     Contact sales
                   </a>
                 )}
                 {!isCurrent && tier !== null && plan.tier !== "enterprise" && (
-                  <Button onClick={() => checkout.mutate(tier)} disabled={checkout.isPending} className="mt-2.5 h-11">
+                  <Button onClick={() => checkout.mutate(tier)} disabled={checkout.isPending} className="mt-4 h-12 rounded-xl text-base">
                     {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
-                    Upgrade
+                    Upgrade to {plan.name}
                   </Button>
                 )}
               </section>

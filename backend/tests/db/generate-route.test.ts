@@ -101,6 +101,16 @@ describe("access and validation", () => {
     expect(await getTokenBalance(user.id)).toBe(5);
   });
 
+  it("does not let the free plan use a paid model", async () => {
+    const { user, headers } = await signedIn("free", 0);
+    const res = await generate(headers, { templateId: FREE_TEMPLATE_ID, model: "claude-opus-5.6" });
+
+    expect(res.status).toBe(403);
+    expect(res.json.error.code).toBe("model_not_on_plan");
+    expect(await runsOf(user.id)).toHaveLength(0);
+    expect(await getTokenBalance(user.id)).toBe(0);
+  });
+
   it("rejects unknown fields and a wrong schemaVersion with 400", async () => {
     const { headers } = await signedIn("pro", 5);
     const extra = await generate(headers, { templateId: FREE_TEMPLATE_ID, tier: "elite" });

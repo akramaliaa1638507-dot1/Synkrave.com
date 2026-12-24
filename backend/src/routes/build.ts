@@ -136,6 +136,11 @@ router.post(
       throw new HttpError(403, "model_unavailable", "This AI engine isn't available yet. Pick a different one.");
     }
 
+    // Planning an app is a paid AI call, so it needs credits too. Free accounts make blueprints only.
+    if (!(await canAfford(user.id, 1))) {
+      throw new HttpError(402, "insufficient_credits", "Building apps is on paid plans. You can still create a free blueprint.");
+    }
+
     let generated: Awaited<ReturnType<typeof generateBuildSpec>>;
     try {
       generated = await generateBuildSpec(runnableModel.apiModelId, input.prompt, kind);
