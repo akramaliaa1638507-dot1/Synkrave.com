@@ -221,7 +221,9 @@ export function HomeScreen({ user }: { user: AuthUser }) {
       return;
     }
     if (prompt.trim() === "") {
-      setHint("Describe what you want to build first.");
+      setHint("Type your idea in the box above, then tap again.");
+      // Opens the keyboard, so the tap visibly does something.
+      document.querySelector("textarea")?.focus();
       return;
     }
     if (modeA.available && !asBlueprint) {
@@ -338,7 +340,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
           <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-3 overflow-hidden text-center md:hidden">
             {prompt === "" && (
               <>
-                <Image src="/logo-mark.png" alt="" width={72} height={65} priority className="opacity-90" />
+                <Image src="/logo-mark.png" alt="" width={72} height={65} priority className="opacity-90 [@media(max-height:760px)]:hidden" />
                 {greeting !== null && <p className="text-xl font-semibold tracking-tight">{greeting}</p>}
                 <p className="text-sm text-muted-foreground">Describe your idea. Build the full project, or get a blueprint first.</p>
               </>
