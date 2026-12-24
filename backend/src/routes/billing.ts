@@ -1,3 +1,4 @@
+import { MODELS, modelAllowedFor } from "../config/models";
 import { Router } from "express";
 import { z } from "zod/v4";
 import { getEnv } from "../config/env";
@@ -23,7 +24,11 @@ router.get(
   asyncHandler(async (_req, res) => {
     res.setHeader("Cache-Control", "public, max-age=300");
     res.json({
-      plans: TIER_ORDER.map((tier) => toPublicPlan(tier)),
+      plans: TIER_ORDER.map((tier) => ({
+        ...toPublicPlan(tier),
+        // Taken from the model catalog, so the plan card can't drift from what the server allows.
+        models: MODELS.filter((model) => model.status === "active" && modelAllowedFor(model.id, tier)).map((model) => model.label),
+      })),
     });
   }),
 );

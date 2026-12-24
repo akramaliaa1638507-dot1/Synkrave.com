@@ -75,6 +75,7 @@ export const MODELS: readonly ModelDefinition[] = [
     // Official API prices from platform.claude.com pricing page: $4 per million input tokens,
     // $20 per million output tokens. Newer tokenizer: about 30% more tokens for the same text.
     rates: { inputUsdPerMTok: 4, outputUsdPerMTok: 20 },
+    supportsImages: true,
   },
   {
     id: "claude-sonnet-5.6",
@@ -87,6 +88,7 @@ export const MODELS: readonly ModelDefinition[] = [
     // Official API prices from platform.claude.com pricing page: $2 per million input tokens,
     // $10 per million output tokens.
     rates: { inputUsdPerMTok: 2, outputUsdPerMTok: 10 },
+    supportsImages: true,
   },
   {
     id: "claude-fable-5.2",
@@ -111,6 +113,7 @@ export const MODELS: readonly ModelDefinition[] = [
     apiModelId: "claude-haiku-5-5",
     // Official API prices (up to 100,000 input tokens): $0.10 per million input, $0.50 per million output.
     rates: { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5 },
+    supportsImages: true,
   },
 ];
 

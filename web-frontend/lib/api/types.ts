@@ -15,6 +15,8 @@ export interface PublicPlan {
   priceUsdMonthly: number;
   priceUsdYearly: number | null;
   limit: { kind: "lifetime" | "monthly"; runs: number };
+  /** Model names this plan can use. Sent by GET /api/billing/plans only. */
+  models?: string[];
 }
 
 export interface Credits {

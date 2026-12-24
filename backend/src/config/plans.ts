@@ -11,7 +11,7 @@ import { getEnv } from "./env";
  * - pro:        1,200 credits per month. (Renamed from "growth" — the enum value on disk is
  *               now "pro", changed via `ALTER TYPE membership_tier RENAME VALUE 'growth'
  *               TO 'pro'` run directly in Neon.)
- * - elite:      4,000 credits per month, priority queue.
+ * - elite:      4,000 credits per month.
  * - enterprise: 25,000 credits per month at $299/mo, sold through the same self-serve
  *               Lemon Squeezy checkout as every other paid tier (see billing.ts).
  * A generation or an edit uses credits based on its size (weighted by
@@ -75,7 +75,7 @@ export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.fr
   elite: {
     tier: "elite",
     name: "Elite",
-    description: "4,000 credits per month, with priority queue.",
+    description: "4,000 credits per month, usable across every template.",
     priceUsdMonthly: 79,
     priceUsdYearly: 790,
     limit: { kind: "monthly", runs: 4000 },
