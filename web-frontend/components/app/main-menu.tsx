@@ -11,6 +11,7 @@ import {
   LoaderCircle,
   Layers,
   Menu,
+  Plus,
   Repeat,
   Smartphone,
   Users,
@@ -22,6 +23,7 @@ import { useRef, useState } from "react";
 import { HelperChat } from "@/components/helper/helper-chat";
 import { VoiceLanguageDialog } from "@/components/home/voice-language-dialog";
 import { UserAvatar } from "@/components/app/user-avatar";
+import { useSwipeClose } from "@/hooks/use-swipe-close";
 import { useProjects } from "@/hooks/use-projects";
 import type { AuthUser } from "@/lib/api/types";
 import type { ProjectSummary } from "@/lib/api/projects";
@@ -77,6 +79,7 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
   const helpRequested = useRef(false);
   const level = user.credits?.level ?? "ok";
   const close = () => setOpen(false);
+  const swipe = useSwipeClose("right", close);
 
   return (
     <>
@@ -110,6 +113,7 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
         <Dialog.Portal>
           <Dialog.Overlay className="fixed inset-0 z-50 bg-black/60 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
           <Dialog.Content
+            {...swipe}
             aria-describedby={undefined}
             onCloseAutoFocus={(event) => {
               if (helpRequested.current) {
@@ -117,7 +121,7 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
                 helpRequested.current = false;
               }
             }}
-            className="fixed inset-y-0 right-0 z-50 flex w-full flex-col overflow-y-auto lg:max-w-[360px] lg:border-l bg-background p-4 outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right"
+            className="fixed inset-y-0 right-0 z-50 flex w-[85%] max-w-[360px] flex-col overflow-y-auto border-l bg-background p-4 outline-none data-[state=closed]:animate-out data-[state=closed]:slide-out-to-right data-[state=open]:animate-in data-[state=open]:slide-in-from-right"
           >
             <Dialog.Title className="sr-only">Menu</Dialog.Title>
 
@@ -158,6 +162,10 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
             </Link>
 
             <div className="mt-2 flex flex-col border-t pt-2">
+              <Link href="/" onClick={close} className={ROW_CLASS}>
+                <Plus aria-hidden="true" className="size-[19px] text-muted-foreground" />
+                New project
+              </Link>
               <Link href={APP_LINKS.plans} onClick={close} className={ROW_CLASS}>
                 <CreditCard aria-hidden="true" className="size-[19px] text-muted-foreground" />
                 Plans

@@ -29,6 +29,8 @@ export function ModelPicker({
   const [open, setOpen] = useState(false);
   const selected = models.find((model) => model.id === selectedModelId) ?? models.find((model) => model.recommended);
 
+  // Only the free plan is sent locked models.
+  const locked = models.some((model) => model.requiredPlan !== undefined);
   return (
     <Dialog.Root open={open} onOpenChange={setOpen}>
       <Dialog.Trigger asChild>
@@ -85,9 +87,18 @@ export function ModelPicker({
                       <span className="text-xs text-muted-foreground capitalize">{model.provider}</span>
                     </span>
                     <span className="flex items-center gap-2">
+                      {model.costLevel !== undefined && (
+                        <span className="text-xs font-semibold text-muted-foreground" title="More $ uses more credits">
+                          {"$".repeat(model.costLevel)}
+                        </span>
+                      )}
                       {model.requiredPlan !== undefined ? (
                         <span className="rounded-lg border border-brand px-2 py-1 text-[9.5px] font-bold tracking-wider text-brand uppercase">
                           {model.requiredPlan}
+                        </span>
+                      ) : model.recommended && locked ? (
+                        <span className="rounded-lg border px-2 py-1 text-[9.5px] font-bold tracking-wider uppercase">
+                          Free · Blueprint only
                         </span>
                       ) : model.recommended ? (
                         <span className="rounded-lg bg-primary px-2 py-1 text-[9.5px] font-bold tracking-wider text-primary-foreground">

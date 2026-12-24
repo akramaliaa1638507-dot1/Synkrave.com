@@ -4,6 +4,7 @@ import { X } from "lucide-react";
 import { Dialog } from "radix-ui";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button";
+import { useSwipeClose } from "@/hooks/use-swipe-close";
 import { cn } from "@/lib/utils";
 
 /**
@@ -32,11 +33,13 @@ export function Sheet({
   children: ReactNode;
   className?: string;
 }) {
+  const swipe = useSwipeClose("down", () => onOpenChange(false));
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="fixed inset-0 z-50 bg-background/80 data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:animate-in data-[state=open]:fade-in-0" />
         <Dialog.Content
+          {...swipe}
           {...(description === undefined ? { "aria-describedby": undefined } : {})}
           className={cn(
             "fixed z-50 flex max-h-[85dvh] flex-col gap-4 overflow-y-auto border bg-background p-4 outline-none",

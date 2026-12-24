@@ -60,6 +60,19 @@ export const WEBSITE_TEMPLATES: readonly TemplateDefinition[] = [
     icon: "heart",
   },
   {
+    id: "pharmacy-website",
+    title: "Pharmacy Website",
+    summary: "Services, opening hours, refill requests and store info.",
+    category: "website",
+    domain: "healthcare",
+    tags: ["healthcare", "pharmacy", "refill", "store"],
+    minTier: "free",
+    promptMode: "fixed",
+    prompt:
+      "Plan a website for a local pharmacy: a home page, a services page, a refill request form that asks only for a name, phone number and prescription reference, opening hours and location, delivery and pickup information, a health FAQ, a privacy notice page and a contact page. The website must not give medical advice, sell prescription medicines online or collect medical records.",
+    icon: "heart",
+  },
+  {
     id: "custom",
     title: "Custom Website Blueprint",
     summary: "Describe your own website in plain language.",

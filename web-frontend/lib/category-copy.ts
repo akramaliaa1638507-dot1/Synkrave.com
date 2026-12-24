@@ -27,7 +27,7 @@ export const CATEGORY_COPY: Record<BlueprintKind, CategoryCopy> = {
   },
   agent: {
     tab: "AI Agent",
-    subtitle: "Describe the assistant. We'll plan its role, tools, guardrails and handoffs.",
+    subtitle: "Describe the assistant. We'll plan its role, tools, limits and handoffs.",
     placeholder: "Describe the AI agent you want to build...",
     examples: [],
   },

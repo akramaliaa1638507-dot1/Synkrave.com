@@ -18,6 +18,24 @@ export const TEMPLATE_CATEGORIES = [
     icon: "globe",
   },
   {
+    id: "app",
+    label: "Mobile App Blueprint",
+    summary: "Screens, data and sign-in for an iPhone and Android app.",
+    icon: "smartphone",
+  },
+  {
+    id: "website_app",
+    label: "Website + App Blueprint",
+    summary: "One website and one phone app that share the same data.",
+    icon: "layers",
+  },
+  {
+    id: "web_platform",
+    label: "Web Platform Blueprint",
+    summary: "A website where people sign in to use their own data, such as portals and member areas.",
+    icon: "monitor",
+  },
+  {
     id: "automation",
     label: "AI Automation Blueprint",
     summary: "Triggers, steps, apps and error handling for a workflow that runs by itself.",
@@ -26,26 +44,8 @@ export const TEMPLATE_CATEGORIES = [
   {
     id: "agent",
     label: "AI Agent Blueprint",
-    summary: "Role, tools, guardrails and handoffs for an AI assistant.",
+    summary: "Role, tools, limits and handoffs for an AI assistant.",
     icon: "cpu",
-  },
-  {
-    id: "app",
-    label: "Mobile App Blueprint",
-    summary: "Screens, data and API routes for a React Native (Expo) app with a Node.js Express backend.",
-    icon: "smartphone",
-  },
-  {
-    id: "website_app",
-    label: "Website + App Blueprint",
-    summary: "A Next.js website and a React Native app that share one Node.js Express backend.",
-    icon: "layers",
-  },
-  {
-    id: "web_platform",
-    label: "Web Platform Blueprint",
-    summary: "A Next.js website with sign-in and stored data, served by one Node.js Express backend. No mobile app.",
-    icon: "monitor",
   },
 ] as const;
 

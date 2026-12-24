@@ -93,7 +93,7 @@ export const MODELS: readonly ModelDefinition[] = [
   {
     id: "claude-fable-5.2",
     label: "Claude Fable 5.2",
-    provider: "fable",
+    provider: "anthropic",
     status: "active",
     recommended: false,
     allowedTiers: ["pro", "elite", "enterprise"],
@@ -178,6 +178,8 @@ export function modelAllowedFor(id: unknown, tier: PlanTier): boolean {
 }
 
 export type PublicModel = Omit<ModelDefinition, "apiModelId" | "rates" | "allowedTiers"> & {
+  /** 1 (cheapest) to 4. The rates themselves stay on the server. */
+  readonly costLevel?: number;
   /** Set when this person's plan can't use the model: the lowest plan that can. */
   readonly requiredPlan?: PlanTier;
 };
@@ -186,8 +188,18 @@ export type PublicModel = Omit<ModelDefinition, "apiModelId" | "rates" | "allowe
 export function listPublicModels(tier?: PlanTier): PublicModel[] {
   const planDefault = tier === undefined ? DEFAULT_MODEL_ID : defaultModelFor(tier);
   return MODELS.filter((model) => tier === undefined || tier === "free" || modelAllowedFor(model.id, tier)).map(
-    ({ apiModelId: _apiModelId, rates: _rates, allowedTiers, ...rest }) => ({
+    ({ apiModelId: _apiModelId, rates, allowedTiers, ...rest }) => ({
       ...rest,
+      costLevel:
+        rates === undefined
+          ? undefined
+          : rates.outputUsdPerMTok <= 1
+            ? 1
+            : rates.outputUsdPerMTok <= 10
+              ? 2
+              : rates.outputUsdPerMTok <= 20
+                ? 3
+                : 4,
       recommended: rest.id === planDefault,
       ...(tier === "free" && !modelAllowedFor(rest.id, tier) ? { requiredPlan: allowedTiers?.[0] } : {}),
     }),

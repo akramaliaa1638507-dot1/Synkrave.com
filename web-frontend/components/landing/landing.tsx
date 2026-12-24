@@ -54,16 +54,16 @@ const KINDS = [
     boxes: 2,
     icon: Smartphone,
     title: "Mobile app",
-    text: "Screens, data and API routes for a React Native (Expo) app with a Node.js Express backend.",
+    text: "Screens, data and sign-in for an iPhone and Android app.",
   },
   {
     boxes: 3,
     icon: Layers,
     title: "Website and app",
-    text: "A Next.js website and a React Native app that share one Node.js Express backend.",
+    text: "One website and one phone app that share the same data.",
   },
   { boxes: 3, icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },
-  { boxes: 1, icon: Cpu, title: "AI agent", text: "Role, tools, guardrails and handoffs for an AI assistant." },
+  { boxes: 1, icon: Cpu, title: "AI agent", text: "Role, tools, limits and handoffs for an AI assistant." },
 ] as const;
 
 const FEATURES = [
