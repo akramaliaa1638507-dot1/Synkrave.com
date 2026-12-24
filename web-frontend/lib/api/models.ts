@@ -14,6 +14,8 @@ export interface ModelDefinition {
   /** Can read photos. Missing or false: the camera is switched off for this model. */
   supportsImages?: boolean;
   /** Set when the person's plan can't use this model: the lowest plan that can. */
+  /** 1 (cheapest) to 4, from the server's own rates. */
+  costLevel?: number;
   requiredPlan?: "starter" | "pro" | "elite" | "enterprise";
 }
 

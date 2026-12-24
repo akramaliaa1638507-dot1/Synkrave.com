@@ -50,6 +50,10 @@ router.post(
     if (input.tier === "enterprise") {
       throw new HttpError(409, "contact_sales", "Enterprise is arranged with our team. Email hello@synkrave.com to talk about a plan.");
     }
+    // A second checkout would add a second subscription next to the one already being charged.
+    if (user.tier !== "free") {
+      throw new HttpError(409, "already_subscribed", "You already have a plan. Email hello@synkrave.com to change it.");
+    }
     const variants = getPlanVariants(input.tier);
     const variantId = input.interval === "year" ? variants?.year : variants?.month;
 

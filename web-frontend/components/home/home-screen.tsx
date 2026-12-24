@@ -66,6 +66,7 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const models = useModels();
   const greeting = useGreeting(user.displayName);
   const keyboardHeight = useKeyboardHeight();
+  const [blueprintPressed, setBlueprintPressed] = useState(false);
   const [modelChoice, setModelChoice] = useState<string | null>(null);
   const modelList = models.data?.models ?? [];
   const busy = generation.isBusy || startBuild.isPending;
@@ -400,7 +401,16 @@ export function HomeScreen({ user }: { user: AuthUser }) {
           <Button
             size="lg"
             disabled={selected === null || busy || checkingKind || reading || photos.preparing}
-            onClick={() => void submit()}
+            variant={user.tier === "free" || blueprintPressed ? "outline" : "default"}
+            onClick={() => {
+              // A free account can't build, so this button opens the plans instead.
+              if (user.tier === "free" && modeA.available && selected?.promptMode === "freeform") {
+                window.location.assign("/plans");
+                return;
+              }
+              setBlueprintPressed(false);
+              void submit();
+            }}
             aria-busy={busy || checkingKind || reading}
             className="h-12 w-full shrink-0 rounded-xl text-base"
           >
@@ -408,16 +418,21 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             {reading
               ? "Reading your photos"
               : modeA.available && selected?.promptMode === "freeform"
-                ? "Build Full Project"
+                ? user.tier === "free"
+                  ? "🔒 Build Full Project · Paid plan"
+                  : "Build Full Project"
                 : "Blueprint Only"}
           </Button>
 
           {modeA.available && selected?.promptMode === "freeform" && (
             <Button
               size="lg"
-              variant="outline"
+              variant={user.tier === "free" || blueprintPressed ? "default" : "outline"}
               disabled={selected === null || busy || checkingKind || reading || photos.preparing}
-              onClick={() => void submit(true)}
+              onClick={() => {
+                setBlueprintPressed(true);
+                void submit(true);
+              }}
               className="h-12 w-full shrink-0 rounded-xl text-base"
             >
               Blueprint Only

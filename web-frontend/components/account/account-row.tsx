@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
 const ROW_CLASS =
-  "flex min-h-12 w-full items-center gap-3 rounded-lg px-2 text-left text-[14.5px] font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
+  "flex min-h-11 w-full items-center gap-3 rounded-lg px-2 text-left text-[14.5px] font-medium outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
 
 interface AccountRowProps {
   /** Pass the icon as an element, for example <LogOut aria-hidden="true" className="size-[17px]" />. */

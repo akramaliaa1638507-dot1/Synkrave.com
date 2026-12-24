@@ -1,13 +1,14 @@
 "use client";
 
-import { ArrowLeft, FileText, LifeBuoy, Lock, LogOut, MessageSquare, Settings, ShieldOff, Trash2, TrendingUp } from "lucide-react";
+import { ArrowLeft, FileText, LifeBuoy, Lock, LogOut, MessageSquare, Settings, Trash2, TrendingUp } from "lucide-react";
 import Link from "next/link";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { AccountRow } from "@/components/account/account-row";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { FeedbackForm } from "@/components/account/feedback-form";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { Button } from "@/components/ui/button";
+import { Sheet } from "@/components/ui/sheet";
 import { useLogoutAll } from "@/hooks/use-account-actions";
 import { useLogout } from "@/hooks/use-auth-actions";
 import { describeApiError } from "@/lib/api/describe-error";
@@ -16,8 +17,6 @@ import { APP_LINKS } from "@/lib/app-links";
 import { BRAND } from "@/lib/brand";
 import { limitOf, priceOf, tierBadgeClass } from "@/lib/plan-display";
 import { cn } from "@/lib/utils";
-
-const CONFIRM_WINDOW_MS = 4000;
 
 /**
  * The Account page, ported from mobile-app/app/account.tsx: who is signed in, the plan, the routine
@@ -30,8 +29,7 @@ const CONFIRM_WINDOW_MS = 4000;
 export function AccountScreen({ user }: { user: AuthUser }) {
   const logout = useLogout();
   const logoutAll = useLogoutAll();
-  const [confirmAll, setConfirmAll] = useState(false);
-  const confirmTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [logoutOpen, setLogoutOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
 
@@ -39,20 +37,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
   const displayName = user.displayName?.trim() || user.email.split("@")[0] || user.email;
   const signOutError = logout.isError ? logout.error : logoutAll.isError ? logoutAll.error : null;
 
-  const handleLogoutAll = () => {
-    if (logoutAll.isPending) return;
-    if (!confirmAll) {
-      setConfirmAll(true);
-      confirmTimer.current = setTimeout(() => setConfirmAll(false), CONFIRM_WINDOW_MS);
-      return;
-    }
-    if (confirmTimer.current !== null) clearTimeout(confirmTimer.current);
-    setConfirmAll(false);
-    logoutAll.mutate();
-  };
-
   const openFeedback = () => {
-    setDeleteOpen(false);
     setFeedbackOpen(true);
   };
 
@@ -62,7 +47,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
   };
 
   return (
-    <div className="flex flex-col gap-5 pb-10">
+    <div className="flex flex-col gap-3 pb-4">
       <div className="relative flex h-10 items-center justify-center">
         <Link
           href="/"
@@ -75,7 +60,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
       </div>
 
       <div className="flex items-center gap-3.5">
-        <UserAvatar user={user} className={cn("size-[60px] text-lg", tierBadgeClass(user.tier).split(" ")[0])} />
+        <UserAvatar user={user} className={cn("size-11 text-base", tierBadgeClass(user.tier).split(" ")[0])} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           <p className="truncate text-[19px] font-bold">{displayName}</p>
           <p className="truncate text-sm text-muted-foreground">{user.email}</p>
@@ -92,9 +77,9 @@ export function AccountScreen({ user }: { user: AuthUser }) {
             {user.plan.name}
           </span>
         </div>
-        <p className="mt-1.5 text-[22px] font-bold">{priceOf(user.plan)}</p>
+        <p className="text-xl font-bold">{priceOf(user.plan)}</p>
         <p className="text-[13px] text-muted-foreground">{limitOf(user.plan)}</p>
-        <Button asChild variant={isFree ? "default" : "outline"} className={cn("mt-3 h-11", !isFree && "w-fit text-brand")}>
+        <Button asChild variant={isFree ? "default" : "outline"} className={cn("mt-2 h-11", !isFree && "w-fit text-brand")}>
           <Link href={APP_LINKS.plans}>
             {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
             {isFree ? "Upgrade" : "Manage plan"}
@@ -106,7 +91,6 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         <AccountRow
           icon={<LifeBuoy aria-hidden="true" className="size-[17px]" />}
           label="Contact support"
-          sublabel={BRAND.supportEmail}
           href={`mailto:${BRAND.supportEmail}?subject=Support%20request`}
         />
         <AccountRow icon={<MessageSquare aria-hidden="true" className="size-[17px]" />} label="Send feedback" onClick={openFeedback} />
@@ -114,18 +98,9 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         <AccountRow icon={<Lock aria-hidden="true" className="size-[17px]" />} label="Privacy Policy" href={BRAND.privacyUrl} />
         <AccountRow
           icon={<LogOut aria-hidden="true" className="size-[17px]" />}
-          label={logout.isPending ? "Logging out…" : "Log out"}
-          onClick={() => {
-            if (!logout.isPending) logout.mutate();
-          }}
-          disabled={logout.isPending}
-        />
-        <AccountRow
-          icon={<ShieldOff aria-hidden="true" className="size-[17px]" />}
-          label={logoutAll.isPending ? "Logging out…" : confirmAll ? "Tap again to log out everywhere" : "Log out of all devices"}
-          onClick={handleLogoutAll}
-          tone={confirmAll ? "warning" : "default"}
-          disabled={logoutAll.isPending}
+          label={logout.isPending || logoutAll.isPending ? "Logging out…" : "Log out"}
+          onClick={() => setLogoutOpen(true)}
+          disabled={logout.isPending || logoutAll.isPending}
         />
       </section>
 
@@ -137,29 +112,46 @@ export function AccountScreen({ user }: { user: AuthUser }) {
 
       {feedbackOpen && <FeedbackForm onClose={() => setFeedbackOpen(false)} />}
 
-      <section className="mt-2 flex flex-col gap-2.5">
-        <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">DANGER ZONE</p>
-        {deleteOpen ? (
-          <DeleteAccountForm onCancel={() => setDeleteOpen(false)} />
-        ) : (
-          <>
-            <Button
-              variant="outline"
-              onClick={openDelete}
-              disabled={!isFree}
-              className="h-11 w-fit border-destructive text-destructive hover:text-destructive"
-            >
-              <Trash2 aria-hidden="true" className="size-4" />
-              Delete account
-            </Button>
-            <p className="max-w-[340px] text-[12.5px] leading-[17px] text-muted-foreground">
-              {isFree
-                ? "This permanently removes your account and all of its data. This cannot be undone."
-                : "Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends."}
-            </p>
-          </>
+      <section className="flex flex-col gap-2">
+        <p className="text-[11px] font-semibold tracking-[0.18em] text-destructive">DANGER ZONE</p>
+        <Button
+          variant="outline"
+          onClick={openDelete}
+          disabled={!isFree}
+          className="h-11 w-full border-destructive text-destructive hover:text-destructive"
+        >
+          <Trash2 aria-hidden="true" className="size-4" />
+          Delete account
+        </Button>
+        {!isFree && (
+          <p className="text-[12.5px] leading-[17px] text-muted-foreground">
+            Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends.
+          </p>
         )}
       </section>
+
+      <Sheet open={logoutOpen} onOpenChange={setLogoutOpen} title="Log out">
+        {[
+          { label: "Log out of this device only", run: () => logout.mutate() },
+          { label: "Log out of all devices", run: () => logoutAll.mutate() },
+        ].map((option) => (
+          <Button
+            key={option.label}
+            variant="outline"
+            className="h-12 shrink-0"
+            onClick={() => {
+              setLogoutOpen(false);
+              option.run();
+            }}
+          >
+            {option.label}
+          </Button>
+        ))}
+      </Sheet>
+
+      <Sheet open={deleteOpen} onOpenChange={setDeleteOpen} title="Delete your account">
+        <DeleteAccountForm onCancel={() => setDeleteOpen(false)} />
+      </Sheet>
     </div>
   );
 }
