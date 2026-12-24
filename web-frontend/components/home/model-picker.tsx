@@ -97,7 +97,9 @@ export function ModelPicker({
                           {model.requiredPlan}
                         </span>
                       ) : model.recommended && locked ? (
-                        <span className="rounded-lg border px-2 py-1 text-[9.5px] font-bold tracking-wider uppercase">Free · Blueprint only</span>
+                        <span className="rounded-lg border px-2 py-1 text-[9.5px] font-bold tracking-wider uppercase">
+                          Free · Blueprint only
+                        </span>
                       ) : model.recommended ? (
                         <span className="rounded-lg bg-primary px-2 py-1 text-[9.5px] font-bold tracking-wider text-primary-foreground">
                           RECOMMENDED
