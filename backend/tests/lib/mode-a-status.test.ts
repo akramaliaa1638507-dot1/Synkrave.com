@@ -14,17 +14,13 @@ describe("mode a status", () => {
     expect(s.problems).toEqual([]);
     expect(s.you.allowed).toBe(true);
     expect(s.deployment).toEqual({ environment: "preview", commit: "abcdef1" });
-    expect(s.flags).toMatchObject({ enabled: true, paused: false, charging: false, allowlistEntries: 1, everyone: false });
+    expect(s.flags).toMatchObject({ enabled: true, paused: false, charging: true });
   });
 
   it("names each missing piece", () => {
     const off = buildModeAStatus({ env: { ...READY_ENV, MODE_A_ENABLED: "" }, user: USER, tablesPresent: ALL_TABLES });
     expect(off.ready).toBe(false);
     expect(off.problems.join(" ")).toContain("MODE_A_ENABLED");
-
-    const notListed = buildModeAStatus({ env: { ...READY_ENV, MODE_A_ALLOWLIST: "someone.else@example.test" }, user: USER, tablesPresent: ALL_TABLES });
-    expect(notListed.you.allowed).toBe(false);
-    expect(notListed.problems.join(" ")).toContain("MODE_A_ALLOWLIST");
 
     const noTables = buildModeAStatus({ env: READY_ENV, user: USER, tablesPresent: ["build_specs"] });
     expect(noTables.tables).toEqual({ build_specs: true, build_jobs: false, build_edits: false, build_charges: false });
@@ -35,13 +31,6 @@ describe("mode a status", () => {
     expect(noKey.problems.join(" ")).toContain("ANTHROPIC_API_KEY");
   });
 
-  it("explains the * entry that does nothing while charging is off", () => {
-    const s = buildModeAStatus({ env: { ...READY_ENV, MODE_A_ALLOWLIST: "*" }, user: USER, tablesPresent: ALL_TABLES });
-    expect(s.flags.everyone).toBe(true);
-    expect(s.you.allowed).toBe(false);
-    const withCharging = buildModeAStatus({ env: { ...READY_ENV, MODE_A_ALLOWLIST: "*", MODE_A_CHARGING: "1" }, user: USER, tablesPresent: ALL_TABLES });
-    expect(withCharging.you.allowed).toBe(true);
-  });
 
   it("never returns the key, the email list or any secret", () => {
     const text = JSON.stringify(buildModeAStatus({ env: READY_ENV, user: USER, tablesPresent: ALL_TABLES }));

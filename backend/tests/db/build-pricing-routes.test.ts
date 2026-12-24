@@ -110,14 +110,14 @@ describe("GET /api/build/pricing", () => {
     expect((await send(server.baseUrl, "/api/build/pricing", { headers: { authorization: `Bearer ${token}` } })).status).toBe(404);
   });
 
-  it("shows ceilings, says nobody is charged, and never shows a typical price", async () => {
+  it("shows ceilings, says people are charged, and never shows a typical price", async () => {
     const user = await seedUser({ tier: "pro" });
     const { token } = await createSession(user.id, META);
     process.env.MODE_A_ENABLED = "1";
     process.env.MODE_A_ALLOWLIST = user.id;
     const res = await send(server.baseUrl, "/api/build/pricing", { headers: { authorization: `Bearer ${token}` } });
     expect(res.status).toBe(200);
-    expect(res.json).toMatchObject({ success: true, charging: "off", basis: "ceiling", margin: 2 });
+    expect(res.json).toMatchObject({ success: true, charging: "on", basis: "ceiling", margin: 2 });
     expect(res.json.maxCreditsPerBuild).toBeGreaterThan(res.json.maxCreditsPerFix);
     expect(res.json.maxFixesPerBuild).toBe(40);
     expect(res.json.typicalCredits).toBeUndefined();
