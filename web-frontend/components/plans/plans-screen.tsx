@@ -1,6 +1,6 @@
 "use client";
 
-import { ArrowLeft, LoaderCircle } from "lucide-react";
+import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
 import { Button } from "@/components/ui/button";
 import { useCheckout, usePlans } from "@/hooks/use-plans";
@@ -12,6 +12,22 @@ import type { AuthUser, PublicPlan } from "@/lib/api/types";
 /** Every paid plan is sold through the same Upgrade flow. Only the free plan has no button. */
 function selfServeTier(plan: PublicPlan): SelfServeTier | null {
   return plan.tier === "free" ? null : plan.tier;
+}
+
+/** Only things the app really does. Add a line here after the feature exists, not before. */
+function features(plan: PublicPlan): string[] {
+  const credits =
+    plan.tier === "free"
+      ? "1 free blueprint, one time"
+      : plan.tier === "enterprise"
+        ? "Custom credits for teams and high-volume use"
+        : `${plan.limit.runs.toLocaleString("en-US")} credits per month`;
+  return [
+    credits,
+    "All templates",
+    ...(plan.models?.length ? [`Models: ${plan.models.join(", ")}`] : []),
+    ...(plan.tier === "free" ? [] : ["Build from photos"]),
+  ];
 }
 
 function checkoutMessage(error: unknown): string {
@@ -79,7 +95,14 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                 <p className="mt-1 text-2xl font-bold">
                   {plan.tier === "enterprise" ? "Contact sales" : plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}
                 </p>
-                <p className="text-[13px] leading-[18px] text-muted-foreground">{plan.description}</p>
+                <ul className="mt-2 flex flex-col gap-2 text-sm">
+                  {features(plan).map((feature) => (
+                    <li key={feature} className="flex gap-2">
+                      <Check aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-brand" />
+                      {feature}
+                    </li>
+                  ))}
+                </ul>
                 {plan.tier === "enterprise" && !isCurrent && (
                   <a
                     href={`mailto:hello@synkrave.com?subject=Enterprise%20plan`}
