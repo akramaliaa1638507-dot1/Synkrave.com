@@ -55,6 +55,9 @@ export interface EditCharge {
  */
 export const PROFIT_MARGIN_MULTIPLIER = 2;
 
+/** Elite pays a lower margin, so each of its credits buys 25% more AI use than at 2x. */
+export const ELITE_MARGIN_MULTIPLIER = 1.6;
+
 const TOKENS_PER_MTOK = 1_000_000;
 /** Absorbs floating-point noise so an exact whole number of credits is not rounded up by one. */
 const CEIL_EPSILON = 1e-9;
@@ -173,7 +176,7 @@ export function computeEditCharge(apiModelId: string, usage: EditTokenUsage, tie
   const usdPerCredit = tier === undefined ? getUsdPerCredit() : getUsdPerCreditForTier(tier);
 
   const providerCost = (usage.inputTokens * rate.inputUsdPerMTok + usage.outputTokens * rate.outputUsdPerMTok) / TOKENS_PER_MTOK;
-  const charged = providerCost * PROFIT_MARGIN_MULTIPLIER;
+  const charged = providerCost * (tier === "elite" ? ELITE_MARGIN_MULTIPLIER : PROFIT_MARGIN_MULTIPLIER);
 
   // Wallet credits are whole numbers. Round UP so we never undercharge, with a floor of one
   // credit for any run that actually used tokens.

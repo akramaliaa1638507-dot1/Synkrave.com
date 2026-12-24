@@ -27,6 +27,7 @@ function features(plan: PublicPlan): string[] {
     "All templates",
     ...(plan.models?.length ? [`Models: ${plan.models.join(", ")}`] : []),
     ...(plan.tier === "free" ? [] : ["Build from photos"]),
+    ...(plan.tier === "elite" ? ["25% more from each credit on edits, fixes and photo reading"] : []),
   ];
 }
 
