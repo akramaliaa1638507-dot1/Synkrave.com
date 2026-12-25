@@ -53,6 +53,12 @@ const KINDS = [
   { boxes: 1, icon: Globe, title: "Website", text: "Pages, sections, forms and a content plan for a public website." },
   {
     boxes: 2,
+    icon: Monitor,
+    title: "Web platform",
+    text: "A website where people sign in to use their own data, such as portals and member areas.",
+  },
+  {
+    boxes: 2,
     icon: Smartphone,
     title: "Mobile app",
     text: "Screens, data and sign-in for an iPhone and Android app.",
@@ -63,14 +69,8 @@ const KINDS = [
     title: "Website and app",
     text: "One website and one phone app that share the same data.",
   },
-  {
-    boxes: 2,
-    icon: Monitor,
-    title: "Web platform",
-    text: "A website where people sign in to use their own data, such as portals and member areas.",
-  },
-  { boxes: 3, icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },
   { boxes: 1, icon: Cpu, title: "AI agent", text: "Role, tools, limits and handoffs for an AI assistant." },
+  { boxes: 3, icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },
 ] as const;
 
 const FEATURES = [
@@ -306,8 +306,8 @@ export function Landing() {
                 Turn a rough idea into a build-ready plan.
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, web
-                platform, mobile app, automation or AI agent. Change it, then download it or push it to your own repository.
+                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, web platform, mobile
+                app, automation or AI agent. Change it, then download it or push it to your own repository.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link href="/signin" className={PRIMARY_BUTTON}>
