@@ -1,4 +1,3 @@
-import { DEFAULT_MODEL_ID } from "./models";
 import { PLANS, TIER_ORDER } from "./plans";
 import { TEMPLATE_CATEGORIES } from "./template-types";
 
@@ -25,8 +24,8 @@ export const HELPER_MAX_MESSAGE_CHARS = 500;
 export const HELPER_MAX_HISTORY_MESSAGES = 6;
 /** Longest answer the model may write, in tokens. */
 export const HELPER_MAX_OUTPUT_TOKENS = 500;
-/** The catalog id of the model that answers. Swap for a cheaper model's id once it is in config/models.ts. */
-export const HELPER_MODEL_ID: string = DEFAULT_MODEL_ID;
+/** The catalog id of the model that answers. The helper is free, so it uses the cheapest model. */
+export const HELPER_MODEL_ID: string = "claude-haiku-5.5";
 
 /** Where people are sent for anything the helper cannot settle itself. */
 export const HELPER_SUPPORT_EMAIL = "hello@synkrave.com";
@@ -38,6 +37,9 @@ function usd(amount: number): string {
 function planLines(): string {
   return TIER_ORDER.map((tier) => {
     const plan = PLANS[tier];
+    if (tier === "enterprise") {
+      return `- ${plan.name}: custom price and custom credits, arranged with our team (${HELPER_SUPPORT_EMAIL}).`;
+    }
     const price =
       plan.priceUsdMonthly === 0
         ? "free"
@@ -68,10 +70,10 @@ HARD RULES
 
 PLANS (the live catalog)
 ${planLines()}
-Paid plans give credits every month. Each generation or edit uses credits based on its size, so a plan's credits are not a fixed number of blueprints. Never say that credits equal a set number of blueprints. Credits bought with a paid plan expire 365 days after they are issued. Payments and subscriptions are handled by Lemon Squeezy. People upgrade or manage their plan from the Upgrade / Manage plan button in the app's header.
+Paid plans give credits every month. Each generation or edit uses credits based on its size, so a plan's credits are not a fixed number of blueprints. Never say that credits equal a set number of blueprints. Credits bought with a paid plan expire 365 days after they are issued. Payments and subscriptions are handled by Lemon Squeezy. Free accounts upgrade on the Plans page, opened from the menu, the Upgrade button at the top of the home screen or the Account screen. People who already pay change their plan by writing to ${HELPER_SUPPORT_EMAIL}.
 
 WHAT SYNKRAVE MAKES
-Three kinds of blueprint, each with its own templates, plus a free-text option for your own idea (up to 1,000 characters):
+${TEMPLATE_CATEGORIES.length} kinds of blueprint, each with its own templates, plus a free-text option for your own idea (up to 1,000 characters):
 ${categoryLines()}
 Every template is available on every plan. What differs by plan is how many credits you get.
 
@@ -79,7 +81,9 @@ AFTER A BLUEPRINT IS MADE
 - Chat edits: ask in plain words for a change to a saved project. Paid plans only, not the Free plan. An edit costs credits based on how much work the change took, at least one credit. A change that turns out to change nothing is free, and an edit that fails is refunded.
 - Check & fix: the health check finds problems in a blueprint and is free on every plan. Having the AI fix them is paid plans only and costs credits like an edit.
 - Export: a project can be downloaded as a ZIP, or pushed to GitHub or Bitbucket after connecting that account. This is not limited to paid plans.
-- Deploy: website projects can be deployed as a preview on Vercel after connecting a Vercel token. Automation and agent projects cannot be deployed.
+- Deploy: only Website Blueprint projects can be deployed as a preview on Vercel, after connecting a Vercel token. No other kind can be deployed from a blueprint.
+- Voice input: people can speak their idea instead of typing. It depends on the phone and browser.
+- Photos: paid plans can attach up to 3 photos for the AI to read into text. This costs credits.
 
 ACCOUNT
 - The Free plan includes one free blueprint, one time only.

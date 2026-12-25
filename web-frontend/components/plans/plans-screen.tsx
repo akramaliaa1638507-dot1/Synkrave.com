@@ -131,7 +131,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                     // A second checkout would start a second subscription, so paid accounts change plans with us.
                     <a
                       href={`mailto:hello@synkrave.com?subject=Upgrade%20to%20${plan.name}`}
-                      className="mt-4 inline-flex h-12 items-center justify-center rounded-xl border text-base font-semibold"
+                      className="mt-4 inline-flex h-12 items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/90"
                     >
                       Upgrade to {plan.name}
                     </a>

@@ -16,7 +16,7 @@ import { buildSpecLimiter, buildStartLimiter, dailySpendGate, pauseGate } from "
 import { jobCostCapMicroUsd } from "../codegen/limits";
 import { buildTargetsForKind, BLUEPRINT_KINDS, BUILD_TARGETS, type BuildSpecKind, type BuildTarget } from "../codegen/spec-schema";
 import { getBuildSpecForUser, saveBuildSpec } from "../codegen/spec-store";
-import { DEFAULT_MODEL_ID, getRunnableModel } from "../config/models";
+import { defaultModelFor, getRunnableModel } from "../config/models";
 import { buildFiles, buildJobs } from "../db/schema/build-jobs";
 import { db } from "../db";
 import { detectKind, MIN_DETECT_CHARS } from "../lib/detect-kind";
@@ -131,7 +131,7 @@ router.post(
       throw new HttpError(422, "kind_unclear", "Say whether this is a website, a mobile app, an AI agent or an automation.");
     }
 
-    const runnableModel = getRunnableModel(input.model ?? DEFAULT_MODEL_ID);
+    const runnableModel = getRunnableModel(input.model ?? defaultModelFor(user.tier));
     if (runnableModel === undefined) {
       throw new HttpError(403, "model_unavailable", "This AI engine isn't available yet. Pick a different one.");
     }

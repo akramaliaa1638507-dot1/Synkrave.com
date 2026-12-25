@@ -137,7 +137,7 @@ export function PlainShell({ children, tabs = false, user }: { children: ReactNo
             <TopNav />
           </header>
         )}
-        <main className={cn("flex-1 pt-3 pb-4 md:pb-10", tabs && "min-h-0 overflow-y-auto md:overflow-visible")}>{children}</main>
+        <main className={cn("flex-1 md:pt-3 md:pb-10", tabs ? "pt-1 pb-2" : "pt-3 pb-4", tabs && "min-h-0 overflow-y-auto md:overflow-visible")}>{children}</main>
         {tabs && <BottomTabs user={user} />}
       </div>
     </div>

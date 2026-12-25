@@ -147,7 +147,7 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
               maxLength={HELPER_MAX_MESSAGE_CHARS}
               rows={1}
               aria-label="Your question"
-              placeholder="Ask about plans, credits, templates..."
+              placeholder="Ask a question..."
               className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-input bg-card px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-60"
             />
             <Button onClick={submit} disabled={!canSend} aria-label="Send" className="size-11 rounded-full p-0">

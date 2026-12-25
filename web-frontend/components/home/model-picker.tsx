@@ -7,6 +7,14 @@ import type { ModelDefinition } from "@/lib/api/models";
 import { APP_LINKS } from "@/lib/app-links";
 import { cn } from "@/lib/utils";
 
+/** One line under each model name. A model missing here just shows no line. */
+const DESCRIPTIONS: Record<string, string> = {
+  "claude-fable-5.2": "For your toughest projects. Uses the most credits",
+  "claude-opus-5.6": "For complex, detailed builds",
+  "claude-sonnet-5.6": "Good quality, fewer credits",
+  "claude-haiku-5.5": "Fastest, lowest credit use",
+};
+
 /**
  * The model chooser, ported from mobile-app/components/ModelPicker.tsx: a small pill that shows the
  * chosen model and opens a bottom sheet with every model. Models marked "coming soon" cannot be
@@ -82,11 +90,11 @@ export function ModelPicker({
                       isSelected && "border-brand",
                     )}
                   >
-                    <span className="flex flex-col gap-0.5">
+                    <span className="flex min-w-0 flex-col gap-0.5 py-2">
                       <span className="text-[15px] font-bold">{model.label}</span>
-                      <span className="text-xs text-muted-foreground capitalize">{model.provider}</span>
+                      <span className="text-xs text-muted-foreground">{DESCRIPTIONS[model.id]}</span>
                     </span>
-                    <span className="flex items-center gap-2">
+                    <span className="flex shrink-0 items-center gap-2">
                       {model.costLevel !== undefined && (
                         <span className="text-xs font-semibold text-muted-foreground" title="More $ uses more credits">
                           {"$".repeat(model.costLevel)}

@@ -25,3 +25,9 @@ Only web-frontend/hooks/use-voice-input.ts changed (plus this file and the brief
 
 ## Addendum 2026-12-19 (b): forget the server choice when the server is off
 web-frontend/hooks/use-voice-input.ts: new forgetServer(), called when transcribeAudio fails with ApiError code voice_unavailable. Stamp is now voice-2026-12-19-c. Tested: syntax check only. NOT tested: CI, a phone run. The earlier addendum's stamp (a) and the step-2 change (b) are superseded by this file.
+
+
+## Addendum 2026-12-25: owner list of fixes
+Helper knowledge (six kinds, website-only deploy, voice, photos, plan change wording, Enterprise by contact) and helper model Haiku 5.5. Recommended model per plan: free Haiku, starter Sonnet, pro Opus, elite and enterprise Fable; /api/build/spec follows it. Web: model descriptions, landing Web Platform card, white upgrade link for paid plans, shorter helper placeholder, compact Account page, menu close button hidden, Back closes the menu.
+Tested: syntax check only. NOT tested: typecheck, tests, build, a phone run, Fable as default.
+Open: an upgrade proration invoice grants no credits (lib/billing-sync.ts), so a plan changed mid-cycle gets no new credits until renewal.

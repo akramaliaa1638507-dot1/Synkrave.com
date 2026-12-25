@@ -47,7 +47,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 pb-4">
+    <div className="flex flex-col gap-2">
       <div className="relative flex h-10 items-center justify-center">
         <Link
           href="/"
@@ -68,7 +68,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         </div>
       </div>
 
-      <section className="flex flex-col gap-1 rounded-2xl border bg-card p-4">
+      <section className="flex flex-col gap-1 rounded-2xl border bg-card px-4 py-3">
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">CURRENT PLAN</p>
           <span
@@ -79,7 +79,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         </div>
         <p className="text-xl font-bold">{priceOf(user.plan)}</p>
         <p className="text-[13px] text-muted-foreground">{limitOf(user.plan)}</p>
-        <Button asChild variant={isFree ? "default" : "outline"} className={cn("mt-2 h-11", !isFree && "w-fit text-brand")}>
+        <Button asChild variant={isFree ? "default" : "outline"} className={cn("mt-1 h-10", !isFree && "w-fit text-brand")}>
           <Link href={APP_LINKS.plans}>
             {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
             {isFree ? "Upgrade" : "Manage plan"}
@@ -112,7 +112,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
 
       {feedbackOpen && <FeedbackForm onClose={() => setFeedbackOpen(false)} />}
 
-      <section className="flex flex-col gap-2">
+      <section className="flex flex-col gap-1">
         <p className="text-[11px] font-semibold tracking-[0.18em] text-destructive">DANGER ZONE</p>
         <Button
           variant="outline"

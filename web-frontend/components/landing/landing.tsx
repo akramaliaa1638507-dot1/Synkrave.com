@@ -1,4 +1,5 @@
 import {
+  Monitor,
   ArrowRight,
   Check,
   ChevronDown,
@@ -61,6 +62,12 @@ const KINDS = [
     icon: Layers,
     title: "Website and app",
     text: "One website and one phone app that share the same data.",
+  },
+  {
+    boxes: 2,
+    icon: Monitor,
+    title: "Web platform",
+    text: "A website where people sign in to use their own data, such as portals and member areas.",
   },
   { boxes: 3, icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },
   { boxes: 1, icon: Cpu, title: "AI agent", text: "Role, tools, limits and handoffs for an AI assistant." },
@@ -299,7 +306,7 @@ export function Landing() {
                 Turn a rough idea into a build-ready plan.
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, mobile
+                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, web platform, mobile
                 app, automation or AI agent. Change it, then download it or push it to your own repository.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
@@ -341,7 +348,7 @@ export function Landing() {
         <section className="border-t">
           <div className="mx-auto w-full max-w-5xl px-5 py-16">
             <h2 className="text-2xl font-semibold tracking-tight sm:text-3xl">What you can plan</h2>
-            <p className="mt-3 max-w-2xl text-muted-foreground">Five kinds of blueprint, each with ready-made templates to start from.</p>
+            <p className="mt-3 max-w-2xl text-muted-foreground">Six kinds of blueprint, each with ready-made templates to start from.</p>
             <ul className="mt-8 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {KINDS.map((kind) => (
                 <li key={kind.title} className="rounded-2xl border p-5">

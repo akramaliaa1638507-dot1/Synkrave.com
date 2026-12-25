@@ -122,10 +122,13 @@ const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(MODELS.map((mo
 /** The model /api/generate uses when the client doesn't specify one. */
 export const DEFAULT_MODEL_ID: string = MODELS.find((model) => model.recommended)?.id ?? MODELS[0].id;
 
-/** The model a plan starts with when the app does not name one. Starter starts on Sonnet 5.6. */
+/** The model a plan starts with when the app does not name one, shown as recommended. */
 const PLAN_DEFAULT_MODEL_ID: Partial<Record<PlanTier, string>> = {
   free: "claude-haiku-5.5",
   starter: "claude-sonnet-5.6",
+  pro: "claude-opus-5.6",
+  elite: "claude-fable-5.2",
+  enterprise: "claude-fable-5.2",
 };
 
 export function defaultModelFor(tier: PlanTier): string {
