@@ -164,7 +164,12 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
 
           <div className="flex shrink-0 gap-2 overflow-x-auto pb-2">
             {readyAnswers(plans.data).map((item) => (
-              <Button key={item.question} variant="outline" className="h-10 shrink-0 rounded-full text-[13px]" onClick={() => setReady(item)}>
+              <Button
+                key={item.question}
+                variant="outline"
+                className="h-10 shrink-0 rounded-full text-[13px]"
+                onClick={() => setReady(item)}
+              >
                 {item.question}
               </Button>
             ))}
