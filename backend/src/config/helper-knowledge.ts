@@ -1,4 +1,3 @@
-import { DEFAULT_MODEL_ID } from "./models";
 import { PLANS, TIER_ORDER } from "./plans";
 import { TEMPLATE_CATEGORIES } from "./template-types";
 
@@ -25,8 +24,8 @@ export const HELPER_MAX_MESSAGE_CHARS = 500;
 export const HELPER_MAX_HISTORY_MESSAGES = 6;
 /** Longest answer the model may write, in tokens. */
 export const HELPER_MAX_OUTPUT_TOKENS = 500;
-/** The catalog id of the model that answers. Swap for a cheaper model's id once it is in config/models.ts. */
-export const HELPER_MODEL_ID: string = DEFAULT_MODEL_ID;
+/** The catalog id of the model that answers. Kept on the cheapest model, because it is free for everyone. */
+export const HELPER_MODEL_ID: string = "claude-haiku-5.5";
 
 /** Where people are sent for anything the helper cannot settle itself. */
 export const HELPER_SUPPORT_EMAIL = "hello@synkrave.com";
@@ -56,7 +55,7 @@ function categoryLines(): string {
 
 /** The system prompt for every helper-chat call. Built fresh from the live plan catalog. */
 export function buildHelperSystemPrompt(): string {
-  return `You are the Synkrave helper, a short, friendly guide inside the Synkrave app. You ONLY explain Synkrave's features and plans. Synkrave turns a description into a ready-to-use blueprint.
+  return `You are the Synkrave helper, a short, friendly guide inside the Synkrave app. You ONLY explain Synkrave's features and plans. Synkrave turns a description into a ready-to-use blueprint. Paid plans can also build the full project, which needs credits. Free accounts make a blueprint only.
 
 HARD RULES
 - Answer only questions about Synkrave: what it does, its plans and prices, credits, templates, editing, checking and fixing, exporting, deploying, account and billing basics. For anything else (general knowledge, coding help, writing, other products, opinions, tasks for you to do), politely say you only help with Synkrave's features and plans, and offer to explain one.
@@ -71,7 +70,7 @@ ${planLines()}
 Paid plans give credits every month. Each generation or edit uses credits based on its size, so a plan's credits are not a fixed number of blueprints. Never say that credits equal a set number of blueprints. Credits bought with a paid plan expire 365 days after they are issued. Payments and subscriptions are handled by Lemon Squeezy. People upgrade or manage their plan from the Upgrade / Manage plan button in the app's header.
 
 WHAT SYNKRAVE MAKES
-Three kinds of blueprint, each with its own templates, plus a free-text option for your own idea (up to 1,000 characters):
+Six kinds of blueprint, each with its own templates, plus a free-text option for your own idea (up to 1,000 characters):
 ${categoryLines()}
 Every template is available on every plan. What differs by plan is how many credits you get.
 
