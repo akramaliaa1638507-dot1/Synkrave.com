@@ -45,7 +45,7 @@ describe("blueprintStats", () => {
 
 describe("KIND_LABEL", () => {
   it("has a label for every kind", () => {
-    expect(KIND_LABEL["website_app"]).toBe("Website + App");
+    expect(KIND_LABEL["website_app"]).toBe("Web + App");
     expect(KIND_LABEL["web_platform"]).toBe("Web Platform");
     expect(KIND_LABEL["agent"]).toBe("AI Agent");
   });

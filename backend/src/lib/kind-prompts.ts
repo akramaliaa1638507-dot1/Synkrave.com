@@ -145,17 +145,17 @@ Brief, design and stack
 
 const WEBSITE_APP_RULES = `This is a WEBSITE AND APP blueprint: one product with a Next.js website and a React Native (Expo) mobile app that share ONE Node.js Express backend. Describe the plan. Do not write code. The stack is fixed: web nextjs, app react_native_expo, backend node_express. Do not suggest other frameworks.
 
-Keep it compact so it fits: at most 6 pages, 16 sections, 8 screens, 24 blocks, 8 models and 24 endpoints, unless the description clearly needs more.
+Keep it compact so it fits: at most 8 pages, 20 sections, 8 screens, 24 blocks, 8 models and 24 endpoints, unless the description clearly needs more.
 
 Website (page_*, sec_*, form_*)
 - Pages: always a home page with path "/". Paths are lowercase with hyphens. in_nav is true only for main menu pages.
 - Sections: each belongs to one page through page_id. Open most pages with a hero. Use the type that fits (features, services, faq, cta, contact, pricing).
-- The website is the public face: marketing, information and sign-up. Forms (form_*) are only where a visitor sends something, and destination says where it goes.
+- The website is a full web platform as well as the public face: public pages for information and sign-up, and pages behind sign-in (for example /dashboard or /account) where people do their real work in the browser, plus admin pages for staff when the product needs them. These are ordinary pages. For a page behind sign-in, its sections describe what the person sees and does there.\n- The pages behind sign-in use the same models and endpoints as the app.\n- Forms (form_*) are only where a visitor or member sends something. destination says where it goes: use database when it is saved in the product's own data.
 
 App (screen_*, blk_*)
 - Screens: always a home screen with route "/". nav is "tab" for the three to five main screens, "stack" or "modal" for the rest. requires_login is true where a signed-in person is needed.
 - Blocks: each belongs to one screen through screen_id, from the top of the screen to the bottom. data_model is the model that feeds the block, or empty.
-- The app is for people who use the product day to day. Do not copy every page of the website into the app.
+- The app is for people who use the product day to day on their phone. It covers their main tasks, not the marketing pages or every admin page.
 
 One shared backend (model_*, api_*)
 - Models and endpoints exist once and serve both the website and the app. Each model has fields (name, type, required). Each endpoint has method, path like /api/orders or /api/orders/:id, purpose, auth (public, user or admin) and model_id.

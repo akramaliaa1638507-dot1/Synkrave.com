@@ -38,8 +38,8 @@ export const CATEGORY_COPY: Record<BlueprintKind, CategoryCopy> = {
     examples: [],
   },
   website_app: {
-    tab: "Website + App",
-    subtitle: "Describe the product. We'll plan a Next.js website and a mobile app that share one backend.",
+    tab: "Web + App",
+    subtitle: "Describe the product. We'll plan a web platform and a mobile app that share one backend.",
     placeholder: "Describe the website and the app you want to build...",
     examples: [],
   },

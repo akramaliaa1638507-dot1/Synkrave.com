@@ -58,16 +58,16 @@ const KINDS = [
     text: "A website where people sign in to use their own data, such as portals and member areas.",
   },
   {
+    boxes: 3,
+    icon: Layers,
+    title: "Web and app",
+    text: "A web platform with sign-in and dashboards, plus a phone app that shares the same data.",
+  },
+  {
     boxes: 2,
     icon: Smartphone,
     title: "Mobile app",
     text: "Screens, data and sign-in for an iPhone and Android app.",
-  },
-  {
-    boxes: 3,
-    icon: Layers,
-    title: "Website and app",
-    text: "One website and one phone app that share the same data.",
   },
   { boxes: 1, icon: Cpu, title: "AI agent", text: "Role, tools, limits and handoffs for an AI assistant." },
   { boxes: 3, icon: Repeat, title: "Automation", text: "Triggers, steps, apps and error handling for a workflow that runs by itself." },

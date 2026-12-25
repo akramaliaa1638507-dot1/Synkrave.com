@@ -31,3 +31,5 @@ web-frontend/hooks/use-voice-input.ts: new forgetServer(), called when transcrib
 Helper knowledge (six kinds, website-only deploy, voice, photos, plan change wording, Enterprise by contact) and helper model Haiku 5.5. Recommended model per plan: free Haiku, starter Sonnet, pro Opus, elite and enterprise Fable; /api/build/spec follows it. Web: model descriptions, landing Web Platform card, white upgrade link for paid plans, shorter helper placeholder, compact Account page, menu close button hidden, Back closes the menu.
 Tested: syntax check only. NOT tested: typecheck, tests, build, a phone run, Fable as default.
 Open: an upgrade proration invoice grants no credits (lib/billing-sync.ts), so a plan changed mid-cycle gets no new credits until renewal.
+
+Web + App: website_app renamed (id unchanged, no SQL); its prompt and 8 templates now plan signed-in pages on the web. Kind order: website, web_platform, website_app, app, agent, automation. NOT tested with a real generation.

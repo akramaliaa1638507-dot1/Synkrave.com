@@ -24,16 +24,16 @@ export const TEMPLATE_CATEGORIES = [
     icon: "monitor",
   },
   {
+    id: "website_app",
+    label: "Web + App Blueprint",
+    summary: "A web platform with sign-in and dashboards, plus a phone app that shares the same data.",
+    icon: "layers",
+  },
+  {
     id: "app",
     label: "Mobile App Blueprint",
     summary: "Screens, data and sign-in for an iPhone and Android app.",
     icon: "smartphone",
-  },
-  {
-    id: "website_app",
-    label: "Website + App Blueprint",
-    summary: "One website and one phone app that share the same data.",
-    icon: "layers",
   },
   {
     id: "agent",
