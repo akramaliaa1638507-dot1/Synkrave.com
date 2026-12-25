@@ -63,18 +63,18 @@ export type PlanTier = "free" | "starter" | "pro" | "elite" | "enterprise";
  */
 export const IMPLEMENTED_PROVIDERS: readonly ModelProvider[] = ["fable", "anthropic"];
 
+// Listed cheapest first: the picker and the plan cards show this order.
 export const MODELS: readonly ModelDefinition[] = [
   {
-    id: "claude-opus-5.6",
-    label: "Claude Opus 5.6",
+    id: "claude-haiku-5.5",
+    label: "Claude Haiku 5.5",
     provider: "anthropic",
     status: "active",
-    recommended: true,
-    allowedTiers: ["starter", "pro", "elite", "enterprise"],
-    apiModelId: "claude-opus-5-6",
-    // Official API prices from platform.claude.com pricing page: $4 per million input tokens,
-    // $20 per million output tokens. Newer tokenizer: about 30% more tokens for the same text.
-    rates: { inputUsdPerMTok: 4, outputUsdPerMTok: 20 },
+    recommended: false,
+    allowedTiers: ["free", "starter"],
+    apiModelId: "claude-haiku-5-5",
+    // Official API prices (up to 100,000 input tokens): $0.10 per million input, $0.50 per million output.
+    rates: { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5 },
     supportsImages: true,
   },
   {
@@ -91,6 +91,19 @@ export const MODELS: readonly ModelDefinition[] = [
     supportsImages: true,
   },
   {
+    id: "claude-opus-5.6",
+    label: "Claude Opus 5.6",
+    provider: "anthropic",
+    status: "active",
+    recommended: true,
+    allowedTiers: ["starter", "pro", "elite", "enterprise"],
+    apiModelId: "claude-opus-5-6",
+    // Official API prices from platform.claude.com pricing page: $4 per million input tokens,
+    // $20 per million output tokens. Newer tokenizer: about 30% more tokens for the same text.
+    rates: { inputUsdPerMTok: 4, outputUsdPerMTok: 20 },
+    supportsImages: true,
+  },
+  {
     id: "claude-fable-5.2",
     label: "Claude Fable 5.2",
     provider: "anthropic",
@@ -103,18 +116,6 @@ export const MODELS: readonly ModelDefinition[] = [
     rates: { inputUsdPerMTok: 8, outputUsdPerMTok: 40 },
     supportsImages: true,
   },
-  {
-    id: "claude-haiku-5.5",
-    label: "Claude Haiku 5.5",
-    provider: "anthropic",
-    status: "active",
-    recommended: false,
-    allowedTiers: ["free", "starter"],
-    apiModelId: "claude-haiku-5-5",
-    // Official API prices (up to 100,000 input tokens): $0.10 per million input, $0.50 per million output.
-    rates: { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5 },
-    supportsImages: true,
-  },
 ];
 
 const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(MODELS.map((model) => [model.id, model]));
@@ -122,10 +123,13 @@ const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(MODELS.map((mo
 /** The model /api/generate uses when the client doesn't specify one. */
 export const DEFAULT_MODEL_ID: string = MODELS.find((model) => model.recommended)?.id ?? MODELS[0].id;
 
-/** The model a plan starts with when the app does not name one. Starter starts on Sonnet 5.6. */
+/** The model a plan starts with when the app does not name one, shown as recommended. */
 const PLAN_DEFAULT_MODEL_ID: Partial<Record<PlanTier, string>> = {
   free: "claude-haiku-5.5",
   starter: "claude-sonnet-5.6",
+  pro: "claude-opus-5.6",
+  elite: "claude-fable-5.2",
+  enterprise: "claude-fable-5.2",
 };
 
 export function defaultModelFor(tier: PlanTier): string {

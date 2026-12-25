@@ -8,7 +8,7 @@ import { cn } from "@/lib/utils";
  * The line under the prompt box that says what the prompt looks like:
  *   checking   "Checking what this is..."
  *   sure       "Looks like Website . Change"     (or "Building: Website . Change" after the person chose)
- *   choose     the five kinds as buttons, with "Not sure what this is. What are you building?"
+ *   choose     the kinds as buttons, with "Not sure what this is. What are you building?"
  *              when the server could not tell, or "What are you building?" after Change.
  * The kinds come from the server's category list, so a new kind shows up without a change here.
  */

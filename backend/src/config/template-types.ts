@@ -18,34 +18,34 @@ export const TEMPLATE_CATEGORIES = [
     icon: "globe",
   },
   {
-    id: "app",
-    label: "Mobile App Blueprint",
-    summary: "Screens, data and sign-in for an iPhone and Android app.",
-    icon: "smartphone",
-  },
-  {
-    id: "website_app",
-    label: "Website + App Blueprint",
-    summary: "One website and one phone app that share the same data.",
-    icon: "layers",
-  },
-  {
     id: "web_platform",
     label: "Web Platform Blueprint",
     summary: "A website where people sign in to use their own data, such as portals and member areas.",
     icon: "monitor",
   },
   {
-    id: "automation",
-    label: "AI Automation Blueprint",
-    summary: "Triggers, steps, apps and error handling for a workflow that runs by itself.",
-    icon: "repeat",
+    id: "website_app",
+    label: "Web + App Blueprint",
+    summary: "A web platform with sign-in and dashboards, plus a phone app that shares the same data.",
+    icon: "layers",
+  },
+  {
+    id: "app",
+    label: "Mobile App Blueprint",
+    summary: "Screens, data and sign-in for an iPhone and Android app.",
+    icon: "smartphone",
   },
   {
     id: "agent",
     label: "AI Agent Blueprint",
     summary: "Role, tools, limits and handoffs for an AI assistant.",
     icon: "cpu",
+  },
+  {
+    id: "automation",
+    label: "AI Automation Blueprint",
+    summary: "Triggers, steps, apps and error handling for a workflow that runs by itself.",
+    icon: "repeat",
   },
 ] as const;
 

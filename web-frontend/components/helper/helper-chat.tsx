@@ -5,7 +5,6 @@ import { Dialog } from "radix-ui";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useHelperStatus, useSendHelperMessage } from "@/hooks/use-helper";
-import { usePlans } from "@/hooks/use-plans";
 import { describeApiError } from "@/lib/api/describe-error";
 import { HELPER_HISTORY_SENT, HELPER_MAX_MESSAGE_CHARS, type HelperTurn } from "@/lib/api/helper";
 import { BRAND } from "@/lib/brand";
@@ -28,25 +27,6 @@ import { cn } from "@/lib/utils";
 const GREETING =
   "Hi! I can explain Synkrave's features and plans: templates, credits, editing, exporting and more. What would you like to know?";
 
-/** Common questions with fixed answers: instant, no AI call, and they don't use up a message. */
-function readyAnswers(plans: ReturnType<typeof usePlans>["data"]) {
-  const prices = (plans ?? [])
-    .filter((plan) => plan.tier !== "free" && plan.tier !== "enterprise")
-    .map((plan) => `${plan.name}: $${plan.priceUsdMonthly} a month, ${plan.limit.runs.toLocaleString("en-US")} credits`);
-  return [
-    ...(prices.length > 0 ? [{ question: "What do the plans cost?", answer: `${prices.join("\n")}\nEnterprise: contact us.` }] : []),
-    { question: "What can I do for free?", answer: "You get one free blueprint. Building a full project needs a paid plan." },
-    {
-      question: "How do credits work?",
-      answer: "Paid plans add credits every month. Each run or fix uses credits based on its size. Credits expire after 365 days.",
-    },
-    {
-      question: "How do I change or cancel my plan?",
-      answer: `Email ${BRAND.supportEmail} from your account's email address and we will help you.`,
-    },
-  ];
-}
-
 function Bubble({ role, content }: { role: HelperTurn["role"]; content: string }) {
   const mine = role === "user";
   return (
@@ -65,8 +45,6 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
   const turns = useHelperChatStore((state) => (state.ownerId === userId ? state.turns : NO_TURNS));
   const [input, setInput] = useState("");
   const [pending, setPending] = useState<string | null>(null);
-  const [ready, setReady] = useState<{ question: string; answer: string } | null>(null);
-  const plans = usePlans();
   const endRef = useRef<HTMLLIElement>(null);
 
   const status = useHelperStatus(userId, open);
@@ -79,14 +57,13 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
 
   useEffect(() => {
     endRef.current?.scrollIntoView({ block: "end" });
-  }, [turns, pending, send.isPending, ready]);
+  }, [turns, pending, send.isPending]);
 
   const submit = () => {
     if (!canSend) return;
     const question = text;
     const history = turns.slice(-HELPER_HISTORY_SENT);
     send.reset();
-    setReady(null);
     setPending(question);
     setInput("");
     send.mutate(
@@ -135,12 +112,6 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
                 <LoaderCircle aria-hidden="true" className="size-5 animate-spin text-brand" />
               </li>
             )}
-            {ready !== null && (
-              <>
-                <Bubble role="user" content={ready.question} />
-                <Bubble role="assistant" content={ready.answer} />
-              </>
-            )}
             <li ref={endRef} aria-hidden="true" />
           </ul>
 
@@ -162,19 +133,6 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
             </p>
           )}
 
-          <div className="flex shrink-0 gap-2 overflow-x-auto pb-2">
-            {readyAnswers(plans.data).map((item) => (
-              <Button
-                key={item.question}
-                variant="outline"
-                className="h-10 shrink-0 rounded-full text-[13px]"
-                onClick={() => setReady(item)}
-              >
-                {item.question}
-              </Button>
-            ))}
-          </div>
-
           <div className="flex items-end gap-2">
             <textarea
               value={input}
@@ -189,7 +147,7 @@ export function HelperChat({ open, onClose, userId }: { open: boolean; onClose: 
               maxLength={HELPER_MAX_MESSAGE_CHARS}
               rows={1}
               aria-label="Your question"
-              placeholder="Ask about plans, credits, templates..."
+              placeholder="Ask a question..."
               className="max-h-28 min-h-11 min-w-0 flex-1 resize-none rounded-2xl border border-input bg-card px-3 py-2.5 text-base outline-none placeholder:text-muted-foreground/60 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/20 disabled:opacity-60"
             />
             <Button onClick={submit} disabled={!canSend} aria-label="Send" className="size-11 rounded-full p-0">

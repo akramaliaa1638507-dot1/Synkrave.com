@@ -19,7 +19,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { Dialog } from "radix-ui";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { HelperChat } from "@/components/helper/helper-chat";
 import { VoiceLanguageDialog } from "@/components/home/voice-language-dialog";
 import { UserAvatar } from "@/components/app/user-avatar";
@@ -80,6 +80,26 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
   const level = user.credits?.level ?? "ok";
   const close = () => setOpen(false);
   const swipe = useSwipeClose("right", close);
+  // Set when a menu link is followed: the link replaces the menu's history entry, so don't step back.
+  const navigating = useRef(false);
+
+  // The phone's Back button closes the menu instead of leaving the page: the open menu owns one history entry.
+  useEffect(() => {
+    if (!open) return;
+    navigating.current = false;
+    window.history.pushState({ ...window.history.state, synkraveMenu: true }, "");
+    const onPopState = () => setOpen(false);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("popstate", onPopState);
+      if (!navigating.current && window.history.state?.synkraveMenu) window.history.back();
+    };
+  }, [open]);
+
+  const follow = () => {
+    navigating.current = true;
+    close();
+  };
 
   return (
     <>
@@ -125,7 +145,8 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
           >
             <Dialog.Title className="sr-only">Menu</Dialog.Title>
 
-            <div className="flex justify-end">
+            {/* Hidden on screen. Screen readers still need a way to close the menu. */}
+            <div className="sr-only">
               <Dialog.Close asChild>
                 <button
                   type="button"
@@ -139,7 +160,7 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
 
             <Link
               href="/account"
-              onClick={close}
+              replace onClick={follow}
               className="mt-1 flex items-center gap-3 rounded-2xl border p-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               <UserAvatar user={user} className="size-11" />
@@ -162,11 +183,11 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
             </Link>
 
             <div className="mt-2 flex flex-col border-t pt-2">
-              <Link href="/" onClick={close} className={ROW_CLASS}>
+              <Link href="/" replace onClick={follow} className={ROW_CLASS}>
                 <Plus aria-hidden="true" className="size-[19px] text-muted-foreground" />
                 New project
               </Link>
-              <Link href={APP_LINKS.plans} onClick={close} className={ROW_CLASS}>
+              <Link href={APP_LINKS.plans} replace onClick={follow} className={ROW_CLASS}>
                 <CreditCard aria-hidden="true" className="size-[19px] text-muted-foreground" />
                 Plans
               </Link>
@@ -196,7 +217,7 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
                 <span className="max-w-[45%] truncate text-xs text-muted-foreground">{voiceLanguageLabel(voiceLanguage)}</span>
               </button>
               {user.role === "admin" && (
-                <Link href={APP_LINKS.admin} onClick={close} className={ROW_CLASS}>
+                <Link href={APP_LINKS.admin} replace onClick={follow} className={ROW_CLASS}>
                   <Users aria-hidden="true" className="size-[19px] text-muted-foreground" />
                   Admin panel
                 </Link>

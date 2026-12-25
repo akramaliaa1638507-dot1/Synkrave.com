@@ -21,7 +21,7 @@ const KIND_LABEL: Record<string, string> = {
   automation: "Automation",
   agent: "AI Agent",
   app: "App",
-  website_app: "Website + App",
+  website_app: "Web + App",
   web_platform: "Web Platform",
 };
 
