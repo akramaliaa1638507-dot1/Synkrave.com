@@ -306,8 +306,8 @@ export function Landing() {
                 Turn a rough idea into a build-ready plan.
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
-                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, web platform, mobile
-                app, automation or AI agent. Change it, then download it or push it to your own repository.
+                Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, web
+                platform, mobile app, automation or AI agent. Change it, then download it or push it to your own repository.
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link href="/signin" className={PRIMARY_BUTTON}>

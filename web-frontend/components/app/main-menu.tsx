@@ -160,7 +160,8 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
 
             <Link
               href="/account"
-              replace onClick={follow}
+              replace
+              onClick={follow}
               className="mt-1 flex items-center gap-3 rounded-2xl border p-3 outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
             >
               <UserAvatar user={user} className="size-11" />
