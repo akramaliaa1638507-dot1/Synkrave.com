@@ -15,14 +15,14 @@ import { getPlan } from "../../src/config/plans";
 import { getTokenBalance } from "../../src/lib/tokenWallet";
 
 /**
- * The Lemon Squeezy payment webhook, end to end through the real Express app: raw-body wiring,
+ * The Paddle payment webhook, end to end through the real Express app: raw-body wiring,
  * signature check, storing and de-duplicating events, subscription and tier changes, and token
  * grants. These are the paths that touch money, so they are the ones a migration must not break.
  */
 
-const SECRET = process.env.LEMONSQUEEZY_WEBHOOK_SECRET as string;
-const PRO_MONTHLY = process.env.LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID as string;
-const PRO_YEARLY = process.env.LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID as string;
+const SECRET = process.env.PADDLE_WEBHOOK_SECRET as string;
+const PRO_MONTHLY = process.env.PADDLE_PRO_MONTHLY_PRICE_ID as string;
+const PRO_YEARLY = process.env.PADDLE_PRO_YEARLY_PRICE_ID as string;
 const PRO_RUNS = getPlan("pro").limit.runs;
 
 let server: TestServer;
@@ -40,14 +40,15 @@ beforeEach(async () => {
 });
 
 function sign(body: string): string {
-  return createHmac("sha256", SECRET).update(body).digest("hex");
+  const ts = Math.floor(Date.now() / 1000);
+  return `ts=${ts};h1=${createHmac("sha256", SECRET).update(`${ts}:${body}`).digest("hex")}`;
 }
 
 function deliver(body: string, signature: string | null = sign(body)) {
-  return send(server.baseUrl, "/api/webhooks/lemonsqueezy", {
+  return send(server.baseUrl, "/api/webhooks/paddle", {
     method: "POST",
     body,
-    headers: { "content-type": "application/json", ...(signature === null ? {} : { "x-signature": signature }) },
+    headers: { "content-type": "application/json", ...(signature === null ? {} : { "paddle-signature": signature }) },
   });
 }
 
@@ -59,37 +60,32 @@ function subscriptionEvent(params: {
   status?: string;
   updatedAt?: string;
 }): string {
-  return JSON.stringify({
-    meta: { event_name: params.event ?? "subscription_created", custom_data: { user_id: params.userId } },
-    data: {
-      type: "subscriptions",
-      id: params.subscriptionId ?? "9001",
-      attributes: {
-        variant_id: Number(params.variantId ?? PRO_MONTHLY),
-        status: params.status ?? "active",
-        customer_id: 555,
-        updated_at: params.updatedAt ?? "2026-10-01T00:00:00.000Z",
-        cancelled: false,
-        trial_ends_at: null,
-        renews_at: "2026-11-01T00:00:00.000Z",
-        ends_at: null,
-      },
-    },
-  });
+  const data = {
+    id: params.subscriptionId ?? "sub_1",
+    status: params.status ?? "active",
+    customer_id: "ctm_1",
+    custom_data: { user_id: params.userId },
+    items: [{ price: { id: params.variantId ?? PRO_MONTHLY } }],
+    updated_at: params.updatedAt ?? "2026-10-01T00:00:00.000Z",
+    next_billed_at: "2026-11-01T00:00:00.000Z",
+    scheduled_change: null,
+  };
+  const event_type = params.event ?? "subscription.created";
+  return JSON.stringify({ event_id: `evt_${event_type}_${data.id}_${data.status}_${data.updated_at}`, event_type, data });
 }
 
-function paymentEvent(params: { invoiceId?: string; subscriptionId?: string; billingReason?: string }): string {
+function paymentEvent(params: { invoiceId?: string; subscriptionId?: string; origin?: string; priceId?: string }): string {
+  const id = params.invoiceId ?? "txn_1";
   return JSON.stringify({
-    meta: { event_name: "subscription_payment_success" },
+    event_id: `evt_${id}`,
+    event_type: "transaction.completed",
     data: {
-      type: "subscription-invoices",
-      id: params.invoiceId ?? "inv-1",
-      attributes: {
-        subscription_id: Number(params.subscriptionId ?? "9001"),
-        billing_reason: params.billingReason ?? "renewal",
-        currency: "USD",
-        total: 2900,
-      },
+      id,
+      subscription_id: params.subscriptionId ?? "sub_1",
+      origin: params.origin ?? "subscription_recurring",
+      items: [{ price: { id: params.priceId ?? PRO_MONTHLY } }],
+      currency_code: "USD",
+      details: { totals: { grand_total: "2900" } },
     },
   });
 }
@@ -170,7 +166,7 @@ describe("subscription events", () => {
 
     // Delivered later, but describes an earlier moment: must not bring the subscription back.
     await deliver(
-      subscriptionEvent({ userId: user.id, event: "subscription_updated", status: "active", updatedAt: "2026-10-01T00:00:00.000Z" }),
+      subscriptionEvent({ userId: user.id, event: "subscription.updated", status: "active", updatedAt: "2026-10-01T00:00:00.000Z" }),
     );
     const [sub] = await db.select().from(subscriptions).where(eq(subscriptions.userId, user.id));
     expect(sub.status).toBe("expired");
@@ -186,11 +182,11 @@ describe("subscription events", () => {
     expect(await db.select().from(subscriptions)).toHaveLength(0);
     const [event] = await db.select().from(webhookEvents);
     expect(event.processedAt).toBeNull();
-    expect(event.processingError).toContain("variant");
+    expect(event.processingError).toContain("price id");
   });
 
   it("accepts and ignores event types it does not handle", async () => {
-    const body = JSON.stringify({ meta: { event_name: "order_created" }, data: { id: "1", attributes: {} } });
+    const body = JSON.stringify({ event_id: "evt_other", event_type: "customer.created", data: { id: "ctm_1" } });
     const res = await deliver(body);
     expect(res.status).toBe(200);
     const [event] = await db.select().from(webhookEvents);
@@ -209,13 +205,13 @@ describe("payment events and tokens", () => {
     const grants = await db.select().from(tokenGrants).where(eq(tokenGrants.userId, user.id));
     expect(grants).toHaveLength(1);
     expect(grants[0].source).toBe("tier_allotment");
-    expect(grants[0].sourceRef).toBe("lemonsqueezy:invoice:inv-1");
+    expect(grants[0].sourceRef).toBe("paddle:transaction:inv-1");
   });
 
   it("grants twelve months of tokens for a yearly payment", async () => {
     const user = await seedUser();
     await deliver(subscriptionEvent({ userId: user.id, variantId: PRO_YEARLY }));
-    await deliver(paymentEvent({ invoiceId: "inv-year" }));
+    await deliver(paymentEvent({ invoiceId: "inv-year", priceId: PRO_YEARLY }));
     expect(await getTokenBalance(user.id)).toBe(PRO_RUNS * 12);
   });
 
@@ -223,8 +219,8 @@ describe("payment events and tokens", () => {
     const user = await seedUser();
     await deliver(subscriptionEvent({ userId: user.id }));
     await deliver(paymentEvent({ invoiceId: "inv-1" }));
-    // Same invoice, different bytes (extra whitespace), so it is not a byte-identical redelivery.
-    const res = await deliver(" " + paymentEvent({ invoiceId: "inv-1" }));
+    // Same transaction under a new event id.
+    const res = await deliver(paymentEvent({ invoiceId: "inv-1" }).replace("evt_inv-1", "evt_again"));
     expect(res.status).toBe(200);
     expect(await getTokenBalance(user.id)).toBe(PRO_RUNS);
     expect(await db.select().from(tokenGrants).where(eq(tokenGrants.userId, user.id))).toHaveLength(1);
@@ -241,7 +237,7 @@ describe("payment events and tokens", () => {
   it("grants nothing for a plan-change proration charge", async () => {
     const user = await seedUser();
     await deliver(subscriptionEvent({ userId: user.id }));
-    await deliver(paymentEvent({ invoiceId: "inv-proration", billingReason: "updated" }));
+    await deliver(paymentEvent({ invoiceId: "inv-proration", origin: "subscription_update" }));
     expect(await getTokenBalance(user.id)).toBe(0);
   });
 
@@ -257,13 +253,13 @@ describe("payment events and tokens", () => {
     expect(stored.processingError).toContain("before subscription");
     expect(await getTokenBalance(user.id)).toBe(0);
 
-    // The subscription is recorded, then Lemon Squeezy retries the same payment.
+    // The subscription is recorded, then Paddle retries the same payment.
     await deliver(subscriptionEvent({ userId: user.id }));
     const retry = await deliver(payment);
     expect(retry.status).toBe(200);
     expect(await getTokenBalance(user.id)).toBe(PRO_RUNS);
 
-    const events = await db.select().from(webhookEvents).where(eq(webhookEvents.eventType, "subscription_payment_success"));
+    const events = await db.select().from(webhookEvents).where(eq(webhookEvents.eventType, "transaction.completed"));
     expect(events).toHaveLength(1);
     expect(events[0].attempts).toBe(2);
     expect(events[0].processedAt).not.toBeNull();
@@ -275,5 +271,16 @@ describe("payment events and tokens", () => {
     const res = await deliver(subscriptionEvent({ userId: randomUUID() }));
     expect(res.status).toBe(200);
     expect(await db.select().from(subscriptions)).toHaveLength(0);
+  });
+});
+
+describe("refunds", () => {
+  it("removes the credits of a fully refunded payment", async () => {
+    const user = await seedUser();
+    await deliver(subscriptionEvent({ userId: user.id }));
+    await deliver(paymentEvent({ invoiceId: "txn_r" }));
+    const data = { action: "refund", status: "approved", type: "full", transaction_id: "txn_r" };
+    await deliver(JSON.stringify({ event_id: "evt_adj", event_type: "adjustment.updated", data }));
+    expect(await getTokenBalance(user.id)).toBe(0);
   });
 });

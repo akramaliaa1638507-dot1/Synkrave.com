@@ -23,7 +23,8 @@ const PUBLIC = new Set([
   "post /auth/reset-password",
   "get /billing/plans",
   // Checked by signature or by CRON_SECRET instead of a session. They have their own tests or checks.
-  "post /webhooks/lemonsqueezy",
+  "post /billing/portal",
+  "post /webhooks/paddle",
   "get /cron/subscription-sweep",
   "get /cron/ai-balance-alert",
 ]);

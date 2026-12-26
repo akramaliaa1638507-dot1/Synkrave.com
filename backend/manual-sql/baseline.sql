@@ -24,7 +24,7 @@ CREATE TYPE user_role           AS ENUM ('user', 'admin');
 CREATE TYPE membership_tier     AS ENUM ('free', 'starter', 'pro', 'elite', 'enterprise');
 CREATE TYPE project_status      AS ENUM ('active', 'archived');
 CREATE TYPE generation_status   AS ENUM ('pending', 'completed', 'failed');
-CREATE TYPE billing_provider    AS ENUM ('lemonsqueezy');
+CREATE TYPE billing_provider    AS ENUM ('lemonsqueezy', 'paddle');
 CREATE TYPE subscription_status AS ENUM ('on_trial', 'active', 'paused', 'past_due', 'unpaid', 'cancelled', 'expired');
 CREATE TYPE billing_interval    AS ENUM ('month', 'year');
 CREATE TYPE export_channel      AS ENUM ('github', 'bitbucket', 'download');
@@ -237,7 +237,7 @@ CREATE INDEX generation_token_draws_grant_idx      ON generation_token_draws (gr
 CREATE TABLE subscriptions (
   id                        uuid PRIMARY KEY DEFAULT gen_random_uuid(),
   user_id                   uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  provider                  billing_provider NOT NULL DEFAULT 'lemonsqueezy',
+  provider                  billing_provider NOT NULL DEFAULT 'paddle',
   provider_customer_id      text NOT NULL,
   provider_subscription_id  text NOT NULL,
   provider_variant_id       text NOT NULL,
@@ -269,7 +269,7 @@ CREATE INDEX subscriptions_provider_customer_idx ON subscriptions (provider, pro
 
 CREATE TABLE webhook_events (
   id                uuid PRIMARY KEY DEFAULT gen_random_uuid(),
-  provider          billing_provider NOT NULL DEFAULT 'lemonsqueezy',
+  provider          billing_provider NOT NULL DEFAULT 'paddle',
   provider_event_id text NOT NULL,
   event_type        text NOT NULL,
   payload           jsonb NOT NULL,
@@ -619,7 +619,9 @@ INSERT INTO schema_migrations (filename, note) VALUES
   ('2026-12-06_build_jobs.sql', 'phase 10, Mode A build jobs and files'),
   ('2026-12-07_build_edits.sql', 'phase 17, Mode A chat fixes'),
   ('2026-12-08_build_charges.sql', 'phase 19, Mode A credit ledger'),
-  ('2026-12-12_mode_a_all_in_one.sql', 'the four Mode A files above in one statement, same tables')
+  ('2026-12-12_mode_a_all_in_one.sql', 'the four Mode A files above in one statement, same tables'),
+  ('2026-12-26_paddle_provider.sql', 'Paddle billing: new provider value'),
+  ('2026-12-27_paddle_default.sql', 'Paddle billing: column defaults')
 ON CONFLICT (filename) DO NOTHING;
 
 /* -------------------------------------------------------------------------- */

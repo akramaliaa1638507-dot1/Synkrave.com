@@ -13,14 +13,14 @@ import { getEnv } from "./env";
  *               TO 'pro'` run directly in Neon.)
  * - elite:      4,000 credits per month.
  * - enterprise: 25,000 credits per month at $299/mo, sold through the same self-serve
- *               Lemon Squeezy checkout as every other paid tier (see billing.ts).
+ *               Paddle checkout as every other paid tier (see billing.ts).
  * A generation or an edit uses credits based on its size (weighted by
  * generation_history.run_cost). It is not a fixed "one blueprint" count.
  *
- * Prices are what the Lemon Squeezy variants are configured with. Lemon Squeezy stays
+ * Prices are what the Paddle prices are configured with. Paddle stays
  * the source of truth for what a customer is actually charged.
  *
- * On a paid purchase, the verified Lemon Squeezy webhook (routes/webhooks.ts) grants
+ * On a paid purchase, the verified Paddle webhook (routes/webhooks.ts) grants
  * `limit.runs` tokens into the token wallet (lib/tokenWallet.ts), each grant expiring
  * 365 days after it is issued.
  */
@@ -30,8 +30,8 @@ export interface PlanLimit {
   readonly runs: number;
 }
 
-/** Lemon Squeezy variant id per billing interval, or null while the tier isn't sellable yet. */
-export interface PlanVariants {
+/** Paddle price id per billing interval, or null while the tier isn't sellable yet. */
+export interface PlanPrices {
   readonly month: string | null;
   readonly year: string | null;
 }
@@ -43,8 +43,8 @@ export interface PlanDefinition {
   readonly priceUsdMonthly: number;
   readonly priceUsdYearly: number | null;
   readonly limit: PlanLimit;
-  /** undefined for free, which is never sold through Lemon Squeezy checkout. */
-  readonly variants?: PlanVariants;
+  /** undefined for free, which is never sold through Paddle checkout. */
+  readonly prices?: PlanPrices;
 }
 
 export const PLANS: Readonly<Record<MembershipTier, PlanDefinition>> = Object.freeze({
@@ -117,30 +117,30 @@ export function toPublicPlan(tier: MembershipTier): PlanDefinition {
  * Returns null for either interval that isn't configured yet, and null outright for
  * "free", which is not sold through checkout.
  */
-export function getPlanVariants(tier: MembershipTier): PlanVariants | null {
+export function getPlanPrices(tier: MembershipTier): PlanPrices | null {
   if (tier === "free") return null;
   const env = getEnv();
   if (tier === "starter") {
     return {
-      month: env.LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID ?? null,
-      year: env.LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID ?? null,
+      month: env.PADDLE_STARTER_MONTHLY_PRICE_ID ?? null,
+      year: env.PADDLE_STARTER_YEARLY_PRICE_ID ?? null,
     };
   }
   if (tier === "pro") {
     return {
-      month: env.LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID ?? null,
-      year: env.LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID ?? null,
+      month: env.PADDLE_PRO_MONTHLY_PRICE_ID ?? null,
+      year: env.PADDLE_PRO_YEARLY_PRICE_ID ?? null,
     };
   }
   if (tier === "elite") {
     return {
-      month: env.LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID ?? null,
-      year: env.LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID ?? null,
+      month: env.PADDLE_ELITE_MONTHLY_PRICE_ID ?? null,
+      year: env.PADDLE_ELITE_YEARLY_PRICE_ID ?? null,
     };
   }
   // enterprise
   return {
-    month: env.LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID ?? null,
-    year: env.LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID ?? null,
+    month: env.PADDLE_ENTERPRISE_MONTHLY_PRICE_ID ?? null,
+    year: env.PADDLE_ENTERPRISE_YEARLY_PRICE_ID ?? null,
   };
 }

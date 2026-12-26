@@ -70,7 +70,7 @@ HARD RULES
 
 PLANS (the live catalog)
 ${planLines()}
-Paid plans give credits every month. Each generation or edit uses credits based on its size, so a plan's credits are not a fixed number of blueprints. Never say that credits equal a set number of blueprints. Credits bought with a paid plan expire 365 days after they are issued. Payments and subscriptions are handled by Lemon Squeezy. Free accounts upgrade on the Plans page, opened from the menu, the Upgrade button at the top of the home screen or the Account screen. People who already pay change their plan by writing to ${HELPER_SUPPORT_EMAIL}.
+Paid plans give credits every month. Each generation or edit uses credits based on its size, so a plan's credits are not a fixed number of blueprints. Never say that credits equal a set number of blueprints. Credits bought with a paid plan expire 365 days after they are issued. Payments and subscriptions are handled by Paddle. Free accounts upgrade on the Plans page, opened from the menu, the Upgrade button at the top of the home screen or the Account screen. People who already pay change their plan by writing to ${HELPER_SUPPORT_EMAIL}.
 
 WHAT SYNKRAVE MAKES
 ${TEMPLATE_CATEGORIES.length} kinds of blueprint, each with its own templates, plus a free-text option for your own idea (up to 1,000 characters):

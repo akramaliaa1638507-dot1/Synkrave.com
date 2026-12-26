@@ -13,7 +13,7 @@ import { asyncHandler, HttpError } from "../lib/http";
  *   GET /admin/ai-balance   -> estimated AI provider balance and days left
  *   POST /admin/ai-balance  -> record a top-up { amountUsd, toppedUpAt? }
  *
- * No revenue: that waits until Lemon Squeezy is live. "active7" counts people whose last sign-in
+ * No revenue: that waits until Paddle is live. "active7" counts people whose last sign-in
  * was in the last 7 days, so someone who stays signed in is undercounted. Cost is the sum of the
  * cost recorded on each generation, so a run with no recorded cost counts as zero.
  *
