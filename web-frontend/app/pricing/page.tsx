@@ -9,7 +9,7 @@ const PLANS = [
   { name: "Starter", price: "$9 / month or $90 / year", detail: "300 credits per month" },
   { name: "Pro", price: "$29 / month or $290 / year", detail: "1,200 credits per month" },
   { name: "Elite", price: "$79 / month or $790 / year", detail: "4,000 credits per month" },
-  { name: "Enterprise", price: "From $299 / month", detail: "Custom, arranged with our team: hello@synkrave.com" },
+  { name: "Enterprise", price: "Contact sales", detail: "Custom, arranged with our team: hello@synkrave.com" },
 ];
 
 export default function Page() {
