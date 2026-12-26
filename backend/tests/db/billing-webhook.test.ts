@@ -211,7 +211,7 @@ describe("payment events and tokens", () => {
   it("grants twelve months of tokens for a yearly payment", async () => {
     const user = await seedUser();
     await deliver(subscriptionEvent({ userId: user.id, variantId: PRO_YEARLY }));
-    await deliver(paymentEvent({ invoiceId: "inv-year" }));
+    await deliver(paymentEvent({ invoiceId: "inv-year", priceId: PRO_YEARLY }));
     expect(await getTokenBalance(user.id)).toBe(PRO_RUNS * 12);
   });
 
