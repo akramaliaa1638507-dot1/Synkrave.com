@@ -452,6 +452,12 @@ export function Landing() {
             &copy; {new Date().getFullYear()} {BRAND.name}
           </p>
           <nav aria-label="Footer" className="flex flex-wrap items-center gap-x-5 gap-y-2">
+            <Link href="/pricing" className="transition-colors hover:text-foreground">
+              Pricing
+            </Link>
+            <Link href="/refunds" className="transition-colors hover:text-foreground">
+              Refunds
+            </Link>
             <Link href={BRAND.termsUrl} className="transition-colors hover:text-foreground">
               Terms
             </Link>

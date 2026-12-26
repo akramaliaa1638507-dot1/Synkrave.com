@@ -43,7 +43,7 @@ export default function Page() {
             (when, which plan, how many credits it cost), but never the photos themselves.
           </li>
           <li>
-            <strong>Billing details:</strong> payments are handled by Lemon Squeezy. We receive your plan, subscription status and related
+            <strong>Billing details:</strong> payments are handled by Paddle. We receive your plan, subscription status and related
             identifiers. We do not receive or store your full card number.
           </li>
           <li>
@@ -85,7 +85,7 @@ export default function Page() {
             <strong>Google:</strong> sign-in with Google.
           </li>
           <li>
-            <strong>Lemon Squeezy:</strong> payments, subscriptions and tax handling.
+            <strong>Paddle:</strong> payments, subscriptions and tax handling.
           </li>
           <li>
             <strong>Resend:</strong> delivery of account emails.
@@ -151,7 +151,7 @@ export default function Page() {
           you can delete the account. Feedback you sent may be kept with your identity removed. Records of actions an administrator takes on
           an account, such as changing a plan or disabling access, are kept for security and accountability. They include the email
           addresses of the administrator and the affected account and the administrator&apos;s IP address, and they are not removed when you
-          delete your account. Lemon Squeezy may keep payment records as required by tax and accounting law. Copies in backups or logs may
+          delete your account. Paddle may keep payment records as required by tax and accounting law. Copies in backups or logs may
           persist for a limited time after deletion.
         </p>
         <p>

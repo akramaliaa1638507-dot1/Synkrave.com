@@ -58,7 +58,7 @@ export default function Page() {
             credits as usual.
           </li>
           <li>
-            Prices are shown at checkout. Payments, subscriptions and taxes are handled by Lemon Squeezy, which acts as our merchant of
+            Prices are shown at checkout. Payments, subscriptions and taxes are handled by Paddle, which acts as our merchant of
             record.
           </li>
           <li>
@@ -66,8 +66,8 @@ export default function Page() {
             end of the period you already paid for.
           </li>
           <li>
-            Refunds: if you think you were charged in error or the service did not work for you, email us within 14 days of the charge. We
-            review each request individually.
+            Refunds: your first paid purchase can be refunded in full within 14 days. Later payments are reviewed case by case. See our{" "}
+            <a href="/refunds" className="text-brand hover:underline">Refund Policy</a>.
           </li>
           <li>
             Project builds: where a build or change request uses credits, the maximum is reserved when it starts and settled to the actual
