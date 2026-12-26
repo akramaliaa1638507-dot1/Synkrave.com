@@ -26,25 +26,18 @@ export interface AppEnv {
   ANTHROPIC_API_KEY: string | undefined;
   /** OpenAI API key, used only for voice typing on phones whose own speech service fails (routes/transcribe.ts). Off when unset. */
   OPENAI_API_KEY: string | undefined;
-  /**
-   * Lemon Squeezy config. All optional until the store application is approved — see
-   * src/routes/billing.ts, which returns "billing_not_configured" (503) for any tier
-   * whose variant id is unset instead of building a broken checkout link.
-   *
-   * Every paid tier (starter, pro, elite, enterprise) is sold through self-serve checkout
-   * and has its own pair of variant ids below.
-   */
-  LEMONSQUEEZY_STORE_SUBDOMAIN: string | undefined;
-  LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID: string | undefined;
-  LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID: string | undefined;
-  LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID: string | undefined;
-  LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID: string | undefined;
-  LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID: string | undefined;
-  LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID: string | undefined;
-  LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID: string | undefined;
-  LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID: string | undefined;
-  /** Signing secret for the Lemon Squeezy webhook (Settings > Webhooks in their dashboard). */
-  LEMONSQUEEZY_WEBHOOK_SECRET: string | undefined;
+  /** Paddle Billing. Checkout answers 503 billing_not_configured until the key and price ids are set. */
+  PADDLE_ENV: "sandbox" | "production";
+  PADDLE_API_KEY: string | undefined;
+  PADDLE_WEBHOOK_SECRET: string | undefined;
+  PADDLE_STARTER_MONTHLY_PRICE_ID: string | undefined;
+  PADDLE_STARTER_YEARLY_PRICE_ID: string | undefined;
+  PADDLE_PRO_MONTHLY_PRICE_ID: string | undefined;
+  PADDLE_PRO_YEARLY_PRICE_ID: string | undefined;
+  PADDLE_ELITE_MONTHLY_PRICE_ID: string | undefined;
+  PADDLE_ELITE_YEARLY_PRICE_ID: string | undefined;
+  PADDLE_ENTERPRISE_MONTHLY_PRICE_ID: string | undefined;
+  PADDLE_ENTERPRISE_YEARLY_PRICE_ID: string | undefined;
   /**
    * Shared secret for scheduled jobs (src/routes/cron.ts). When a project environment variable
    * with this exact name exists, Vercel Cron sends it as "Authorization: Bearer <secret>" to the
@@ -99,16 +92,17 @@ export function getEnv(): AppEnv {
     GIT_TOKEN_SECRET: gitTokenSecret,
     ANTHROPIC_API_KEY: process.env.ANTHROPIC_API_KEY?.trim() || undefined,
     OPENAI_API_KEY: process.env.OPENAI_API_KEY?.trim() || undefined,
-    LEMONSQUEEZY_STORE_SUBDOMAIN: process.env.LEMONSQUEEZY_STORE_SUBDOMAIN?.trim() || undefined,
-    LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID: process.env.LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID: process.env.LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID: process.env.LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID: process.env.LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID: process.env.LEMONSQUEEZY_ELITE_MONTHLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID: process.env.LEMONSQUEEZY_ELITE_YEARLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID: process.env.LEMONSQUEEZY_ENTERPRISE_MONTHLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID: process.env.LEMONSQUEEZY_ENTERPRISE_YEARLY_VARIANT_ID?.trim() || undefined,
-    LEMONSQUEEZY_WEBHOOK_SECRET: process.env.LEMONSQUEEZY_WEBHOOK_SECRET?.trim() || undefined,
+    PADDLE_ENV: process.env.PADDLE_ENV?.trim() === "production" ? "production" : "sandbox",
+    PADDLE_API_KEY: process.env.PADDLE_API_KEY?.trim() || undefined,
+    PADDLE_WEBHOOK_SECRET: process.env.PADDLE_WEBHOOK_SECRET?.trim() || undefined,
+    PADDLE_STARTER_MONTHLY_PRICE_ID: process.env.PADDLE_STARTER_MONTHLY_PRICE_ID?.trim() || undefined,
+    PADDLE_STARTER_YEARLY_PRICE_ID: process.env.PADDLE_STARTER_YEARLY_PRICE_ID?.trim() || undefined,
+    PADDLE_PRO_MONTHLY_PRICE_ID: process.env.PADDLE_PRO_MONTHLY_PRICE_ID?.trim() || undefined,
+    PADDLE_PRO_YEARLY_PRICE_ID: process.env.PADDLE_PRO_YEARLY_PRICE_ID?.trim() || undefined,
+    PADDLE_ELITE_MONTHLY_PRICE_ID: process.env.PADDLE_ELITE_MONTHLY_PRICE_ID?.trim() || undefined,
+    PADDLE_ELITE_YEARLY_PRICE_ID: process.env.PADDLE_ELITE_YEARLY_PRICE_ID?.trim() || undefined,
+    PADDLE_ENTERPRISE_MONTHLY_PRICE_ID: process.env.PADDLE_ENTERPRISE_MONTHLY_PRICE_ID?.trim() || undefined,
+    PADDLE_ENTERPRISE_YEARLY_PRICE_ID: process.env.PADDLE_ENTERPRISE_YEARLY_PRICE_ID?.trim() || undefined,
     CRON_SECRET: cronSecret,
   };
 

@@ -11,6 +11,7 @@ import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
 import { useLogoutAll } from "@/hooks/use-account-actions";
 import { useLogout } from "@/hooks/use-auth-actions";
+import { usePortal } from "@/hooks/use-plans";
 import { describeApiError } from "@/lib/api/describe-error";
 import type { AuthUser } from "@/lib/api/types";
 import { APP_LINKS } from "@/lib/app-links";
@@ -28,6 +29,7 @@ import { cn } from "@/lib/utils";
  */
 export function AccountScreen({ user }: { user: AuthUser }) {
   const logout = useLogout();
+  const portal = usePortal();
   const logoutAll = useLogoutAll();
   const [logoutOpen, setLogoutOpen] = useState(false);
   const [feedbackOpen, setFeedbackOpen] = useState(false);
@@ -126,6 +128,16 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         {!isFree && (
           <p className="text-[12.5px] leading-[17px] text-muted-foreground">
             Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends.
+          </p>
+        )}
+        {!isFree && (
+          <Button variant="outline" className="h-11 w-full" disabled={portal.isPending} onClick={() => portal.mutate()}>
+            Cancel subscription
+          </Button>
+        )}
+        {portal.isError && (
+          <p role="status" className="text-sm text-destructive">
+            {describeApiError(portal.error)}
           </p>
         )}
       </section>

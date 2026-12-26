@@ -57,7 +57,7 @@ describe("grantTokens", () => {
 
   it("grants only once per sourceRef, so a retried payment cannot mint tokens twice", async () => {
     const user = await seedUser();
-    const params = { userId: user.id, amount: 100, source: "tier_allotment" as const, sourceRef: "lemonsqueezy:invoice:1" };
+    const params = { userId: user.id, amount: 100, source: "tier_allotment" as const, sourceRef: "paddle:transaction:1" };
     expect(await grantTokens(params)).toBe(true);
     expect(await grantTokens(params)).toBe(false);
     expect(await grantsOf(user.id)).toHaveLength(1);

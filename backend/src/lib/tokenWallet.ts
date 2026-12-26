@@ -12,7 +12,7 @@ export function grantExpiryFromNow(): Date {
  * Creates a new token grant. Each grant gets its own independent 365-day expiry from the
  * moment it's issued — grants are never merged or reset into each other.
  *
- * source: "tier_allotment" must ONLY be called from a verified Lemon Squeezy webhook event
+ * source: "tier_allotment" must ONLY be called from a verified Paddle webhook event
  * (routes/webhooks.ts -> lib/billing-sync.ts), once per paid invoice — never from an admin
  * manually editing a user's tier via routes/admin.ts. That separation is deliberate: admin
  * tier edits must never mint free tokens.

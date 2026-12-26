@@ -5,12 +5,12 @@
 process.env.NODE_ENV = "test";
 process.env.SESSION_TTL_DAYS = "30";
 
-// Payment webhook: a known secret, and variant ids so subscription events map to tiers.
-process.env.LEMONSQUEEZY_WEBHOOK_SECRET = "test-webhook-secret-0123456789abcdef";
-process.env.LEMONSQUEEZY_STARTER_MONTHLY_VARIANT_ID = "1001";
-process.env.LEMONSQUEEZY_STARTER_YEARLY_VARIANT_ID = "1002";
-process.env.LEMONSQUEEZY_PRO_MONTHLY_VARIANT_ID = "2001";
-process.env.LEMONSQUEEZY_PRO_YEARLY_VARIANT_ID = "2002";
+// Payment webhook: a known secret, and price ids so subscription events map to tiers.
+process.env.PADDLE_WEBHOOK_SECRET = "test-webhook-secret-0123456789abcdef";
+process.env.PADDLE_STARTER_MONTHLY_PRICE_ID = "pri_1001";
+process.env.PADDLE_STARTER_YEARLY_PRICE_ID = "pri_1002";
+process.env.PADDLE_PRO_MONTHLY_PRICE_ID = "pri_2001";
+process.env.PADDLE_PRO_YEARLY_PRICE_ID = "pri_2002";
 
 // Origins: no CORS env here. Tests that need origin config set it themselves.
 delete process.env.FRONTEND_URL;

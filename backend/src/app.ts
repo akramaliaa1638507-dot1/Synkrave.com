@@ -86,7 +86,7 @@ app.use(
 /**
  * Body parsing — one exception before the general JSON parser.
  *
- * POST /api/webhooks/lemonsqueezy needs the exact raw request bytes to verify Lemon
+ * POST /api/webhooks/paddle needs the exact raw request bytes to verify Lemon
  * Squeezy's HMAC-SHA256 signature (routes/webhooks.ts). Re-serializing an already
  * JSON.parse()'d body is not guaranteed to reproduce byte-identical output (key order,
  * number formatting), so signature verification against a re-serialized body would be
@@ -106,7 +106,7 @@ app.use(
  * inflate: false can stay: it is still the safer setting.
  */
 app.use((req, res, next) => {
-  if (req.path === "/api/webhooks/lemonsqueezy") {
+  if (req.path === "/api/webhooks/paddle") {
     express.raw({ type: "application/json", inflate: false })(req, res, next);
     return;
   }

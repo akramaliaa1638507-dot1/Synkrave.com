@@ -3,7 +3,7 @@ import { db, subscriptions, users } from "../db";
 import { syncUserTier } from "./billing-sync";
 
 /**
- * Daily safety net for Lemon Squeezy events that never arrived (or arrived and failed for good).
+ * Daily safety net for Paddle events that never arrived (or arrived and failed for good).
  *
  * The gap it closes: a cancelled subscription keeps working until its ends_at, and the
  * subscription_expired webhook is what flips the user back to free. Entitlement checks already
@@ -15,9 +15,9 @@ import { syncUserTier } from "./billing-sync";
  * Properties worth knowing:
  * - Idempotent. A swept subscription is no longer "cancelled", so the next run skips it. That
  *   also means a tier an admin comps afterwards is not wiped again by later runs.
- * - Safe against the real event. A late subscription_expired from Lemon Squeezy carries a newer
+ * - Safe against the real event. A late subscription_expired from Paddle carries a newer
  *   updated_at than the stored row, so billing-sync applies it normally.
- * - Local only. It never calls Lemon Squeezy, so it cannot tell whether an "active" subscription
+ * - Local only. It never calls Paddle, so it cannot tell whether an "active" subscription
  *   was really cancelled or stopped paying. It only counts and warns about those (staleActive).
  * - It does not write to the admin audit log (that table needs a real admin as the actor). The
  *   run is logged to the function logs by routes/cron.ts instead.

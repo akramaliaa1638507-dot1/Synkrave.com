@@ -2,10 +2,11 @@
 
 import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
+import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { useCheckout, usePlans } from "@/hooks/use-plans";
 import { ApiError, isTransient } from "@/lib/api/client";
-import type { SelfServeTier } from "@/lib/api/billing";
+import type { Interval, SelfServeTier } from "@/lib/api/billing";
 import { describeApiError } from "@/lib/api/describe-error";
 import type { AuthUser, PublicPlan } from "@/lib/api/types";
 
@@ -50,12 +51,12 @@ function checkoutMessage(error: unknown): string {
 
 /**
  * Pricing and upgrade, ported from mobile-app/app/plans.tsx. Reads GET /api/billing/plans; Upgrade
- * calls POST /api/billing/checkout and sends this tab to the payment page. It is month-by-month
- * only, as on the old screen.
+ * calls POST /api/billing/checkout and sends this tab to the payment page.
  */
 export function PlansScreen({ user }: { user: AuthUser }) {
   const plans = usePlans();
   const checkout = useCheckout();
+  const [interval, setBilling] = useState<Interval>("month");
 
   return (
     <div className="flex flex-col gap-5 pb-10">
@@ -87,12 +88,20 @@ export function PlansScreen({ user }: { user: AuthUser }) {
         </div>
       )}
 
+      <div className="flex gap-2">
+        {(["month", "year"] as const).map((value) => (
+          <Button key={value} variant={interval === value ? "default" : "outline"} aria-pressed={interval === value} onClick={() => setBilling(value)}>
+            {value === "month" ? "Monthly" : "Yearly"}
+          </Button>
+        ))}
+      </div>
+
       {plans.data !== undefined && (
         <div className="flex flex-col gap-5 md:grid md:grid-cols-2">
           {plans.data.map((plan) => {
             const isCurrent = plan.tier === user.tier;
             const tier = selfServeTier(plan);
-            const busy = checkout.isPending && checkout.variables === tier;
+            const busy = checkout.isPending && checkout.variables?.tier === tier;
             return (
               <section
                 key={plan.tier}
@@ -105,7 +114,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                   )}
                 </div>
                 <p className="mt-3 text-lg">
-                  {plan.tier === "enterprise" ? "Custom" : plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly} / month`}
+                  {plan.tier === "enterprise" ? "Contact sales" : plan.priceUsdMonthly === 0 ? "$0" : interval === "year" && plan.priceUsdYearly !== null ? `$${plan.priceUsdYearly} / year` : `$${plan.priceUsdMonthly} / month`}
                 </p>
                 <p className="mt-4 text-[15px] text-muted-foreground">{TAGLINES[plan.tier]}</p>
                 <ul className="mt-8 mb-4 flex flex-col gap-4 text-[15px] leading-6">
@@ -137,7 +146,7 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                     </a>
                   )}
                 {user.tier === "free" && !isCurrent && tier !== null && plan.tier !== "enterprise" && (
-                  <Button onClick={() => checkout.mutate(tier)} disabled={checkout.isPending} className="mt-4 h-12 rounded-xl text-base">
+                  <Button onClick={() => checkout.mutate({ tier, interval })} disabled={checkout.isPending} className="mt-4 h-12 rounded-xl text-base">
                     {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
                     Upgrade to {plan.name}
                   </Button>
