@@ -58,8 +58,7 @@ export default function Page() {
             credits as usual.
           </li>
           <li>
-            Prices are shown at checkout. Payments, subscriptions and taxes are handled by Paddle, which acts as our merchant of
-            record.
+            Prices are shown at checkout. Payments, subscriptions and taxes are handled by Paddle, which acts as our merchant of record.
           </li>
           <li>
             Subscriptions renew automatically until you cancel. Cancelling stops the next renewal, and you keep your paid access until the
@@ -67,7 +66,10 @@ export default function Page() {
           </li>
           <li>
             Refunds: your first paid purchase can be refunded in full within 14 days. Later payments are reviewed case by case. See our{" "}
-            <a href="/refunds" className="text-brand hover:underline">Refund Policy</a>.
+            <a href="/refunds" className="text-brand hover:underline">
+              Refund Policy
+            </a>
+            .
           </li>
           <li>
             Project builds: where a build or change request uses credits, the maximum is reserved when it starts and settled to the actual

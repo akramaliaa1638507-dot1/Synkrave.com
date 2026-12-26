@@ -151,8 +151,8 @@ export default function Page() {
           you can delete the account. Feedback you sent may be kept with your identity removed. Records of actions an administrator takes on
           an account, such as changing a plan or disabling access, are kept for security and accountability. They include the email
           addresses of the administrator and the affected account and the administrator&apos;s IP address, and they are not removed when you
-          delete your account. Paddle may keep payment records as required by tax and accounting law. Copies in backups or logs may
-          persist for a limited time after deletion.
+          delete your account. Paddle may keep payment records as required by tax and accounting law. Copies in backups or logs may persist
+          for a limited time after deletion.
         </p>
         <p>
           Build descriptions, generated files and change history are also removed when you delete your account. Copies you pushed to GitHub

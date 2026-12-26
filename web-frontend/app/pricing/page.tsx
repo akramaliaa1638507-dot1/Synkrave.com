@@ -15,7 +15,9 @@ const PLANS = [
 export default function Page() {
   return (
     <main className="mx-auto flex w-full max-w-[720px] flex-col gap-4 px-5 py-8">
-      <Link href="/" className="text-brand hover:underline">&larr; Back to Synkrave</Link>
+      <Link href="/" className="text-brand hover:underline">
+        &larr; Back to Synkrave
+      </Link>
       <h1 className="text-3xl font-bold">Pricing</h1>
       <p>Synkrave is an AI tool that turns your description into app blueprints and code. Generations and edits use credits.</p>
       {PLANS.map((plan) => (
@@ -26,9 +28,19 @@ export default function Page() {
         </section>
       ))}
       <p className="text-sm text-muted-foreground">
-        Yearly plans receive 12 months of credits at once. Credits expire after 365 days. Paid plans renew until cancelled.
-        Payments are handled by Paddle. <Link href="/terms" className="text-brand">Terms</Link> ·{" "}
-        <Link href="/privacy" className="text-brand">Privacy</Link> · <Link href="/refunds" className="text-brand">Refunds</Link>
+        Yearly plans receive 12 months of credits at once. Credits expire after 365 days. Paid plans renew until cancelled. Payments are
+        handled by Paddle.{" "}
+        <Link href="/terms" className="text-brand">
+          Terms
+        </Link>{" "}
+        ·{" "}
+        <Link href="/privacy" className="text-brand">
+          Privacy
+        </Link>{" "}
+        ·{" "}
+        <Link href="/refunds" className="text-brand">
+          Refunds
+        </Link>
       </p>
     </main>
   );
