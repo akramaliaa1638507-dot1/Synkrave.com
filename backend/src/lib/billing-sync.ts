@@ -165,7 +165,7 @@ export async function applySubscriptionEvent(tx: any, payload: any): Promise<voi
 export async function applyTransactionCompleted(tx: any, payload: any): Promise<void> {
   const data = payload?.data;
   if (typeof data?.id !== "string") throw new Error("Transaction event has no data.id.");
-  if (!data.subscription_id || !GRANTING_ORIGINS.has(data.origin)) return;
+  if (!data.subscription_id || (data.origin !== "subscription_update" && !GRANTING_ORIGINS.has(data.origin))) return;
   const subscriptionId = String(data.subscription_id);
   const where = and(eq(subscriptions.provider, PROVIDER), eq(subscriptions.providerSubscriptionId, subscriptionId));
 
@@ -173,19 +173,27 @@ export async function applyTransactionCompleted(tx: any, payload: any): Promise<
   // May arrive before subscription.created. Throwing returns 500, so Paddle retries.
   if (subscription === undefined) throw new Error(`Payment ${data.id} arrived before subscription ${subscriptionId} was recorded.`);
 
-  // The tier comes from what was paid for, not from the row, which may not be up to date yet.
-  const price = priceLookup().get(String(data.items?.[0]?.price?.id));
-  if (price === undefined) throw new Error(`Payment ${data.id} has a price id that is not configured.`);
-  const runs = getPlan(price.tier).limit.runs;
+  // A plan change grants only the difference, prorated. The removed plan has quantity -1.
+  const isPlanChange = data.origin === "subscription_update";
+  let credits = 0;
+  for (const item of isPlanChange ? data.items : data.items.slice(0, 1)) {
+    const price = priceLookup().get(String(item?.price?.id));
+    if (price === undefined) throw new Error(`Payment ${data.id} has a price id that is not configured.`);
+    const runs = getPlan(price.tier).limit.runs * (price.interval === "year" ? YEARLY_MULTIPLIER : 1);
+    credits += isPlanChange ? runs * Number(item.quantity) * Number(item.proration?.rate ?? 1) : runs;
+  }
+  const amount = Math.floor(credits);
 
-  await grantTokens({
-    userId: subscription.userId,
-    amount: price.interval === "year" ? runs * YEARLY_MULTIPLIER : runs,
-    source: "tier_allotment",
-    sourceRef: `${PROVIDER}:transaction:${data.id}`,
-    note: `payment ${data.id} - ${price.tier} ${price.interval}ly`.slice(0, 300),
-    tx,
-  });
+  if (amount > 0) {
+    await grantTokens({
+      userId: subscription.userId,
+      amount,
+      source: "tier_allotment",
+      sourceRef: `${PROVIDER}:transaction:${data.id}`,
+      note: `payment ${data.id} - ${data.origin}`.slice(0, 300),
+      tx,
+    });
+  }
 
   const total = Number(data.details?.totals?.grand_total);
   if (typeof data.currency_code === "string" && Number.isInteger(total) && total >= 0) {

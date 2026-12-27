@@ -234,11 +234,26 @@ describe("payment events and tokens", () => {
     expect(await getTokenBalance(user.id)).toBe(PRO_RUNS * 2);
   });
 
-  it("grants nothing for a plan-change proration charge", async () => {
+  it("grants the prorated difference on a plan change, and nothing on a downgrade", async () => {
     const user = await seedUser();
     await deliver(subscriptionEvent({ userId: user.id }));
-    await deliver(paymentEvent({ invoiceId: "inv-proration", origin: "subscription_update" }));
-    expect(await getTokenBalance(user.id)).toBe(0);
+    const starter = process.env.PADDLE_STARTER_MONTHLY_PRICE_ID as string;
+    const change = (invoiceId: string, added: string, removed: string) => {
+      const raw: any = paymentEvent({ invoiceId, origin: "subscription_update" });
+      const event: any = typeof raw === "string" ? JSON.parse(raw) : raw;
+      event.data.items = [
+        { price: { id: added }, quantity: 1, proration: { rate: "0.99727" } },
+        { price: { id: removed }, quantity: -1, proration: { rate: "0.99727" } },
+      ];
+      return typeof raw === "string" ? JSON.stringify(event) : event;
+    };
+    const expected = Math.floor((PRO_RUNS - getPlan("starter").limit.runs) * 0.99727);
+
+    expect((await deliver(change("inv-up", PRO_MONTHLY, starter))).status).toBe(200);
+    expect(await getTokenBalance(user.id)).toBe(expected);
+
+    expect((await deliver(change("inv-down", starter, PRO_MONTHLY))).status).toBe(200);
+    expect(await getTokenBalance(user.id)).toBe(expected);
   });
 
   it("answers 500 when a payment arrives before its subscription, then succeeds on retry", async () => {
