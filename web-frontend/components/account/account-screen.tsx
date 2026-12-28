@@ -132,12 +132,12 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         </Button>
         {!isFree && (
           <p className="text-[12.5px] leading-[17px] text-muted-foreground">
-            Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends.
+            {user.endsAt ? "You can delete your account after your plan ends." : "Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends."}
           </p>
         )}
         {!isFree && (
           <Button variant="outline" className="h-11 w-full" disabled={portal.isPending} onClick={() => portal.mutate()}>
-            Cancel subscription
+            {user.endsAt ? "Billing portal" : "Cancel subscription"}
           </Button>
         )}
         {portal.isError && (
