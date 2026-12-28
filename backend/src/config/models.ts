@@ -71,7 +71,7 @@ export const MODELS: readonly ModelDefinition[] = [
     provider: "anthropic",
     status: "active",
     recommended: false,
-    allowedTiers: ["free", "starter"],
+    allowedTiers: ["free", "starter", "pro", "elite", "enterprise"],
     apiModelId: "claude-haiku-5-5",
     // Official API prices (up to 100,000 input tokens): $0.10 per million input, $0.50 per million output.
     rates: { inputUsdPerMTok: 0.1, outputUsdPerMTok: 0.5 },
