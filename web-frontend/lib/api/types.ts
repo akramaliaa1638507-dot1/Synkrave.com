@@ -37,6 +37,7 @@ export interface AuthUser {
   plan: PublicPlan;
   /** null on the free plan, which has no wallet. */
   credits: Credits | null;
+  endsAt?: string | null;
 }
 
 export interface MeResponse {

@@ -81,6 +81,11 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         </div>
         <p className="text-xl font-bold">{priceOf(user.plan)}</p>
         <p className="text-[13px] text-muted-foreground">{limitOf(user.plan)}</p>
+        {user.endsAt ? (
+          <p className="text-[13px] font-semibold">
+            Cancelled. Your plan ends on {new Date(user.endsAt).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}.
+          </p>
+        ) : null}
         <Button asChild variant={isFree ? "default" : "outline"} className={cn("mt-1 h-10", !isFree && "w-fit text-brand")}>
           <Link href={APP_LINKS.plans}>
             {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}

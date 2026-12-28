@@ -1,9 +1,10 @@
-import { db, emailInputSchema, insertUserSchema, publicUserColumns, users, webhookEvents, type PublicUser } from "../db";
+import { db, emailInputSchema, insertUserSchema, publicUserColumns, subscriptions, users, webhookEvents, type PublicUser } from "../db";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
 import { getEnv } from "../config/env";
 import { toPublicPlan } from "../config/plans";
+import { isEntitled } from "../lib/billing-sync";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
 import { hashPassword, needsRehash, validatePasswordPolicy, verifyAgainstDummy, verifyPassword } from "../lib/password";
 import { createSession, revokeAllSessions, revokeSession, type CreatedSession } from "../lib/sessions";
@@ -95,7 +96,14 @@ async function serializeUser(user: PublicUser) {
   const remaining = await getTokenBalance(user.id);
   const allotment = plan.limit.runs;
   const level = computeCreditLevel(remaining, allotment);
-  return { ...user, plan, credits: { remaining, allotment, level } };
+  const rows: Array<{ status: Parameters<typeof isEntitled>[0]; endsAt: Date | null }> = await db
+    .select({ status: subscriptions.status, endsAt: subscriptions.endsAt })
+    .from(subscriptions)
+    .where(eq(subscriptions.userId, user.id));
+  const live = rows.filter((row) => isEntitled(row.status, row.endsAt));
+  const ending = live.length > 0 && live.every((row) => row.status === "cancelled" && row.endsAt !== null);
+  const endsAt = ending ? new Date(Math.max(...live.map((row) => row.endsAt!.getTime()))).toISOString() : null;
+  return { ...user, plan, credits: { remaining, allotment, level }, endsAt };
 }
 
 /**
