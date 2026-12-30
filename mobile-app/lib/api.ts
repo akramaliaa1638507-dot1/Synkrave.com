@@ -92,7 +92,7 @@ export interface ModelCatalog {
 
 export type UserRole = "user" | "admin";
 export type MembershipTier = "free" | "starter" | "pro" | "elite" | "enterprise";
-/** Tiers sellable through self-serve Lemon Squeezy checkout. Every paid tier, Enterprise included. */
+/** Tiers sellable through self-serve Paddle checkout. Every paid tier, Enterprise included. */
 export type SelfServeTier = "starter" | "pro" | "elite" | "enterprise";
 
 export interface PlanLimit {
@@ -758,7 +758,7 @@ export function isFeedbackLimit(error: unknown): boolean {
 }
 
 // ---------------------------------------------------------------------------
-// Billing (Lemon Squeezy). checkout() throws ApiError with code
+// Billing (Paddle). checkout() throws ApiError with code
 // "billing_not_configured" (503) for any tier/interval whose variant id isn't
 // set in the backend yet — see backend/src/routes/billing.ts.
 // ---------------------------------------------------------------------------
@@ -1319,6 +1319,15 @@ export const api = {
   },
 
   billing: {
+    /** Price and extra credits of moving up, before anything is charged. */
+    async previewUpgrade(tier: "pro" | "elite", options: CallOptions = {}): Promise<{ amount: string; credits: number }> {
+      return request({ ...options, method: "POST", path: "/api/billing/change/preview", auth: true, body: { tier } });
+    },
+
+    async confirmUpgrade(tier: "pro" | "elite", options: CallOptions = {}): Promise<{ success: true }> {
+      return request({ ...options, method: "POST", path: "/api/billing/change", auth: true, body: { tier } });
+    },
+
     /** Public — safe to call before sign-in (e.g. a marketing pricing page). */
     async getPlans(options: CallOptions = {}): Promise<{ plans: Plan[] }> {
       return request({
@@ -1329,7 +1338,7 @@ export const api = {
     },
 
     /**
-     * Throws ApiError("billing_not_configured") while Lemon Squeezy approval is
+     * Throws ApiError("billing_not_configured") while Paddle approval is
      * pending. Callers should catch that specific code and show a friendly
      * "coming soon" message rather than a generic error toast.
      */

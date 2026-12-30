@@ -4,7 +4,7 @@ import type { PublicPlan, Tier } from "@/lib/api/types";
 /**
  * Written by hand from backend/src/routes/billing.ts. Keep in step with it.
  *   GET  /api/billing/plans     public list of every plan, in order
- *   POST /api/billing/checkout  { tier, interval } -> { url } of a Lemon Squeezy checkout page
+ *   POST /api/billing/checkout  { tier, interval } -> { url } of a Paddle checkout page
  */
 export type SelfServeTier = Exclude<Tier, "free">;
 
@@ -19,4 +19,19 @@ export async function startCheckout(tier: SelfServeTier): Promise<string> {
     body: { tier, interval: "month" },
   });
   return data.url;
+}
+
+export type UpgradeTier = "pro" | "elite";
+
+export interface UpgradePreview {
+  amount: string;
+  credits: number;
+}
+
+export function previewUpgrade(tier: UpgradeTier): Promise<UpgradePreview> {
+  return apiFetch<UpgradePreview>("/api/billing/change/preview", { method: "POST", body: { tier } });
+}
+
+export async function confirmUpgrade(tier: UpgradeTier): Promise<void> {
+  await apiFetch<{ success: true }>("/api/billing/change", { method: "POST", body: { tier } });
 }

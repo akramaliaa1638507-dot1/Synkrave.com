@@ -48,7 +48,7 @@ import webhooks from "./webhooks";
  *            POST /api/auth/register, /api/auth/login, /api/auth/google
  *            POST /api/auth/forgot-password, /api/auth/reset-password
  *            GET  /api/billing/plans
- *            POST /api/webhooks/lemonsqueezy (signature-verified, not session-auth'd —
+ *            POST /api/webhooks/paddle (signature-verified, not session-auth'd —
  *                 see routes/webhooks.ts and the raw-body exception in app.ts)
  *            GET  /api/cron/subscription-sweep (Vercel Cron, bearer CRON_SECRET, not
  *                 session-auth'd — see routes/cron.ts)
@@ -91,7 +91,7 @@ import webhooks from "./webhooks";
  * src/lib/tokenWallet.ts) before calling the provider. failStalePendingRuns also refunds
  * any tokens a timed-out run had already drawn.
  *
- * /api/webhooks/lemonsqueezy (via lib/billing-sync.ts) is the only place a subscriber's tier is
+ * /api/webhooks/paddle (via lib/billing-sync.ts) is the only place a subscriber's tier is
  * set and the only place tier_allotment token grants are minted, once per paid invoice.
  * routes/admin.ts never grants tokens on a tier edit and refuses tier edits for users with
  * an active subscription.

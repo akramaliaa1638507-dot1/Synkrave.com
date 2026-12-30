@@ -197,7 +197,7 @@ export default function AdminUserScreen() {
                       onPress={() =>
                         setPending({
                           title: `Move to ${tier}?`,
-                          message: `Changes the plan from ${user.tier} to ${tier}. It does not grant or remove credits, and a later Lemon Squeezy update can overwrite it.`,
+                          message: `Changes the plan from ${user.tier} to ${tier}. It does not grant or remove credits, and a later Paddle update can overwrite it.`,
                           confirmLabel: "Change plan",
                           change: { tier },
                           success: `${user.email} is now on ${tier}.`,

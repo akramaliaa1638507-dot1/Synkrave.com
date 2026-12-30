@@ -387,7 +387,7 @@ router.get(
  * Permanently deletes the signed-in account.
  *
  * Paid plans block deletion: an account on any tier other than "free" cannot be deleted,
- * because deleting the row here does NOT cancel the Lemon Squeezy subscription — the
+ * because deleting the row here does NOT cancel the Paddle subscription — the
  * customer would keep being charged for an account that no longer exists. The person must
  * cancel the subscription first. A cancelled subscription keeps users.tier until the paid
  * period ends (webhooks.ts reverts it to "free" on subscription_expired), so deletion

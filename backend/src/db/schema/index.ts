@@ -40,7 +40,7 @@ export * from "./validation";
  * - Rules Postgres can enforce are enforced by Postgres (CHECK, UNIQUE, FK). Zod runs
  *   before writes for anything Postgres cannot express.
  * - `users.tier` is the entitlement the backend reads for gating. `subscriptions`
- *   records billing state from Lemon Squeezy. The webhook handler updates both in one
+ *   records billing state from Paddle. The webhook handler updates both in one
  *   transaction.
  *
  * Free tier rule (enforced here, not only in code):
@@ -65,7 +65,7 @@ export * from "./validation";
  * - Consumption is FIFO: oldest grantedAt first. `generation_token_draws` records exactly
  *   which grants a given generation drew from and how much, so a refund (stale/failed run)
  *   can credit the precise grants that were spent — never a different or newer grant.
- * - A tier_allotment grant is issued ONLY from a verified Lemon Squeezy webhook event
+ * - A tier_allotment grant is issued ONLY from a verified Paddle webhook event
  *   (routes/webhooks.ts), immediately on any upgrade, never from an admin
  *   manually editing a user's tier (routes/admin.ts) — that must remain grant-free by design.
  */
@@ -92,7 +92,7 @@ export const userRole = pgEnum("user_role", ["user", "admin"]);
 export const membershipTier = pgEnum("membership_tier", ["free", "starter", "pro", "elite", "enterprise"]);
 export const projectStatus = pgEnum("project_status", ["active", "archived"]);
 export const generationStatus = pgEnum("generation_status", ["pending", "completed", "failed"]);
-export const billingProvider = pgEnum("billing_provider", ["lemonsqueezy"]);
+export const billingProvider = pgEnum("billing_provider", ["lemonsqueezy", "paddle"]);
 export const subscriptionStatus = pgEnum("subscription_status", [
   "on_trial",
   "active",
@@ -343,15 +343,17 @@ export const tokenGrants = pgTable(
     remaining: integer("remaining").notNull(),
     grantedAt: timestamp("granted_at", { withTimezone: true }).notNull().defaultNow(),
     expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
-    /** Free-form audit note, e.g. which webhook event or Lemon Squeezy order produced this grant. */
+    /** Free-form audit note, e.g. which webhook event or Paddle order produced this grant. */
     note: text("note"),
     /**
-     * Idempotency key for grants minted from an external event, e.g. "lemonsqueezy:invoice:123".
+     * Idempotency key for grants minted from an external event, e.g. "paddle:txn:txn_123".
      * A second grant with the same (source, source_ref) is rejected by the unique index below,
      * so a replayed or reprocessed webhook can never grant twice. Null for admin grants.
      * Added by hand in Neon: backend/manual-sql/2026-10-11_token_grant_source_ref.sql.
      */
     sourceRef: text("source_ref"),
+    /** Set when the payment behind this grant was refunded. A revoked grant never gets credits back. */
+    revokedAt: timestamp("revoked_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (t) => [
@@ -401,7 +403,7 @@ export const generationTokenDraws = pgTable(
 );
 
 /* -------------------------------------------------------------------------- */
-/* Billing: Lemon Squeezy subscriptions and webhook events                    */
+/* Billing: Paddle subscriptions and webhook events                    */
 /* -------------------------------------------------------------------------- */
 
 export const subscriptions = pgTable(
@@ -415,6 +417,10 @@ export const subscriptions = pgTable(
     providerCustomerId: text("provider_customer_id").notNull(),
     providerSubscriptionId: text("provider_subscription_id").notNull(),
     providerVariantId: text("provider_variant_id").notNull(),
+    /** Set while a self-serve upgrade waits for its payment event. */
+    upgradeFromPriceId: text("upgrade_from_price_id"),
+    upgradeToPriceId: text("upgrade_to_price_id"),
+    upgradeRequestedAt: timestamp("upgrade_requested_at", { withTimezone: true }),
     tier: membershipTier("tier").notNull(),
     status: subscriptionStatus("status").notNull(),
     billingInterval: billingInterval("billing_interval").notNull(),

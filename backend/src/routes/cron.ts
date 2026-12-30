@@ -45,7 +45,7 @@ router.get(
     if (result.staleActive > 0) {
       console.warn(
         `[cron] ${result.staleActive} active subscription(s) are more than 7 days past their renewal date. ` +
-          "A Lemon Squeezy event was probably lost. Check them in the Lemon Squeezy dashboard.",
+          "A Paddle event was probably lost. Check them in the Paddle dashboard.",
       );
     }
 

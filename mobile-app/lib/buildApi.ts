@@ -135,6 +135,11 @@ export async function fetchBuildDeployment(jobId: string, deploymentId: string):
   return data.result;
 }
 
+export async function fetchDeployErrors(jobId: string, deploymentId: string): Promise<string[]> {
+  const data = (await authedJson("GET", `${jobPath(jobId)}/deploy/vercel/${encodeURIComponent(deploymentId)}/errors`)) as { lines: string[] };
+  return data.lines;
+}
+
 /** Browser only, the same limit as the project ZIP: the phone app has no file saving module. */
 export async function downloadBuildZip(jobId: string, name: string): Promise<"downloaded" | "unsupported"> {
   if (Platform.OS !== "web" || typeof document === "undefined") return "unsupported";

@@ -1,6 +1,6 @@
 # Synkrave Roadmap
 
-Synkrave upgrade: 16 phases, 7 to 22. Current: 19 (phases 11, 14, 15, 16, 17 and 18 delivered; the UI phases 12, 13 and 20 are postponed by the owner; limits are placeholders until the phase 8 numbers exist). Rewritten 2026-12-05 after a read-only audit of the ZIP.
+Synkrave upgrade: Phases 7 to 29 (23 to 29 added 2026-12-30 after an audit). Current: 19 (phases 11, 14, 15, 16, 17 and 18 delivered; the UI phases 12, 13 and 20 are postponed by the owner; limits are placeholders until the phase 8 numbers exist). Rewritten 2026-12-05 after a read-only audit of the ZIP.
 Scope updated 2026-12-05: the owner wants agents and automations built as complete projects too, the same way as websites and mobile apps (phases 15 and 16).
 Nothing was run or typechecked. Everything below was read from the code.
 
@@ -30,6 +30,13 @@ Status values: [Pending] [In progress] [Done]
 | 20    | Final Mode A screens in the web app and in the Synkrave Mobile App | [POSTPONED by the owner (rule 19). Not a next step. Starts only when he asks] |
 | 21    | Hardening and launch checklist                               | [Done 2026-12-11 (part 1 backend protection, part 2 alerts, blocking audit, load check, rollout plan)] |
 | 22    | Launch and first 100 customers plan                          | [Done 2026-12-11: docs/LAUNCH-PLAN.md] |
+| 23 | Restore the web build page (/build/<id>), fix .gitignore | [Delivered 2026-12-30, syntax check only] |
+| 24 | Paddle approval: legal and helper text say Paddle everywhere, terms describe the real product | [Delivered 2026-12-30, not typechecked] |
+| 25 | Paddle checkout and webhook replace Lemon Squeezy, credits removed on refund | [Delivered 2026-12-30, syntax check only; needs SQL and a sandbox run] |
+| 26 | CI green, one real end to end run (sign up, pay, build, export, refund), refresh the launch checklist | [In progress] checklist refreshed; CI and real run need the owner |
+| 27 | Paid users change their own plan, with credits for the change | [Delivered 2026-12-30, upgrade only, syntax check only] |
+| 28 | Live preview of builds, automatic repair of failed builds (continues phase 13) | [Part A delivered 2026-12-30: fix a failed deploy, syntax check only. Part B live preview needs Vercel Pro] |
+| 29 | Generated apps with real sign-in and database | [Pending] needs decision 5 confirmed |
 
 Order now (owner, 2026-12-06): the backend phases go first (14, 15, 16, 17, 18, 19, 21). The UI phases 12, 13 and 20 wait until the owner asks, and they will fit Mode A into the existing screens (see docs/UI-REFERENCE.md), never redraw them. The product cannot launch before they are done.
 

@@ -46,6 +46,8 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
   const [budget, setBudget] = useState(0);
   const [error, setError] = useState<string | null>(null);
   const blips = useRef(0);
+  /** Builds only: the deployment that failed on Vercel, so its log can be read. */
+  const [failedId, setFailedId] = useState<string | null>(null);
 
   const connection = useQuery<VercelConnection | null>({
     queryKey: connectionKey,
@@ -92,6 +94,7 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
     },
     onMutate: () => {
       setError(null);
+      setFailedId(null);
       setDeployment(null);
       setBudget(0);
       blips.current = 0;
@@ -132,6 +135,7 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
             return;
           }
           // A failed or canceled build arrives as a 422, a rejected token as a 409.
+          if (failure instanceof ApiError && failure.code === "vercel_build_failed") setFailedId(deployment.deploymentId);
           setError(describeApiError(failure));
           setDeployment(null);
           setBudget(0);
@@ -159,6 +163,7 @@ export function useVercelPreview(userId: string, projectId: string, sheetOpen: b
     connection,
     deployment,
     extras,
+    failedId,
     failed,
     building,
     stillBuilding,

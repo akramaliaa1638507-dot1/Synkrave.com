@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="16 December 2026"
+      updated="30 December 2026"
       note="By creating an account or using Synkrave, you agree to these terms. If you do not agree, please do not use the service."
       other={{ href: "/privacy", label: "Privacy Policy" }}
     >
@@ -27,13 +27,13 @@ export default function Page() {
 
       <Section title="2. The service">
         <p>
-          Synkrave turns a written description into a database blueprint that you can review, edit, and export. It can also push a project
-          to GitHub or Bitbucket or deploy it to Vercel if you connect those accounts. The service is in beta. Features, limits and prices
-          may change, and parts of it may be unavailable from time to time.
+          Synkrave is an AI tool that turns a written description into a blueprint (a structured plan) that you can review, edit, and
+          export. It can also push a project to GitHub or Bitbucket or deploy it to Vercel if you connect those accounts. The service is in
+          beta. Features, limits and prices may change, and parts of it may be unavailable from time to time.
         </p>
         <p>
-          Testers may also build a working project (website, mobile app, AI agent or automation) from a description, ask for changes, and
-          export or deploy it.
+          Paid plans may also build project code (website, mobile app, AI agent or automation) from a description, ask for changes, and
+          export or deploy it, where that feature is available.
         </p>
       </Section>
 
