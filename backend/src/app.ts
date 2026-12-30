@@ -86,8 +86,7 @@ app.use(
 /**
  * Body parsing — one exception before the general JSON parser.
  *
- * POST /api/webhooks/lemonsqueezy needs the exact raw request bytes to verify Lemon
- * Squeezy's HMAC-SHA256 signature (routes/webhooks.ts). Re-serializing an already
+ * POST /api/webhooks/paddle needs the exact raw request bytes to verify Paddle's HMAC-SHA256 signature (routes/webhooks.ts). Re-serializing an already
  * JSON.parse()'d body is not guaranteed to reproduce byte-identical output (key order,
  * number formatting), so signature verification against a re-serialized body would be
  * unreliable — it could pass by coincidence on simple payloads and silently fail on
@@ -99,14 +98,13 @@ app.use(
  * CVE-2026-111181 (published 22 Oct 2026): in body-parser 2.0.0 up to 2.3.x (and 1.20.8 and earlier),
  * one gzip request with extra bytes after the compressed data crashes the whole process, and it works
  * before any sign-in check. Fixed in body-parser 2.4.0. Express 5 uses body-parser 2.x, and
- * backend/package.json "overrides" makes sure 2.4.0 or newer is installed. Our own clients and Lemon
- * Squeezy send plain JSON, so refusing compression costs nothing and closes the hole even if the lock
+ * backend/package.json "overrides" makes sure 2.4.0 or newer is installed. Our own clients and Paddle send plain JSON, so refusing compression costs nothing and closes the hole even if the lock
  * file is behind. Inngest is left as it was, because I could not confirm how its servers send bodies.
  * It relies on the patched body-parser. When body-parser is at 2.4.0 or newer everywhere,
  * inflate: false can stay: it is still the safer setting.
  */
 app.use((req, res, next) => {
-  if (req.path === "/api/webhooks/lemonsqueezy") {
+  if (req.path === "/api/webhooks/paddle") {
     express.raw({ type: "application/json", inflate: false })(req, res, next);
     return;
   }

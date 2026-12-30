@@ -2,6 +2,7 @@
 
 import { ArrowLeft, Check, LoaderCircle } from "lucide-react";
 import Link from "next/link";
+import { UpgradeButton } from "@/components/plans/upgrade-button";
 import { Button } from "@/components/ui/button";
 import { useCheckout, usePlans } from "@/hooks/use-plans";
 import { ApiError, isTransient } from "@/lib/api/client";
@@ -125,17 +126,8 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                   </a>
                 )}
                 {user.tier !== "free" &&
-                  tier !== null &&
-                  plan.tier !== "enterprise" &&
-                  plan.priceUsdMonthly > user.plan.priceUsdMonthly && (
-                    // A second checkout would start a second subscription, so paid accounts change plans with us.
-                    <a
-                      href={`mailto:hello@synkrave.com?subject=Upgrade%20to%20${plan.name}`}
-                      className="mt-4 inline-flex h-12 items-center justify-center rounded-xl bg-primary text-base font-semibold text-primary-foreground hover:bg-primary/90"
-                    >
-                      Upgrade to {plan.name}
-                    </a>
-                  )}
+                  (plan.tier === "pro" || plan.tier === "elite") &&
+                  plan.priceUsdMonthly > user.plan.priceUsdMonthly && <UpgradeButton tier={plan.tier} name={plan.name} />}
                 {user.tier === "free" && !isCurrent && tier !== null && plan.tier !== "enterprise" && (
                   <Button onClick={() => checkout.mutate(tier)} disabled={checkout.isPending} className="mt-4 h-12 rounded-xl text-base">
                     {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}

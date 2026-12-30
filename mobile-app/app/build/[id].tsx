@@ -9,8 +9,8 @@ import { useToast } from "@/components/ui/Toast";
 import { VercelSheet } from "@/components/VercelSheet";
 import { useVercelDeploy, type DeployTarget } from "@/hooks/useVercelDeploy";
 import { useColors } from "@/hooks/useColors";
-import { userFacingMessage } from "@/lib/api";
-import { deployBuild, downloadBuildZip, fetchBuild, fetchBuildDeployment, fetchBuildFile, fetchBuildName, pushBuildToGithub, type BuildJob, type ExportExtras } from "@/lib/buildApi";
+import { isApiError, userFacingMessage } from "@/lib/api";
+import { deployBuild, downloadBuildZip, fetchBuild, fetchBuildDeployment, fetchBuildFile, fetchBuildName, fetchDeployErrors, proposeFix, pushBuildToGithub, type BuildJob, type ExportExtras } from "@/lib/buildApi";
 import { goBack } from "@/lib/goBack";
 
 const POLL_MS = 3000;
@@ -34,14 +34,46 @@ export default function BuildScreen() {
   const [extras, setExtras] = useState<ExportExtras | null>(null);
   const [zipping, setZipping] = useState(false);
 
+  // A deployment that failed on Vercel, its log, and whether a fix is being asked for.
+  const [failedId, setFailedId] = useState<string | null>(null);
+  const [log, setLog] = useState<string[] | null>(null);
+  const [asking, setAsking] = useState(false);
+
+  /** First tap reads the log, second tap asks for a fix from it. The fix still needs Accept. */
+  const handleDeployError = async () => {
+    if (failedId === null) return;
+    setAsking(true);
+    try {
+      if (log === null || log.length === 0) {
+        const lines = await fetchDeployErrors(id, failedId);
+        setLog(lines);
+        if (lines.length === 0) toast.info("No log", "Check your Vercel dashboard.");
+      } else {
+        await proposeFix(id, `The Vercel build failed. Fix the cause. Log:\n${log.join("\n")}`.slice(0, 1000));
+        setFailedId(null);
+        setTab("changes");
+        setVersion((v) => v + 1);
+      }
+    } catch (e) {
+      toast.error("Couldn't do that", userFacingMessage(e));
+    }
+    setAsking(false);
+  };
+
   const target = useMemo<DeployTarget>(
     () => ({
       start: async (jobId) => {
+        setFailedId(null);
+        setLog(null);
         const data = await deployBuild(jobId);
         setExtras(data);
         return data.result;
       },
-      check: fetchBuildDeployment,
+      check: (jobId, deploymentId) =>
+        fetchBuildDeployment(jobId, deploymentId).catch((e: unknown) => {
+          if (isApiError(e) && e.code === "vercel_build_failed") setFailedId(deploymentId);
+          throw e;
+        }),
     }),
     [],
   );
@@ -171,6 +203,25 @@ export default function BuildScreen() {
         </View>
       ) : null}
 
+      {job?.status === "completed" && failedId !== null ? (
+        <View style={[card, { gap: 8 }]}>
+          <Text style={{ color: colors.foreground, fontWeight: "600" }}>The last deploy failed on Vercel.</Text>
+          {log !== null && log.length > 0 ? (
+            <Text selectable numberOfLines={12} style={{ color: colors.foreground, fontFamily: "monospace", fontSize: 12 }}>{log.join("\n")}</Text>
+          ) : null}
+          <Pressable
+            accessibilityRole="button"
+            disabled={asking}
+            onPress={() => void handleDeployError()}
+            style={{ borderWidth: 1, borderColor: colors.border, borderRadius: colors.radius, minHeight: 44, alignItems: "center", justifyContent: "center", opacity: asking ? 0.5 : 1 }}
+          >
+            <Text style={{ color: colors.foreground, fontWeight: "600" }}>
+              {asking ? "Working..." : log !== null && log.length > 0 ? "Fix with AI (uses credits)" : "Show the error"}
+            </Text>
+          </Pressable>
+        </View>
+      ) : null}
+
       {error !== null ? <Text style={{ color: colors.destructive }}>{error}</Text> : null}
       {job === null && error === null ? <ActivityIndicator color={colors.primary} style={{ marginTop: 24 }} /> : null}
 
@@ -206,7 +257,7 @@ export default function BuildScreen() {
         </View>
       ) : null}
 
-      {job?.status === "completed" && tab === "changes" ? <BuildFixes jobId={id} onFilesChanged={filesChanged} /> : null}
+      {job?.status === "completed" && tab === "changes" ? <BuildFixes key={version} jobId={id} onFilesChanged={filesChanged} /> : null}
 
       {job?.status === "completed" && tab === "files"
         ? job.files.map((file) => (

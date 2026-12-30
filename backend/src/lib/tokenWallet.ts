@@ -12,7 +12,7 @@ export function grantExpiryFromNow(): Date {
  * Creates a new token grant. Each grant gets its own independent 365-day expiry from the
  * moment it's issued — grants are never merged or reset into each other.
  *
- * source: "tier_allotment" must ONLY be called from a verified Lemon Squeezy webhook event
+ * source: "tier_allotment" must ONLY be called from a verified Paddle webhook event
  * (routes/webhooks.ts -> lib/billing-sync.ts), once per paid invoice — never from an admin
  * manually editing a user's tier via routes/admin.ts. That separation is deliberate: admin
  * tier edits must never mint free tokens.
@@ -168,7 +168,7 @@ async function refundWithin(tx: any, generationId: string): Promise<void> {
     await tx
       .update(tokenGrants)
       .set({
-        remaining: sql`least(${tokenGrants.remaining} + ${refundable}, ${tokenGrants.amount})`,
+        remaining: sql`case when ${tokenGrants.revokedAt} is null then least(${tokenGrants.remaining} + ${refundable}, ${tokenGrants.amount}) else ${tokenGrants.remaining} end`,
         expiresAt: sql`greatest(${tokenGrants.expiresAt}, now()) + make_interval(days => ${REFUND_EXTENSION_DAYS})`,
       })
       .where(eq(tokenGrants.id, draw.grantId));

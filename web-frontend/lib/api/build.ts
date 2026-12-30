@@ -209,3 +209,11 @@ export async function fetchBuildDeployment(jobId: string, deploymentId: string):
   const { url, state, ready } = data.result;
   return { deploymentId: data.result.deploymentId, url, state, ready };
 }
+
+/** The build log lines that explain why a deployment failed. */
+export async function fetchDeployErrors(jobId: string, deploymentId: string): Promise<string[]> {
+  const data = await apiFetch<{ success: true; lines: string[] }>(
+    `/api/build/jobs/${encodeURIComponent(jobId)}/deploy/vercel/${encodeURIComponent(deploymentId)}/errors`,
+  );
+  return data.lines;
+}

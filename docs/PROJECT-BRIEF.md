@@ -181,9 +181,20 @@ no build or preview runtime, one runnable model, and the old branch and live che
 | 11 | Move the website and backend from Vercel Hobby (non-commercial use only, verified) to Pro before charging anyone | Do it, and tell me the plan he picked | Before phase 21 launch, ideally before phase 19 |
 | 12 | (Blocks nothing now, but the limits stay guesses until it is done.) Run the measurement: new Anthropic key plus credit, GitHub secret ANTHROPIC_API_KEY, push to main, tap Run workflow (steps in docs/PHASE-8-FINDINGS.md section 8) | Do it and send the Summary | Before phase 10 |
 | 13 | Which model Mode A uses (Fable 5.2, Sonnet 5.5 or a mix). Mode B's model is a separate decision | Choose after the numbers | Phase 14 at the latest (until then Mode A uses the default model) |
+| 14 | Payment provider: Paddle or Lemon Squeezy (which one approved the account) | DONE 2026-12-30: Paddle. Request sent, not approved yet | closed |
 
 ## Log
 
+- 2026-12-30 (phase 28 part A): failed Vercel deploys of builds can be read and fixed from web and mobile. Nothing run.
+
+- 2026-12-30 (phase 27 delivered, owner said to leave phase 26 open): self-serve upgrade on web and mobile. New SQL file. Nothing run.
+
+- 2026-12-30 (phase 26 started): launch checklist rewritten, CI runs the Paddle SQL. Waiting for the owner: CI result and sandbox run.
+
+- 2026-12-30 (phase 25 delivered): payment code moved to Paddle. Run manual-sql/2026-12-30_paddle.sql before deploying. Nothing run.
+
+- 2026-12-30 (phase 24 delivered): owner sent a request to Paddle; no payment account is approved yet. Text on mobile legal pages, helper knowledge and web terms updated. Payment CODE is still Lemon Squeezy (phase 25). Phases 25 to 29 renumbered in docs/ROADMAP.md.
+- 2026-12-30 (audit, then phase 23 delivered; owner said to start fixing in phases). Found by reading the code, nothing run: (a) web build page missing because of .gitignore, fixed in phase 23; (b) web legal and pricing pages say Paddle, backend and mobile pages say Lemon Squeezy; (c) no webhook handling removes credits on a refund although the refund page says they are removed; (d) paid users cannot change plan themselves; (e) launch checklist still describes an allowlist that the code no longer uses. Plan: phases 23 to 28 in docs/ROADMAP.md.
 - 2026-12-22 (batches 1 to 9): see docs/CHANGES-batches-1-to-9.md. Templates and prompt text not changed (last batch). Syntax checked only; CI and phone not run.
 - 2026-12-19 (voice, step 3): ROOT CAUSE on the owner's phone: the app "Speech Recognition and Synthesis from Google" had its Microphone permission set to Not allowed. After it was allowed, Google AI Mode and Synkrave voice typing both worked. No OPENAI_API_KEY is needed for this phone; the server path stays off. Code change: when the server answers 503 voice_unavailable, the saved "use server" choice (localStorage synkrave-voice-server) is removed, so a phone is not stuck on a path that cannot work. Stamp voice-2026-12-19-c. Syntax checked only; CI and phone not run. Known gap: the message shown after the phone service fails still says Synkrave will use its server, which is wrong while the key is missing.
 - 2026-12-19 (voice, step 2): phone log showed build voice-2026-12-19-a ran, so no stale cache. Test 2: aborted, stopped by tap at 4s, audio false (owner pressed Stop): the code stayed silent on purpose. Test 1: not-allowed at 0.5s (cause unknown). Fix: Stop after 2s or more with no audio now shows the server message and remembers the server path. Build stamp is now voice-2026-12-19-b. Syntax checked only.

@@ -326,6 +326,34 @@ export async function getVercelDeployment(auth: VercelAuth, deploymentId: string
   return deployment;
 }
 
+const MAX_LOG_LINES = 30;
+const MAX_LOG_CHARS = 3000;
+
+/** The part of a build log that explains a failure: from the first error line, or else the last lines. */
+export function errorLinesOf(events: unknown): string[] {
+  if (!Array.isArray(events)) return [];
+  const lines = events
+    .map((event) => str(obj(obj(event)["payload"])["text"]) || str(obj(event)["text"]))
+    .map((line) => line.replace(/\u001b\[[0-9;]*m/g, "").trimEnd())
+    .filter((line) => line.trim() !== "");
+  const first = lines.findIndex((line) => /error|failed/i.test(line));
+  const chosen = first === -1 ? lines.slice(-MAX_LOG_LINES) : lines.slice(first, first + MAX_LOG_LINES);
+  let left = MAX_LOG_CHARS;
+  return chosen.map((line) => line.slice(0, Math.max(0, left))).filter((line) => ((left -= line.length), line !== ""));
+}
+
+/** The build log lines of one of the person's own deployments. */
+export async function getDeploymentErrorLines(auth: VercelAuth, deploymentId: string): Promise<string[]> {
+  if (!/^dpl_[A-Za-z0-9]+$/.test(deploymentId)) {
+    throw new HttpError(404, "deployment_not_found", "Deployment not found.");
+  }
+  const path = withTeam(`/v3/deployments/${deploymentId}/events`, auth, { builds: "1", limit: "-1" });
+  const result = await vercelApi(auth, "GET", path, STATUS_TIMEOUT_MS);
+  if (result.status === 404) throw new HttpError(404, "deployment_not_found", "Deployment not found.");
+  if (result.status !== 200) expectStatus(result, [200], "status");
+  return errorLinesOf(result.data);
+}
+
 /**
  * Creates one preview deployment from the generated files.
  * Returns as soon as the build is ready, or after `waitMs` with the state at that moment.

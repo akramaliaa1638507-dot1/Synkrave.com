@@ -5,19 +5,34 @@ import { getEnv } from "../config/env";
 import { PLANS, TIER_ORDER, getPlanVariants, toPublicPlan } from "../config/plans";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { getAuth, requireAuth } from "../middleware/auth";
+import { paddleRequest } from "../lib/paddle";
+import { confirmUpgrade, previewUpgrade } from "../lib/plan-change";
 
 /**
- * Billing (Lemon Squeezy). Two routes:
+ * Billing (Paddle). Two routes:
  *
  *   GET  /billing/plans      public catalog, all tiers, for the pricing screen
- *   POST /billing/checkout   builds a Lemon Squeezy Hosted Checkout URL for one paid tier
+ *   POST /billing/checkout   builds a Paddle Checkout URL for one paid tier
  *
  * Every paid tier (starter, pro, elite, enterprise) is self-serve. Checkout returns 503
- * "billing_not_configured" for any tier whose variant id env var is unset (see
+ * "billing_not_configured" for any tier whose price id env var is unset (see
  * src/config/env.ts) — nothing here needs to change once the real ids are set.
  */
 
 const router = Router();
+
+/** Creates a Paddle transaction and returns its payment link (our /pay page plus ?_ptxn=). */
+async function createCheckoutUrl(priceId: string, userId: string): Promise<string> {
+  const result = await paddleRequest("POST", "/transactions", {
+    items: [{ price_id: priceId, quantity: 1 }],
+    custom_data: { user_id: userId },
+  });
+  const url: unknown = result.data?.checkout?.url;
+  if (!result.ok || typeof url !== "string" || !url.startsWith("https://")) {
+    throw new HttpError(502, "checkout_unavailable", "Couldn't open checkout. Please try again in a moment.");
+  }
+  return url;
+}
 
 router.get(
   "/billing/plans",
@@ -52,33 +67,38 @@ router.post(
     }
     // A second checkout would add a second subscription next to the one already being charged.
     if (user.tier !== "free") {
-      throw new HttpError(409, "already_subscribed", "You already have a plan. Email hello@synkrave.com to change it.");
+      throw new HttpError(409, "already_subscribed", "You already have a plan. Use Upgrade on the Plans screen, or email hello@synkrave.com.");
     }
     const variants = getPlanVariants(input.tier);
-    const variantId = input.interval === "year" ? variants?.year : variants?.month;
-
-    if (!variantId) {
-      throw new HttpError(
-        503,
-        "billing_not_configured",
-        `${plan.name} (${input.interval}ly) isn't available for purchase yet. Our Lemon Squeezy store is pending approval — check back soon.`,
-      );
-    }
-
+    const priceId = input.interval === "year" ? variants?.year : variants?.month;
     const env = getEnv();
-    const storeSubdomain = env.LEMONSQUEEZY_STORE_SUBDOMAIN;
-    if (!storeSubdomain) {
-      throw new HttpError(503, "billing_not_configured", "Billing isn't configured yet.");
+    if (!priceId || !env.PADDLE_API_KEY) {
+      throw new HttpError(503, "billing_not_configured", `${plan.name} (${input.interval}ly) isn't available for purchase yet.`);
     }
 
-    const checkoutUrl = new URL(`https://${storeSubdomain}.lemonsqueezy.com/checkout/buy/${variantId}`);
-    checkoutUrl.searchParams.set("checkout[email]", user.email);
-    checkoutUrl.searchParams.set("checkout[custom][user_id]", user.id);
-    checkoutUrl.searchParams.set("checkout[custom][tier]", input.tier);
-    // Embedded/overlay-friendly on web; native just opens it as a normal browser tab.
-    checkoutUrl.searchParams.set("embed", "1");
+    // The server creates the transaction, so the browser can't choose whose account gets the plan.
+    res.json({ url: await createCheckoutUrl(priceId, user.id) });
+  }),
+);
 
-    res.json({ url: checkoutUrl.toString() });
+const changeSchema = z.strictObject({ tier: z.enum(["pro", "elite"] as const) });
+
+router.post(
+  "/billing/change/preview",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    res.json(await previewUpgrade(user.id, parseBody(changeSchema, req.body).tier));
+  }),
+);
+
+router.post(
+  "/billing/change",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    await confirmUpgrade(user.id, parseBody(changeSchema, req.body).tier);
+    res.json({ success: true });
   }),
 );
 

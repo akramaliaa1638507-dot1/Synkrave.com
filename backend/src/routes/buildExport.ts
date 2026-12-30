@@ -9,7 +9,7 @@ import { loadGitCredential } from "../lib/git-connections";
 import { pushToGitHub } from "../lib/github-push";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { assertSecretBoxConfigured } from "../lib/secret-box";
-import { deployPreviewToVercel, getVercelDeployment, vercelProjectName } from "../lib/vercel-api";
+import { deployPreviewToVercel, getDeploymentErrorLines, getVercelDeployment, vercelProjectName } from "../lib/vercel-api";
 import { loadVercelCredential, markVercelConnectionUsed } from "../lib/vercel-connections";
 import { createZip } from "../lib/zip-writer";
 import { getAuth, requireAuth } from "../middleware/auth";
@@ -209,6 +209,21 @@ router.get(
     } catch (error) {
       throw asBuildFailure(error);
     }
+  }),
+);
+
+router.get(
+  "/build/jobs/:id/deploy/vercel/:deploymentId/errors",
+  ...gate,
+  providerStatusLimiter,
+  asyncHandler(async (req: Request, res: Response) => {
+    const { user } = getAuth(req);
+    const { id, deploymentId } = parseBody(deployParams, req.params);
+    assertSecretBoxConfigured();
+    await finishedJob(user.id, id);
+    const connection = await loadVercelCredential(user.id);
+    if (connection === null) throw new HttpError(409, "vercel_not_connected", "Connect your Vercel account first.");
+    res.status(200).json({ success: true, lines: await getDeploymentErrorLines(connection.auth, deploymentId) });
   }),
 );
 

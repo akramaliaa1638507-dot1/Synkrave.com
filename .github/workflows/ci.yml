@@ -237,6 +237,13 @@ jobs:
         run: psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-12_mode_a_all_in_one.sql
       - name: Mode A SQL, second run
         run: psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-12_mode_a_all_in_one.sql
+      # Same rule for the Paddle script: running it on an up to date database must change nothing.
+      - name: Paddle SQL, twice
+        run: |
+          psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-30_paddle.sql
+          psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-30_paddle.sql
+          psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-30_plan_change.sql
+          psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-30_plan_change.sql
 
   secret-scan:
     name: Secret scan

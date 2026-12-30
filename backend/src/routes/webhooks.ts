@@ -3,58 +3,43 @@ import { and, eq, sql } from "drizzle-orm";
 import { Router } from "express";
 import { db, webhookEvents } from "../db";
 import { getEnv } from "../config/env";
-import { handleLemonSqueezyEvent } from "../lib/billing-sync";
+import { handlePaddleEvent } from "../lib/billing-sync";
 import { asyncHandler, HttpError } from "../lib/http";
 
 /**
- * Lemon Squeezy webhook handler. Not verified against a live LS sandbox — the store
- * application is still pending approval as of this writing, so there is nothing to test
- * this against yet. The signature scheme (HMAC-SHA256 over the raw body, header
- * "X-Signature") and the event names/payload shape below follow Lemon Squeezy's documented
- * webhook format; confirm both against current LS docs (or a real test delivery, once
- * approved) before relying on this in production.
- *
- * CRITICAL WIRING REQUIREMENT: signature verification needs the raw, unparsed request
- * body, since re-serializing an already-JSON-parsed body is not guaranteed to reproduce
- * the exact bytes LS signed. This route is mounted with express.raw({ type:
- * "application/json" }) BEFORE the global express.json() body parser reaches it — see
- * the path-specific exception in app.ts. If that wiring is ever removed, req.body here
- * will already be a parsed object, not a Buffer, and signature verification will fail
- * on every request.
- *
- * What happens to an event (all the database logic is in src/lib/billing-sync.ts):
- *   - Every delivery is stored first, keyed by a hash of its raw body.
- *   - A byte-identical redelivery of an event that was PROCESSED is acknowledged and skipped.
- *   - A redelivery of an event that FAILED is processed again (attempts is incremented). A
- *     failure answers 500 so Lemon Squeezy retries; it is never turned into a silent 200.
- *   - Processing is one transaction: subscription row, tier and token grant commit together.
- *   - Token grants are idempotent per invoice, so reprocessing can never grant twice.
+ * Paddle webhook. The header "Paddle-Signature: ts=...;h1=..." is HMAC-SHA256 of "ts:rawBody"
+ * with the notification destination's secret. The route needs the raw body (see app.ts).
+ * No age limit on ts: a replayed body is skipped by its hash, and old subscription states are
+ * ignored by updated_at. Events are stored first; a failed one answers 500 so Paddle retries.
  */
 
 const router = Router();
 
-function verifySignature(rawBody: Buffer, signatureHeader: string | undefined, secret: string): boolean {
-  if (!signatureHeader) return false;
-  const expected = createHmac("sha256", secret).update(rawBody).digest("hex");
-  const expectedBuf = Buffer.from(expected, "utf8");
-  const givenBuf = Buffer.from(signatureHeader, "utf8");
-  if (expectedBuf.length !== givenBuf.length) return false;
-  return timingSafeEqual(expectedBuf, givenBuf);
+function verifySignature(rawBody: Buffer, header: string | undefined, secret: string): boolean {
+  const parts = (header ?? "").split(";").map((part) => part.trim().split("="));
+  const ts = parts.find(([key]) => key === "ts")?.[1];
+  if (!ts) return false;
+  const expected = Buffer.from(createHmac("sha256", secret).update(`${ts}:`).update(rawBody).digest("hex"), "utf8");
+  // Two h1 values arrive while a secret is being rotated.
+  return parts.some(([key, value]) => {
+    const given = Buffer.from(value ?? "", "utf8");
+    return key === "h1" && given.length === expected.length && timingSafeEqual(expected, given);
+  });
 }
 
 router.post(
-  "/webhooks/lemonsqueezy",
+  "/webhooks/paddle",
   asyncHandler(async (req, res) => {
     const env = getEnv();
-    if (!env.LEMONSQUEEZY_WEBHOOK_SECRET) {
+    if (!env.PADDLE_WEBHOOK_SECRET) {
       throw new HttpError(503, "billing_not_configured", "Webhook secret not set.");
     }
 
     // Requires express.raw() on this exact route — see the file-level note above.
     const rawBody = req.body as Buffer;
-    const signature = req.get("x-signature");
+    const signature = req.get("paddle-signature");
 
-    if (!Buffer.isBuffer(rawBody) || !verifySignature(rawBody, signature, env.LEMONSQUEEZY_WEBHOOK_SECRET)) {
+    if (!Buffer.isBuffer(rawBody) || !verifySignature(rawBody, signature, env.PADDLE_WEBHOOK_SECRET)) {
       throw new HttpError(401, "invalid_signature", "Webhook signature verification failed.");
     }
 
@@ -64,15 +49,15 @@ router.post(
     } catch {
       throw new HttpError(400, "invalid_payload", "Webhook body is not valid JSON.");
     }
-    const eventName: string | undefined = payload?.meta?.event_name;
-    // Content-derived id, not something LS sends explicitly. A byte-identical redelivery
+    const eventName: string | undefined = payload?.event_type;
+    // Content-derived id, not the event_id Paddle sends. A byte-identical redelivery
     // hashes the same and lands on webhook_events_provider_event_uidx.
     const eventId = createHash("sha256").update(rawBody).digest("hex");
 
     const [inserted] = await db
       .insert(webhookEvents)
       .values({
-        provider: "lemonsqueezy",
+        provider: "paddle",
         providerEventId: eventId,
         eventType: eventName ?? "unknown",
         payload,
@@ -87,7 +72,7 @@ router.post(
       const [existing] = await db
         .select({ id: webhookEvents.id, processedAt: webhookEvents.processedAt })
         .from(webhookEvents)
-        .where(and(eq(webhookEvents.provider, "lemonsqueezy"), eq(webhookEvents.providerEventId, eventId)))
+        .where(and(eq(webhookEvents.provider, "paddle"), eq(webhookEvents.providerEventId, eventId)))
         .limit(1);
       if (!existing) {
         throw new HttpError(500, "webhook_event_missing", "Could not load the stored webhook event.");
@@ -107,12 +92,12 @@ router.post(
 
     try {
       await db.transaction(async (tx: any) => {
-        await handleLemonSqueezyEvent(tx, eventName, payload);
+        await handlePaddleEvent(tx, eventName, payload);
       });
       await db.update(webhookEvents).set({ processedAt: new Date(), processingError: null }).where(eq(webhookEvents.id, rowId));
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      console.error("[webhook] lemonsqueezy event failed", { eventName, rowId, message });
+      console.error("[webhook] paddle event failed", { eventName, rowId, message });
       await db
         .update(webhookEvents)
         .set({ processingError: message.slice(0, 1000) })

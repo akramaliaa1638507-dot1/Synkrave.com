@@ -22,10 +22,10 @@ function isSelfServeTier(tier: MembershipTier): tier is SelfServeTier {
 
 /**
  * Pricing / upgrade screen. Reads the catalog from GET /api/billing/plans and, on
- * "Upgrade", calls POST /api/billing/checkout for a Lemon Squeezy Hosted Checkout URL.
+ * "Upgrade", calls POST /api/billing/checkout for a Paddle Hosted Checkout URL.
  *
  * Starter, Pro, Elite and Enterprise all use the same Upgrade flow. While a tier's
- * Lemon Squeezy variant id isn't set on the backend, checkout() throws
+ * Paddle price id isn't set on the backend, checkout() throws
  * "billing_not_configured" — that's expected, not a bug, and is shown as a friendly
  * toast instead of a generic error. Nothing here needs to change once the variant id
  * env vars are set.
@@ -60,8 +60,34 @@ export default function PlansScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const currentPrice = plans.find((plan) => plan.tier === user.tier)?.priceUsdMonthly ?? 0;
+  const [offer, setOffer] = useState<{ tier: "pro" | "elite"; amount: string; credits: number } | null>(null);
+
+  /** Paying users: first tap shows the price, second tap pays. */
+  const changePlan = async (tier: "pro" | "elite") => {
+    setCheckoutTier(tier);
+    try {
+      if (offer?.tier !== tier) {
+        setOffer({ tier, ...(await api.billing.previewUpgrade(tier)) });
+      } else {
+        await api.billing.confirmUpgrade(tier);
+        setOffer(null);
+        toast.success("Plan changed", "Your new plan and credits appear within a minute.");
+      }
+    } catch (err) {
+      setOffer(null);
+      toast.error("Couldn't change plan", userFacingMessage(err));
+    } finally {
+      setCheckoutTier(null);
+    }
+  };
+
   const upgrade = async (tier: SelfServeTier) => {
     if (tier === user.tier) return;
+    if (user.tier !== "free") {
+      if (tier === "pro" || tier === "elite") await changePlan(tier);
+      return;
+    }
     setCheckoutTier(tier);
     try {
       const { url } = await api.billing.checkout(tier, "month");
@@ -119,7 +145,7 @@ export default function PlansScreen() {
                   >
                     <Text style={{ color: colors.background, fontWeight: "600" }}>Contact sales</Text>
                   </Pressable>
-                ) : !isCurrent && isSelfServeTier(plan.tier) ? (
+                ) : !isCurrent && isSelfServeTier(plan.tier) && (user.tier === "free" || plan.priceUsdMonthly > currentPrice) ? (
                   <Pressable
                     disabled={isBusy}
                     onPress={() => upgrade(plan.tier as SelfServeTier)}
@@ -131,9 +157,16 @@ export default function PlansScreen() {
                     {isBusy ? (
                       <ActivityIndicator color={colors.background} />
                     ) : (
-                      <Text style={{ color: colors.background, fontWeight: "600" }}>Upgrade</Text>
+                      <Text style={{ color: colors.background, fontWeight: "600" }}>
+                        {offer?.tier === plan.tier ? `Pay ${offer.amount}` : "Upgrade"}
+                      </Text>
                     )}
                   </Pressable>
+                ) : null}
+                {offer?.tier === plan.tier ? (
+                  <Text style={[styles.description, { color: colors.foreground }]}>
+                    {`Your saved card is charged ${offer.amount} now, and you get ${offer.credits} extra credits.`}
+                  </Text>
                 ) : null}
               </View>
             );
