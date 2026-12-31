@@ -248,7 +248,11 @@ router.patch(
       // A subscriber's tier belongs to Paddle. An admin edit would be overwritten by the
       // next webhook event and would hide what the customer is really paying for.
       if (patch.tier !== undefined && (await getEntitledTier(tx, targetId)) !== null) {
-        throw new HttpError(409, "has_active_subscription", "This user has an active subscription. Change their plan in Paddle, not here.");
+        throw new HttpError(
+          409,
+          "has_active_subscription",
+          "This user has an active subscription. Change their plan in Paddle, not here.",
+        );
       }
 
       // Never let the last working admin lock everyone out of the panel.

@@ -155,7 +155,7 @@ describe("the files Synkrave writes itself", () => {
     expect(site).toContain('"href": "/menu"');
     expect(site).not.toContain("/login");
     const withLogin = webScaffold(specWith({ accounts: { needs_login: true } }))["lib/site.ts"] as string;
-    expect(withLogin).toContain('"href": "/login"');
+    expect(withLogin).toContain('"href": "/my-account"');
   });
 });
 
@@ -188,15 +188,11 @@ describe("the plan", () => {
     expect(webPlan(noData)[1]?.contextPaths).toEqual(["lib/site.ts"]);
   });
 
-  it("adds a labelled demo sign-in page when accounts are asked for and no view is one", () => {
+  it("plans no demo sign-in page: real accounts are written by Synkrave", () => {
     const login = specWith({ accounts: { needs_login: true } });
     const plan = webPlan(login);
-    expect(plan[0]?.paths).toContain("app/login/page.tsx");
-    expect(plan[0]?.instructions).toContain("Demo only");
+    expect(plan.flatMap((group) => group.paths)).not.toContain("app/login/page.tsx");
     expect(checkPlan(plan, Object.keys(webScaffold(login)))).toEqual([]);
-
-    const ownLogin = specWith({ accounts: { needs_login: true }, views: [view("home", "Home"), view("login", "Sign in")], features: [{ id: "feat_a", title: "A", description: "B", view_ids: ["view_home"] }] });
-    expect(webPlan(ownLogin)[0]?.paths).not.toContain("app/login/page.tsx");
   });
 
   it("stays inside the group limit for the biggest allowed spec", () => {

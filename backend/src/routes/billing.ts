@@ -67,11 +67,7 @@ router.post(
     }
     // A second checkout would add a second subscription next to the one already being charged.
     if (user.tier !== "free") {
-      throw new HttpError(
-        409,
-        "already_subscribed",
-        "You already have a plan. Use Upgrade on the Plans screen, or email hello@synkrave.com.",
-      );
+      throw new HttpError(409, "already_subscribed", "You already have a plan. Use Upgrade on the Plans screen, or email hello@synkrave.com.");
     }
     const variants = getPlanVariants(input.tier);
     const priceId = input.interval === "year" ? variants?.year : variants?.month;

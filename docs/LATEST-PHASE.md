@@ -1,17 +1,18 @@
-# LATEST PHASE: 28, part A: fix a failed deploy (2026-12-30)
+# LATEST PHASE: 29, part A: real sign-in in generated websites (2026-12-31)
 
 ## Built
-When a build's Vercel deployment fails, web and mobile show the log and offer "Fix with AI". It goes through the normal fix flow: the person accepts, credits apply. New route GET /api/build/jobs/:id/deploy/vercel/:deploymentId/errors. One new test file. Includes phases 23 to 27.
+A website whose spec needs accounts now gets, written by Synkrave: sign-up and sign-in (Better Auth), saved records per person (Neon Postgres, one "records" table), a /my-account page, database/schema.sql, .env.example and setup steps in its README. Chat fixes cannot change these files. Sites without accounts are unchanged. The mobile app generator is unchanged (demo sign-in).
 
-Part B (live preview before deploying) is not started: it needs Vercel Pro and an owner decision.
+No new SQL for Synkrave's own database. Includes phases 23 to 28.
 
-No new SQL in this phase.
+## The customer does
+Vercel Storage: add Neon. Run database/schema.sql. Set BETTER_AUTH_SECRET. Deploy.
 
 ## Tested
-Syntax parse only.
+Syntax parse of the backend and of the generated files.
 
 ## NOT tested
-CI, typecheck, tests, build, a real failed deployment.
+CI, typecheck, unit tests, npm install or build of a generated site, sign-up against Neon. better-auth is now ^1.7.16 or newer (29.1: older versions have known security holes). The pg version is from memory.
 
 ## Open problems
-The log format follows Vercel's documentation and is not confirmed with a real failure. The person presses Deploy again after accepting. Only the first 1,000 characters of the instruction reach the model. A deployment that fails at once, before polling, shows no log.
+No email confirmation or password reset. Sign-in rate limiting is per server instance. The other pages still show sample data. Do not tell customers this is ready until one generated site has been built and tried.
