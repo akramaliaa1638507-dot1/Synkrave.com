@@ -7,14 +7,14 @@ export default function Page() {
   return (
     <LegalPage
       title="Refund Policy"
-      updated="26 December 2026"
+      updated="31 December 2026"
       note="Payments are handled by Paddle, our merchant of record."
       other={{ href: "/terms", label: "Terms of Service" }}
     >
       <Section title="Refunds">
         <p>
-          Your first paid purchase can be refunded in full within 14 days, no reason needed. Email <MailLink /> or ask Paddle at paddle.net.
-          Later payments and renewals are reviewed case by case if you ask within 14 days of the charge.
+          Every payment, whether a first purchase or a renewal, can be refunded in full if you ask within 14 days of the charge. No reason
+          is needed. Email <MailLink /> or ask Paddle at paddle.net.
         </p>
         <p>Unused credits from a refunded payment are removed. Your rights under consumer law are not affected.</p>
       </Section>

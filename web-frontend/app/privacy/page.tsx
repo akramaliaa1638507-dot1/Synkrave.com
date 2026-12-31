@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { LegalPage, List, MailLink, Section } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | Synkrave",
+  title: "Privacy Policy",
   description: "How Synkrave collects, uses and protects your data.",
 };
 
@@ -10,8 +10,8 @@ export default function Page() {
   return (
     <LegalPage
       title="Privacy Policy"
-      updated="17 December 2026"
-      note="Synkrave turns a written description into a build-ready blueprint you can export. Testers can also build a working project from it. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
+      updated="31 December 2026"
+      note="Synkrave turns a written description into a build-ready blueprint you can export. Paid plans can also build a working project from it. This page explains what personal data we handle to do that, who we share it with, and the choices you have."
       other={{ href: "/terms", label: "Terms of Service" }}
     >
       <Section title="1. Who we are">
@@ -57,8 +57,8 @@ export default function Page() {
             of your account while the account exists.
           </li>
           <li>
-            <strong>Project builds:</strong> if you use project builds (currently open to testers only), we store the build description made
-            from your prompt, the generated code files, your change requests and their history, and the size and cost of each AI call.
+            <strong>Project builds:</strong> if you use project builds (paid plans), we store the build description made from your prompt,
+            the generated code files, your change requests and their history, and the size and cost of each AI call.
           </li>
         </List>
       </Section>

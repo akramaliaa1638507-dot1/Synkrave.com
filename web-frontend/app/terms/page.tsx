@@ -3,7 +3,7 @@ import Link from "next/link";
 import { LegalPage, List, MailLink, Section } from "@/components/legal/legal-page";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | Synkrave",
+  title: "Terms of Service",
   description: "The terms that apply when you use Synkrave.",
 };
 
@@ -11,7 +11,7 @@ export default function Page() {
   return (
     <LegalPage
       title="Terms of Service"
-      updated="30 December 2026"
+      updated="31 December 2026"
       note="By creating an account or using Synkrave, you agree to these terms. If you do not agree, please do not use the service."
       other={{ href: "/privacy", label: "Privacy Policy" }}
     >
@@ -65,7 +65,7 @@ export default function Page() {
             end of the period you already paid for.
           </li>
           <li>
-            Refunds: your first paid purchase can be refunded in full within 14 days. Later payments are reviewed case by case. See our{" "}
+            Refunds: every payment can be refunded in full if you ask within 14 days of the charge. See our{" "}
             <a href="/refunds" className="text-brand hover:underline">
               Refund Policy
             </a>
