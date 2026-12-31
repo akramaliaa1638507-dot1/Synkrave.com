@@ -40,9 +40,7 @@ function pageInstructions(spec: StoredBuildSpec, route: RoutePlan): string {
     features.length > 0 ? `Features that live on this page:\n${features.map((f) => `- ${f.title}: ${f.description}`).join("\n")}` : "",
     dataNote,
     ...(spec.accounts.needs_login
-      ? [
-          'Real sign-in and saving already exist on the page "/my-account". Never build a sign-in form or pretend to save: link to "/my-account".',
-        ]
+      ? ['Real sign-in and saving already exist on the page "/my-account". Never build a sign-in form or pretend to save: link to "/my-account".']
       : []),
     `The site name and navigation are in "@/lib/site". The header and footer are added by the layout, so do not repeat them here. The page starts with one h1.`,
   ]
