@@ -185,6 +185,10 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-31 (31.1): typecheck failed on one untyped parameter in routes/admin.ts. Fixed, not yet run in CI.
+
+- 2026-12-31 (phase 31): owner decided refunds cover only unused credits, and yearly plans are sold. This replaces the phase 30 full refund wording.
+
 - 2026-12-31 (phase 30): documents sent to Paddle on 2026-12-29, no answer yet. Refund wording, privacy and pricing corrected for domain review. Owner asked to fix anything Paddle might reject.
 
 - 2026-12-31 (29.2): CI ran 702 backend tests, 701 passed. The failure (.env.example protected by mistake since 29) is fixed; the fix itself has not run yet. The web build page files are now in Git.

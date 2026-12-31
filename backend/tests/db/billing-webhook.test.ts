@@ -139,6 +139,13 @@ describe("Paddle webhook", () => {
     expect(await getTokenBalance(user.id)).toBe(0);
   });
 
+  it("removes the unused credits on a partial refund too", async () => {
+    const user = await seedUser();
+    await deliver(payment(user.id));
+    await deliver(refund("txn_1", { type: "partial" }));
+    expect(await getTokenBalance(user.id)).toBe(0);
+  });
+
   it("grants nothing when the refund arrived before the payment", async () => {
     const user = await seedUser();
     await deliver(refund());

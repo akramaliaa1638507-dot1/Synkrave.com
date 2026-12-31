@@ -13,10 +13,12 @@ export async function fetchPlans(signal?: AbortSignal): Promise<PublicPlan[]> {
   return data.plans;
 }
 
-export async function startCheckout(tier: SelfServeTier): Promise<string> {
+export type BillingInterval = "month" | "year";
+
+export async function startCheckout(tier: SelfServeTier, interval: BillingInterval): Promise<string> {
   const data = await apiFetch<{ url: string }>("/api/billing/checkout", {
     method: "POST",
-    body: { tier, interval: "month" },
+    body: { tier, interval },
   });
   return data.url;
 }

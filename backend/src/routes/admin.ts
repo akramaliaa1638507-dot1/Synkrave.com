@@ -25,6 +25,7 @@ import { grantTokens } from "../lib/tokenWallet";
  * add auth here again, and do not export this router mounted anywhere else.
  *
  *   GET   /admin/users              list + search + cursor pagination
+ *   GET   /admin/refund-quote       unused share of each payment (?email=)
  *   GET   /admin/users/:id          one user: usage, balance, subscription, recent audit rows
  *   PATCH /admin/users/:id          change tier / role / disabled state (audited, see
  *                                   src/lib/adminAudit.ts; refuses to remove the last admin;
@@ -488,6 +489,38 @@ router.patch(
     });
 
     res.json({ feedback: updated });
+  }),
+);
+
+/**
+ * How much of each recent payment's credits are unused, so the admin knows what share to refund in
+ * Paddle: refund = price paid x unusedPercent. Read-only. Open /api/admin/refund-quote?email=...
+ */
+router.get(
+  "/refund-quote",
+  asyncHandler(async (req, res) => {
+    const { email } = parseBody(z.strictObject({ email: z.email().max(320) }), req.query);
+    const rows = await db
+      .select({
+        payment: tokenGrants.sourceRef,
+        note: tokenGrants.note,
+        credits: tokenGrants.amount,
+        unused: tokenGrants.remaining,
+        refunded: tokenGrants.revokedAt,
+        paidAt: tokenGrants.createdAt,
+      })
+      .from(tokenGrants)
+      .innerJoin(users, eq(users.id, tokenGrants.userId))
+      .where(and(sql`lower(${users.email}) = ${email.toLowerCase()}`, sql`${tokenGrants.sourceRef} like 'paddle:txn:%'`))
+      .orderBy(desc(tokenGrants.createdAt))
+      .limit(12);
+    res.json({
+      success: true,
+      payments: rows.map((row: { credits: number; unused: number }) => ({
+        ...row,
+        unusedPercent: Math.floor((row.unused / row.credits) * 10000) / 100,
+      })),
+    });
   }),
 );
 

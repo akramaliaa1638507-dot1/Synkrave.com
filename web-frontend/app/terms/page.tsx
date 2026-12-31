@@ -65,7 +65,7 @@ export default function Page() {
             end of the period you already paid for.
           </li>
           <li>
-            Refunds: every payment can be refunded in full if you ask within 14 days of the charge. See our{" "}
+            Refunds: if you ask within 14 days of a charge, the share of that payment matching your unused credits is refunded. See our{" "}
             <a href="/refunds" className="text-brand hover:underline">
               Refund Policy
             </a>

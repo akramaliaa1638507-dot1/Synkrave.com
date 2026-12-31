@@ -22,7 +22,8 @@ import { grantTokens } from "./tokenWallet";
  * - users.tier is recomputed from the subscription rows, so event order does not matter.
  * - Credits are granted only on transaction.completed, once per transaction. A yearly payment
  *   grants 12 months. An upgrade grants the difference for the rest of the period (plan-change.ts).
- * - An approved full refund or chargeback removes the unused credits of that transaction.
+ * - Any approved refund or chargeback removes the unused credits of that transaction: our policy
+ *   refunds exactly the unused share, so nothing of that payment is left afterwards.
  *
  * Not verified against a live or sandbox Paddle delivery.
  */
@@ -147,7 +148,7 @@ async function applySubscription(tx: any, data: any): Promise<void> {
   await syncUserTier(tx, userId);
 }
 
-/** True when an approved full refund for this transaction was already received. */
+/** True when an approved refund for this transaction was already received. */
 async function alreadyRefunded(tx: any, transactionId: string): Promise<boolean> {
   const [row] = await tx
     .select({ id: webhookEvents.id })
@@ -157,7 +158,6 @@ async function alreadyRefunded(tx: any, transactionId: string): Promise<boolean>
         eq(webhookEvents.provider, PROVIDER),
         sql`${webhookEvents.payload}->'data'->>'transaction_id' = ${transactionId}`,
         sql`${webhookEvents.payload}->'data'->>'status' = 'approved'`,
-        sql`${webhookEvents.payload}->'data'->>'type' = 'full'`,
         sql`${webhookEvents.payload}->'data'->>'action' in ('refund', 'chargeback')`,
       ),
     )
@@ -233,10 +233,6 @@ async function applyTransaction(tx: any, data: any): Promise<void> {
 
 async function applyAdjustment(tx: any, data: any): Promise<void> {
   if ((data?.action !== "refund" && data?.action !== "chargeback") || data.status !== "approved") return;
-  if (data.type !== "full") {
-    console.warn("[billing] partial refund: adjust this person's credits by hand", { adjustmentId: data.id });
-    return;
-  }
   await tx
     .update(tokenGrants)
     .set({ remaining: 0, revokedAt: new Date() })
