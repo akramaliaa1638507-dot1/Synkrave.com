@@ -1,6 +1,14 @@
 import { and, eq, ne, sql } from "drizzle-orm";
 import { z } from "zod/v4";
-import { subscriptions, tokenGrants, users, webhookEvents, type BillingInterval, type MembershipTier, type SubscriptionStatus } from "../db";
+import {
+  subscriptions,
+  tokenGrants,
+  users,
+  webhookEvents,
+  type BillingInterval,
+  type MembershipTier,
+  type SubscriptionStatus,
+} from "../db";
 import { TIER_ORDER, getPlan, getPlanVariants, tierRank } from "../config/plans";
 import { upgradeCredits } from "./plan-change";
 import { grantTokens } from "./tokenWallet";
