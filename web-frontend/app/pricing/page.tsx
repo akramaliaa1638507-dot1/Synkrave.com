@@ -39,8 +39,7 @@ export default function Page() {
         </section>
       ))}
       <p className="text-sm text-muted-foreground">
-        Credits expire after 365 days. Paid plans renew until cancelled. Payments are
-        handled by Paddle.{" "}
+        Credits expire after 365 days. Paid plans renew until cancelled. Payments are handled by Paddle.{" "}
         <Link href="/terms" className="text-brand">
           Terms
         </Link>{" "}

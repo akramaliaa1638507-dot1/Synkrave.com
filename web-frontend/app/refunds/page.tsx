@@ -13,8 +13,8 @@ export default function Page() {
     >
       <Section title="Refunds">
         <p>
-          Every payment, whether a first purchase or a renewal, can be refunded in full if you ask within 14 days of the charge. No reason is
-          needed. Email <MailLink /> or ask Paddle at paddle.net.
+          Every payment, whether a first purchase or a renewal, can be refunded in full if you ask within 14 days of the charge. No reason
+          is needed. Email <MailLink /> or ask Paddle at paddle.net.
         </p>
         <p>Unused credits from a refunded payment are removed. Your rights under consumer law are not affected.</p>
       </Section>
