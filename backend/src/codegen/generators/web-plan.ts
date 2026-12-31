@@ -1,6 +1,6 @@
 import type { FilePlanGroup } from "../generator";
 import type { StoredBuildSpec } from "../spec-schema";
-import { camelOf, DEMO_LOGIN_ROUTE, fieldNames, needsDemoLogin, pascalOf, routesFor, type RoutePlan } from "./web-names";
+import { camelOf, fieldNames, pascalOf, routesFor, type RoutePlan } from "./web-names";
 
 /**
  * The ordered groups of files the model writes for a Next.js site (phase 11), one model call each:
@@ -39,6 +39,11 @@ function pageInstructions(spec: StoredBuildSpec, route: RoutePlan): string {
     view !== undefined && view.elements.length > 0 ? `It should contain: ${view.elements.join("; ")}.` : "",
     features.length > 0 ? `Features that live on this page:\n${features.map((f) => `- ${f.title}: ${f.description}`).join("\n")}` : "",
     dataNote,
+    ...(spec.accounts.needs_login
+      ? [
+          'Real sign-in and saving already exist on the page "/my-account". Never build a sign-in form or pretend to save: link to "/my-account".',
+        ]
+      : []),
     `The site name and navigation are in "@/lib/site". The header and footer are added by the layout, so do not repeat them here. The page starts with one h1.`,
   ]
     .filter((line) => line !== "")
@@ -47,13 +52,12 @@ function pageInstructions(spec: StoredBuildSpec, route: RoutePlan): string {
 
 export function webPlan(spec: StoredBuildSpec): FilePlanGroup[] {
   const routes = routesFor(spec);
-  const demoLogin = needsDemoLogin(spec, routes);
   const hasData = spec.data_types.length > 0;
   const contextPaths = ["lib/site.ts", ...(hasData ? ["lib/types.ts", "lib/data.ts"] : [])];
 
   const groups: FilePlanGroup[] = [];
 
-  const sharedPaths = ["components/SiteHeader.tsx", "components/SiteFooter.tsx", ...(demoLogin ? [DEMO_LOGIN_ROUTE.file] : [])];
+  const sharedPaths = ["components/SiteHeader.tsx", "components/SiteFooter.tsx"];
   groups.push({
     key: "shared",
     title: "Header and footer",
@@ -62,11 +66,6 @@ export function webPlan(spec: StoredBuildSpec): FilePlanGroup[] {
     instructions: [
       'SiteHeader (components/SiteHeader.tsx): shows the site name as a link to "/" and the navigation links from navItems in "@/lib/site". It must work on a small phone (let the links wrap or use a simple toggle; a toggle needs "use client"). Highlighting the current page is optional.',
       "SiteFooter (components/SiteFooter.tsx): the site name, a one line description from siteSummary, and the current year.",
-      ...(demoLogin
-        ? [
-            `${DEMO_LOGIN_ROUTE.file}: a sign-in page with an email and a password field. It is a DEMO and must say so clearly on the page ("Demo only: nothing is sent or stored"). On submit it only shows a friendly message that sign-in is not connected in this version.`,
-          ]
-        : []),
     ].join("\n"),
   });
 

@@ -3,6 +3,7 @@ import type { BuildTarget } from "./spec-schema";
 import type { FileMap } from "./generator";
 import { FILE_LIMITS } from "./limits";
 import { MAX_OPS_PER_EDIT } from "./edit-limits";
+import { ACCOUNT_PATHS } from "./generators/web-accounts";
 import { isSafePath } from "./validate-files";
 
 /**
@@ -46,6 +47,8 @@ const NEVER_DELETE = new Set(["package.json", "tsconfig.json", "next.config.ts",
  * chat. Text files such as the agent rules (lib/agent-config.ts) and the steps stay editable.
  */
 const PROTECTED_BY_TARGET: Partial<Record<BuildTarget, (path: string) => boolean>> = {
+  // .env.example only names settings, so a fix may change it.
+  web: (p) => p !== ".env.example" && (ACCOUNT_PATHS as readonly string[]).includes(p),
   agent: (p) => p === "lib/agent-loop.ts" || p === "lib/agent-types.ts" || p === "app/api/chat/route.ts",
   automation: (p) =>
     p === "lib/connectors.ts" ||

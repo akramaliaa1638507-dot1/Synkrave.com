@@ -185,6 +185,12 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2026-12-31 (29.2): CI ran 702 backend tests, 701 passed. The failure (.env.example protected by mistake since 29) is fixed; the fix itself has not run yet. The web build page files are now in Git.
+
+- 2026-12-31 (29.1): minimum better-auth in generated sites raised to 1.7.16 (security advisories). Core tables unchanged according to the upgrade guides. Not installed or run.
+
+- 2026-12-31 (phase 29 part A): owner chose Neon over Supabase for generated websites (decision 5). Nothing run.
+
 - 2026-12-30 (phase 28 part A): failed Vercel deploys of builds can be read and fixed from web and mobile. Nothing run.
 
 - 2026-12-30 (phase 27 delivered, owner said to leave phase 26 open): self-serve upgrade on web and mobile. New SQL file. Nothing run.

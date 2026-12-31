@@ -1,5 +1,6 @@
 import type { FileProblem, GeneratedFile } from "../validate-files";
 import type { StoredBuildSpec } from "../spec-schema";
+import { ACCOUNT_PATHS } from "./web-accounts";
 import { camelOf } from "./web-names";
 
 /**
@@ -54,6 +55,8 @@ export function validateWebFiles(files: readonly GeneratedFile[], spec: StoredBu
 
   for (const { path, content } of files) {
     if (!/\.(?:ts|tsx)$/.test(path)) continue;
+    // Synkrave's own account code. The model cannot plan or edit these paths.
+    if (spec.accounts.needs_login && (ACCOUNT_PATHS as readonly string[]).includes(path)) continue;
 
     for (const specifier of importsOf(content)) {
       if (!ALLOWED_IMPORT.test(specifier)) {

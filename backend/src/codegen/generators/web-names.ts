@@ -8,7 +8,7 @@ import type { StoredBuildSpec } from "../spec-schema";
 
 const HOME_SLUGS = new Set(["home", "index", "landing", "main", "start"]);
 const LOGIN_SLUGS = new Set(["login", "log-in", "sign-in", "signin", "signup", "sign-up", "register"]);
-const RESERVED_SLUGS = new Set(["api", "_next", "static", "public"]);
+const RESERVED_SLUGS = new Set(["api", "_next", "static", "public", "my-account"]);
 
 /** "view_menu_page" becomes "menu-page". Ids only contain a to z, 0 to 9 and underscore, so this cannot collide. */
 export function slugOf(id: string): string {
@@ -81,12 +81,10 @@ export function routesFor(spec: StoredBuildSpec): RoutePlan[] {
   });
 }
 
-/** True when the spec asks for accounts but no view already is a sign-in page. Then a clearly labelled demo page is added. */
+/** Used by the mobile app generator: accounts asked for, but no screen is a sign-in screen yet. */
 export function needsDemoLogin(spec: StoredBuildSpec, routes: readonly RoutePlan[]): boolean {
   return spec.accounts.needs_login && !routes.some((r) => LOGIN_SLUGS.has(r.path.slice(1)));
 }
-
-export const DEMO_LOGIN_ROUTE: RoutePlan = { viewId: "demo_login", title: "Sign in", path: "/login", file: "app/login/page.tsx" };
 
 /** A short name for npm: lower case, a to z, 0 to 9 and dashes. */
 export function packageNameOf(appName: string): string {

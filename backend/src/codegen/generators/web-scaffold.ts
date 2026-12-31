@@ -1,6 +1,7 @@
 import type { FileMap } from "../generator";
 import type { StoredBuildSpec } from "../spec-schema";
-import { DEMO_LOGIN_ROUTE, fieldNames, needsDemoLogin, packageNameOf, pascalOf, plainLine, routesFor } from "./web-names";
+import { ACCOUNT_ROUTE, accountFiles, accountReadme } from "./web-accounts";
+import { fieldNames, packageNameOf, pascalOf, plainLine, routesFor } from "./web-names";
 
 /**
  * The files Synkrave writes itself for a generated Next.js site (phase 11). The model never writes
@@ -41,7 +42,10 @@ export function typesFile(spec: StoredBuildSpec): string {
 
 export function siteFile(spec: StoredBuildSpec): string {
   const routes = routesFor(spec);
-  const nav = [...routes, ...(needsDemoLogin(spec, routes) ? [DEMO_LOGIN_ROUTE] : [])].map((r) => ({ label: r.title, href: r.path }));
+  const nav = [...routes, ...(spec.accounts.needs_login ? [{ title: "My account", path: ACCOUNT_ROUTE }] : [])].map((r) => ({
+    label: r.title,
+    href: r.path,
+  }));
   return [
     "export const siteName = " + JSON.stringify(spec.app_name) + ";",
     "export const siteSummary = " + JSON.stringify(spec.summary) + ";",
@@ -79,16 +83,23 @@ export default function RootLayout({ children }: { children: ReactNode }) {
 }
 
 export function packageJson(spec: StoredBuildSpec): string {
+  const accounts = spec.accounts.needs_login;
   return JSON.stringify(
     {
       name: packageNameOf(spec.app_name),
       version: "0.1.0",
       private: true,
       scripts: { dev: "next dev", build: "next build", start: "next start" },
-      dependencies: { next: "^16.4.1", react: "^19.2.0", "react-dom": "^19.2.0" },
+      dependencies: {
+        next: "^16.4.1",
+        react: "^19.2.0",
+        "react-dom": "^19.2.0",
+        ...(accounts ? { "better-auth": "^1.7.16", pg: "^8.16.0" } : {}),
+      },
       devDependencies: {
         "@tailwindcss/postcss": "^4.1.0",
         "@types/node": "^22.0.0",
+        ...(accounts ? { "@types/pg": "^8.15.0" } : {}),
         "@types/react": "^19.2.0",
         "@types/react-dom": "^19.2.0",
         postcss: "^8.5.0",
@@ -161,6 +172,9 @@ export function webScaffold(spec: StoredBuildSpec): FileMap {
   };
   if (spec.data_types.length > 0) {
     files["lib/types.ts"] = typesFile(spec);
+  }
+  if (spec.accounts.needs_login) {
+    Object.assign(files, accountFiles(spec), { "README.md": accountReadme(spec.app_name) });
   }
   return files;
 }
