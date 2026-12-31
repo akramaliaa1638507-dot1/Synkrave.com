@@ -61,6 +61,7 @@ export default function PlansScreen() {
   }, []);
 
   const currentPrice = plans.find((plan) => plan.tier === user.tier)?.priceUsdMonthly ?? 0;
+  const [interval, setBillingInterval] = useState<"month" | "year">("month");
   const [offer, setOffer] = useState<{ tier: "pro" | "elite"; amount: string; credits: number } | null>(null);
 
   /** Paying users: first tap shows the price, second tap pays. */
@@ -90,7 +91,7 @@ export default function PlansScreen() {
     }
     setCheckoutTier(tier);
     try {
-      const { url } = await api.billing.checkout(tier, "month");
+      const { url } = await api.billing.checkout(tier, interval);
       await Linking.openURL(url);
     } catch (err) {
       if (isBillingNotConfigured(err)) {
@@ -120,6 +121,29 @@ export default function PlansScreen() {
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
       ) : (
         <View style={{ gap: 14 }}>
+          {user.tier === "free" ? (
+            <View style={{ flexDirection: "row", gap: 8 }}>
+              {(["month", "year"] as const).map((value) => (
+                <Pressable
+                  key={value}
+                  accessibilityRole="button"
+                  accessibilityState={{ selected: interval === value }}
+                  onPress={() => setBillingInterval(value)}
+                  style={{
+                    flex: 1,
+                    minHeight: 44,
+                    alignItems: "center",
+                    justifyContent: "center",
+                    borderWidth: 1,
+                    borderRadius: colors.radius,
+                    borderColor: interval === value ? colors.primary : colors.border,
+                  }}
+                >
+                  <Text style={{ color: colors.foreground, fontWeight: "600" }}>{value === "month" ? "Monthly" : "Yearly"}</Text>
+                </Pressable>
+              ))}
+            </View>
+          ) : null}
           {plans.map((plan) => {
             const isCurrent = plan.tier === user.tier;
             const isBusy = checkoutTier === plan.tier;
@@ -134,7 +158,13 @@ export default function PlansScreen() {
                   ) : null}
                 </View>
                 <Text style={[styles.price, { color: colors.foreground }]}>
-                  {plan.tier === "enterprise" ? "Contact sales" : plan.priceUsdMonthly === 0 ? "$0" : `$${plan.priceUsdMonthly}/mo`}
+                  {plan.tier === "enterprise"
+                    ? "Contact sales"
+                    : plan.priceUsdMonthly === 0
+                      ? "$0"
+                      : user.tier === "free" && interval === "year" && plan.priceUsdYearly !== null
+                        ? `$${plan.priceUsdYearly}/yr`
+                        : `$${plan.priceUsdMonthly}/mo`}
                 </Text>
                 <Text style={[styles.description, { color: colors.mutedForeground }]}>{plan.description}</Text>
 

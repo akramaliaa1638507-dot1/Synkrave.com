@@ -6,9 +6,9 @@ export const metadata: Metadata = { title: "Pricing" };
 /** Public price list (no sign-in). Keep in step with backend/src/config/plans.ts. */
 const PLANS = [
   { name: "Free", price: "$0", detail: "1 free blueprint, one time, with ZIP download" },
-  { name: "Starter", price: "$9 / month", detail: "300 credits per month" },
-  { name: "Pro", price: "$29 / month", detail: "1,200 credits per month" },
-  { name: "Elite", price: "$79 / month", detail: "4,000 credits per month" },
+  { name: "Starter", price: "$9 / month or $90 / year", detail: "300 credits per month" },
+  { name: "Pro", price: "$29 / month or $290 / year", detail: "1,200 credits per month" },
+  { name: "Elite", price: "$79 / month or $790 / year", detail: "4,000 credits per month" },
   { name: "Enterprise", price: "Contact sales", detail: "Custom, arranged with our team: hello@synkrave.com" },
 ];
 
@@ -39,7 +39,8 @@ export default function Page() {
         </section>
       ))}
       <p className="text-sm text-muted-foreground">
-        Credits expire after 365 days. Paid plans renew until cancelled. Payments are handled by Paddle.{" "}
+        Yearly plans receive 12 months of credits at once. Credits expire after 365 days. Paid plans renew until cancelled. Payments are
+        handled by Paddle.{" "}
         <Link href="/terms" className="text-brand">
           Terms
         </Link>{" "}

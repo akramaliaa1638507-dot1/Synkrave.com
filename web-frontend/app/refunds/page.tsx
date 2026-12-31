@@ -13,8 +13,9 @@ export default function Page() {
     >
       <Section title="Refunds">
         <p>
-          Every payment, whether a first purchase or a renewal, can be refunded in full if you ask within 14 days of the charge. No reason
-          is needed. Email <MailLink /> or ask Paddle at paddle.net.
+          If you ask within 14 days of a charge, we refund the part of that payment that matches the credits you have not used. If you have
+          used none, you get the full amount. For example, if you used 70% of the credits from a payment, 30% of it is refunded. Email{" "}
+          <MailLink /> or ask Paddle at paddle.net.
         </p>
         <p>Unused credits from a refunded payment are removed. Your rights under consumer law are not affected.</p>
       </Section>
