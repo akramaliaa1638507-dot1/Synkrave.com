@@ -47,7 +47,8 @@ const NEVER_DELETE = new Set(["package.json", "tsconfig.json", "next.config.ts",
  * chat. Text files such as the agent rules (lib/agent-config.ts) and the steps stay editable.
  */
 const PROTECTED_BY_TARGET: Partial<Record<BuildTarget, (path: string) => boolean>> = {
-  web: (p) => (ACCOUNT_PATHS as readonly string[]).includes(p),
+  // .env.example only names settings, so a fix may change it.
+  web: (p) => p !== ".env.example" && (ACCOUNT_PATHS as readonly string[]).includes(p),
   agent: (p) => p === "lib/agent-loop.ts" || p === "lib/agent-types.ts" || p === "app/api/chat/route.ts",
   automation: (p) =>
     p === "lib/connectors.ts" ||

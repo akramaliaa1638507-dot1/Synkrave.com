@@ -33,6 +33,6 @@ describe("generated sites with accounts", () => {
     const files = Object.entries(webScaffold(spec(true))).map(([path, content]) => ({ path, content }));
     expect(errorsOf(validateFileSet(files))).toEqual([]);
     expect(errorsOf(validateWebFiles(files, spec(true)))).toEqual([]);
-    for (const path of ACCOUNT_PATHS) expect(isProtectedPath("web", path)).toBe(true);
+    for (const path of ACCOUNT_PATHS) expect(isProtectedPath("web", path)).toBe(path !== ".env.example");
   });
 });
