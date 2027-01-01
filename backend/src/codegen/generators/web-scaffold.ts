@@ -42,7 +42,10 @@ export function typesFile(spec: StoredBuildSpec): string {
 
 export function siteFile(spec: StoredBuildSpec): string {
   const routes = routesFor(spec);
-  const nav = [...routes, ...(spec.accounts.needs_login ? [{ title: "My account", path: ACCOUNT_ROUTE }] : [])].map((r) => ({ label: r.title, href: r.path }));
+  const nav = [...routes, ...(spec.accounts.needs_login ? [{ title: "My account", path: ACCOUNT_ROUTE }] : [])].map((r) => ({
+    label: r.title,
+    href: r.path,
+  }));
   return [
     "export const siteName = " + JSON.stringify(spec.app_name) + ";",
     "export const siteSummary = " + JSON.stringify(spec.summary) + ";",
@@ -87,7 +90,12 @@ export function packageJson(spec: StoredBuildSpec): string {
       version: "0.1.0",
       private: true,
       scripts: { dev: "next dev", build: "next build", start: "next start" },
-      dependencies: { next: "^16.4.1", react: "^19.2.0", "react-dom": "^19.2.0", ...(accounts ? { "better-auth": "^1.7.16", pg: "^8.16.0" } : {}) },
+      dependencies: {
+        next: "^16.4.1",
+        react: "^19.2.0",
+        "react-dom": "^19.2.0",
+        ...(accounts ? { "better-auth": "^1.7.16", pg: "^8.16.0" } : {}),
+      },
       devDependencies: {
         "@tailwindcss/postcss": "^4.1.0",
         "@types/node": "^22.0.0",
