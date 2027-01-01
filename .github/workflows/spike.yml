@@ -61,7 +61,7 @@ jobs:
         if: always()
         run: |
           if [ -f spike-out/report.md ]; then cat spike-out/report.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: spike-generated
@@ -92,7 +92,7 @@ jobs:
         if: always()
         run: |
           if [ -f spike-out/build-results.md ]; then cat spike-out/build-results.md >> "$GITHUB_STEP_SUMMARY"; fi
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: always()
         with:
           name: spike-build-results
