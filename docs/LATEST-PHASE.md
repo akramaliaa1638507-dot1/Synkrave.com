@@ -1,15 +1,16 @@
-# LATEST PHASE: 31, unused-share refunds and yearly plans (2026-12-31)
+# LATEST PHASE: 32, passkey sign-in on the website (2026-12-31)
 
 ## Built
-Owner's decision: within 14 days, refund the share matching unused credits. Text updated on web refunds, web terms and mobile terms. Any approved Paddle refund (full or partial) now removes the unused credits of that payment. Admin only: GET /api/admin/refund-quote?email= shows the unused percent per payment. Monthly/Yearly choice on the web and mobile Plans screens; yearly prices back on /pricing.
+"Sign in with Passkey" on the web sign-in screen; add, list and remove passkeys on the Account page. SimpleWebAuthn on Synkrave's own sessions (the project does not use Better Auth). New tables passkeys and passkey_challenges. Adding a key asks for the current password. Password reset and a Google takeover of an unverified account remove all passkeys. One test file.
 
-Paddle needs six prices (monthly and yearly for Starter, Pro, Elite) and six PADDLE_*_PRICE_ID settings. No new SQL.
+## Owner steps
+Neon: run backend/manual-sql/2026-12-31_passkeys.sql, one statement at a time, BEFORE uploading. No new settings: the domain comes from the site address.
 
 ## Tested
 Syntax parse only.
 
 ## NOT tested
-CI, typecheck, tests, build, any Paddle call.
+CI, typecheck, tests, build, a real passkey. Package versions are new to this project; CI refreshes the lock files.
 
 ## Open problems
-Paddle is the merchant of record and may still give a full refund where the law requires it. A partial refund given for another reason also removes the unused credits. Credits can still be spent between the quote and Paddle approving the refund.
+Website only; the mobile app needs associated domains first. A passkey made on a preview address works only there. No message popup component on the web, so errors show under the button.

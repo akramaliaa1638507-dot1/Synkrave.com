@@ -6,6 +6,7 @@ import adminModeA from "./adminModeA";
 import adminFailures from "./adminFailures";
 import adminStats from "./adminStats";
 import auth from "./auth";
+import passkeyRoutes from "./passkeys";
 import build from "./build";
 import buildEdits from "./buildEdits";
 import buildExport from "./buildExport";
@@ -47,6 +48,7 @@ import webhooks from "./webhooks";
  *   public   GET  /api/health
  *            POST /api/auth/register, /api/auth/login, /api/auth/google
  *            POST /api/auth/forgot-password, /api/auth/reset-password
+ *            POST /api/auth/passkey/login/options and /verify
  *            GET  /api/billing/plans
  *            POST /api/webhooks/paddle (signature-verified, not session-auth'd —
  *                 see routes/webhooks.ts and the raw-body exception in app.ts)
@@ -116,6 +118,7 @@ router.use(webhooks);
 router.use(cron);
 
 router.use(auth);
+router.use(passkeyRoutes);
 router.use(passwordReset);
 router.use(emailVerify);
 

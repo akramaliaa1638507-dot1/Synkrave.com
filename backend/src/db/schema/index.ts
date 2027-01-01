@@ -216,6 +216,31 @@ export const sessions = pgTable(
  *   cannot exceed the cap.
  * - Written by trusted backend code only (src/routes/passwordReset.ts).
  */
+export const passkeys = pgTable(
+  "passkeys",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    credentialId: text("credential_id").notNull().unique(),
+    publicKey: text("public_key").notNull(),
+    counter: bigint("counter", { mode: "number" }).notNull().default(0),
+    synced: boolean("synced").notNull().default(false),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    lastUsedAt: timestamp("last_used_at", { withTimezone: true }),
+  },
+  (table) => [index("passkeys_user_id_idx").on(table.userId)],
+);
+
+/** One row per passkey prompt in progress. Deleted when answered. */
+export const passkeyChallenges = pgTable("passkey_challenges", {
+  id: uuid("id").defaultRandom().primaryKey(),
+  challenge: text("challenge").notNull(),
+  userId: uuid("user_id").references(() => users.id, { onDelete: "cascade" }),
+  expiresAt: timestamp("expires_at", { withTimezone: true }).notNull(),
+});
+
 export const passwordResetOtps = pgTable(
   "password_reset_otps",
   {

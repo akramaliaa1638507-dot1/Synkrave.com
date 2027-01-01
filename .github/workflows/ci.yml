@@ -244,6 +244,8 @@ jobs:
           psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-30_paddle.sql
           psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-30_plan_change.sql
           psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-30_plan_change.sql
+          psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-31_passkeys.sql
+          psql -v ON_ERROR_STOP=1 -f backend/manual-sql/2026-12-31_passkeys.sql
 
   secret-scan:
     name: Secret scan

@@ -1,4 +1,4 @@
-import { db, emailInputSchema, passwordResetOtps, sessions, users } from "../db";
+import { db, emailInputSchema, passkeys, passwordResetOtps, sessions, users } from "../db";
 import { and, desc, eq, gt, isNull, lt, sql } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod/v4";
@@ -220,6 +220,9 @@ router.post(
 
     // Sign out every device first. If a later step fails, nothing weaker than before remains:
     // the worst case is a signed-out user who has to request a fresh code.
+    // A passkey added by whoever got in must not outlive the reset.
+    await db.delete(passkeys).where(eq(passkeys.userId, account.id));
+
     await db
       .update(sessions)
       .set({ revokedAt: sql`now()` })

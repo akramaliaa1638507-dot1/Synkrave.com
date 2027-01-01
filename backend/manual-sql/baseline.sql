@@ -625,13 +625,21 @@ INSERT INTO schema_migrations (filename, note) VALUES
   ('2026-12-08_build_charges.sql', 'phase 19, Mode A credit ledger'),
   ('2026-12-12_mode_a_all_in_one.sql', 'the four Mode A files above in one statement, same tables'),
   ('2026-12-30_paddle.sql', 'phase 25, Paddle'),
-  ('2026-12-30_plan_change.sql', 'phase 27, self-serve upgrade')
+  ('2026-12-30_plan_change.sql', 'phase 27, self-serve upgrade'),
+  ('2026-12-31_passkeys.sql', 'passkeys')
 ON CONFLICT (filename) DO NOTHING;
+
+-- Passkeys
+CREATE TABLE IF NOT EXISTS passkeys (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid NOT NULL REFERENCES users(id) ON DELETE CASCADE, credential_id text NOT NULL UNIQUE, public_key text NOT NULL, counter bigint NOT NULL DEFAULT 0, synced boolean NOT NULL DEFAULT false, created_at timestamptz NOT NULL DEFAULT now(), last_used_at timestamptz);
+
+CREATE INDEX IF NOT EXISTS passkeys_user_id_idx ON passkeys (user_id);
+
+CREATE TABLE IF NOT EXISTS passkey_challenges (id uuid PRIMARY KEY DEFAULT gen_random_uuid(), challenge text NOT NULL, user_id uuid REFERENCES users(id) ON DELETE CASCADE, expires_at timestamptz NOT NULL);
 
 /* -------------------------------------------------------------------------- */
 /* Post-run sanity checks (run separately)                                    */
 /* -------------------------------------------------------------------------- */
--- Expect 20 tables:
+-- Expect 22 tables:
 -- SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public' AND table_type = 'BASE TABLE';
 -- Expect 0 rows (the removed constraint must not exist):
 -- SELECT conname FROM pg_constraint WHERE conname = 'generation_history_free_tier_template_only';

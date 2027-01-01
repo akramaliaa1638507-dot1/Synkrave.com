@@ -1,4 +1,4 @@
-import { db, emailInputSchema, insertUserSchema, publicUserColumns, users, webhookEvents, type PublicUser } from "../db";
+import { db, emailInputSchema, insertUserSchema, passkeys, publicUserColumns, users, webhookEvents, type PublicUser } from "../db";
 import { and, eq, isNull, lte, or, sql } from "drizzle-orm";
 import { Router, type Request, type Response } from "express";
 import { z } from "zod/v4";
@@ -74,7 +74,7 @@ function googleAvatarUrl(info: GoogleTokenInfo): string | null {
   return picture;
 }
 
-function requestMeta(req: Request): { userAgent: string | null; ipAddress: string | null } {
+export function requestMeta(req: Request): { userAgent: string | null; ipAddress: string | null } {
   return { userAgent: req.get("user-agent") ?? null, ipAddress: req.ip ?? null };
 }
 
@@ -103,7 +103,7 @@ async function serializeUser(user: PublicUser) {
  * HttpOnly cookie and the token is left out of the body, so no script on the page can ever see
  * it. Native apps get the token in the body as before.
  */
-async function sendAuthResponse(req: Request, res: Response, status: number, user: PublicUser, session: CreatedSession): Promise<void> {
+export async function sendAuthResponse(req: Request, res: Response, status: number, user: PublicUser, session: CreatedSession): Promise<void> {
   const cookieMode = wantsCookieSession(req);
   if (cookieMode) {
     setSessionCookie(req, res, session.token, session.expiresAt);
@@ -308,6 +308,7 @@ router.post(
           .where(eq(users.id, byEmail.id))
           .returning(publicUserColumns);
         if (plan.revokeSessions) await revokeAllSessions(byEmail.id);
+        if (plan.revokeSessions || plan.clearPassword) await db.delete(passkeys).where(eq(passkeys.userId, byEmail.id));
         account = { ...updated, disabledAt: null };
       } else {
         // 3. Brand new account.

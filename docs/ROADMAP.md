@@ -37,6 +37,7 @@ Status values: [Pending] [In progress] [Done]
 | 27 | Paid users change their own plan, with credits for the change | [Delivered 2026-12-30, upgrade only, syntax check only] |
 | 28 | Live preview of builds, automatic repair of failed builds (continues phase 13) | [Part A delivered 2026-12-30: fix a failed deploy, syntax check only. Part B live preview needs Vercel Pro] |
 | 29 | Generated apps with real sign-in and database | [Part A delivered 2026-12-31: websites, Neon and Better Auth, syntax check only] |
+| 32 | Passkey sign-in on the website | [Delivered 2026-12-31, syntax check only; needs SQL] |
 
 Order now (owner, 2026-12-06): the backend phases go first (14, 15, 16, 17, 18, 19, 21). The UI phases 12, 13 and 20 wait until the owner asks, and they will fit Mode A into the existing screens (see docs/UI-REFERENCE.md), never redraw them. The product cannot launch before they are done.
 

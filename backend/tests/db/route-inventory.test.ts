@@ -17,7 +17,7 @@ const PUBLIC = new Set([
   "get /health",
   "get /health/ready",
   "post /auth/register",
-  "post /auth/login",
+  "post /auth/login", "post /auth/passkey/login/options", "post /auth/passkey/login/verify",
   "post /auth/google",
   "post /auth/forgot-password",
   "post /auth/reset-password",

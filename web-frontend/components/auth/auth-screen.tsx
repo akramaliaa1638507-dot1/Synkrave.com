@@ -1,11 +1,12 @@
 "use client";
 
 import { useEffect, useRef, useState, type FormEvent } from "react";
-import { LoaderCircle } from "lucide-react";
+import { Fingerprint, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { useGoogleLogin, useLogin, useRegister } from "@/hooks/use-auth-actions";
 import { describeAuthError, NO_PROBLEM, type FormProblem } from "@/lib/auth/messages";
 import { MAX_PASSWORD_LENGTH, MIN_PASSWORD_LENGTH, isValidEmail } from "@/lib/auth/rules";
+import { describePasskeyError, usePasskeyLogin } from "@/hooks/use-passkeys";
 import { AuthShell } from "./auth-shell";
 import { FormBanner } from "./banner";
 import { GoogleSignIn } from "./google-sign-in";
@@ -36,7 +37,8 @@ export function AuthScreen() {
   const login = useLogin();
   const register = useRegister();
   const google = useGoogleLogin();
-  const pending = login.isPending || register.isPending || google.isPending;
+  const passkey = usePasskeyLogin();
+  const pending = login.isPending || register.isPending || google.isPending || passkey.isPending;
   const isRegister = view === "register";
 
   const emailRef = useRef<HTMLInputElement>(null);
@@ -185,9 +187,33 @@ export function AuthScreen() {
         </Button>
       </form>
 
+      {!isRegister && (
+        <Button
+          type="button"
+          variant="outline"
+          size="lg"
+          disabled={pending}
+          aria-busy={passkey.isPending}
+          className="mt-3 h-12 w-full rounded-lg text-[15px] font-semibold"
+          onClick={() => {
+            clearMessages();
+            passkey.mutate(undefined, {
+              onError: (error: unknown) => setProblem({ ...NO_PROBLEM, banner: describePasskeyError(error) }),
+            });
+          }}
+        >
+          {passkey.isPending ? (
+            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
+          ) : (
+            <Fingerprint aria-hidden="true" className="size-4" />
+          )}
+          Sign in with Passkey
+        </Button>
+      )}
+
       <GoogleSignIn
         busy={google.isPending}
-        disabled={login.isPending || register.isPending}
+        disabled={login.isPending || register.isPending || passkey.isPending}
         onCredential={(idToken) => {
           if (pending) return;
           clearMessages();
