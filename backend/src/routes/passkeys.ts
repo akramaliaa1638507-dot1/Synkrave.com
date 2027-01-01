@@ -145,7 +145,11 @@ router.post(
     // A borrowed, signed-in browser must not be able to add a key that keeps working afterwards.
     const [account] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, user.id)).limit(1);
     if (account?.passwordHash && (!password || !(await verifyPassword(password, account.passwordHash)))) {
-      throw new HttpError(403, "password_required", "Enter your current password to add a passkey.");
+      throw new HttpError(
+        403,
+        "password_required",
+        password ? "That password is not correct. Please try again." : "Enter your current password to add a passkey.",
+      );
     }
 
     const existing: Array<{ credentialId: string }> = await db

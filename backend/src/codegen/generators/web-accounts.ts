@@ -83,6 +83,8 @@ async function sendEmail(to: string, subject: string, text: string) {
 
 function create() {
   if (!process.env.BETTER_AUTH_SECRET) throw new Error("BETTER_AUTH_SECRET is not set.");
+  // Confirmation is required only once email can really be sent, so nobody gets locked out.
+  const canEmail = Boolean(process.env.RESEND_API_KEY && process.env.EMAIL_FROM && process.env.BETTER_AUTH_URL);
   return betterAuth({
     database: getPool(),
     secret: process.env.BETTER_AUTH_SECRET,
@@ -92,8 +94,17 @@ function create() {
       enabled: true,
       minPasswordLength: 10,
       revokeSessionsOnPasswordReset: true,
+      requireEmailVerification: canEmail,
       sendResetPassword: async ({ user, url }) => {
         await sendEmail(user.email, "Reset your password", "Open this link to choose a new password: " + url);
+      },
+    },
+    emailVerification: {
+      sendOnSignUp: canEmail,
+      sendOnSignIn: canEmail,
+      autoSignInAfterVerification: true,
+      sendVerificationEmail: async ({ user, url }) => {
+        await sendEmail(user.email, "Confirm your email", "Open this link to confirm your account: " + url);
       },
     },
     // The mobile app signs in with a token instead of a cookie.
@@ -210,9 +221,10 @@ function SignIn() {
     setBusy(true);
     setMessage("");
     const result = creating
-      ? await authClient.signUp.email({ email, password, name: email.split("@")[0] ?? email })
+      ? await authClient.signUp.email({ email, password, name: email.split("@")[0] ?? email, callbackURL: "/my-account" })
       : await authClient.signIn.email({ email, password });
     if (result.error) setMessage(result.error.message ?? "That did not work.");
+    else if (creating && !result.data?.token) setMessage("Check your email to confirm your account, then sign in.");
     setBusy(false);
   };
 
@@ -412,6 +424,6 @@ The other pages show sample data.
 3. In Vercel add BETTER_AUTH_SECRET (a long random text of your own), then deploy again.
 
 Password reset: create a Resend account, verify your domain, then set BETTER_AUTH_URL, RESEND_API_KEY and EMAIL_FROM.
-There is no email confirmation yet. Vercel's free plan is for non-commercial use only.
+With those three set, new accounts must also confirm their email address. Vercel's free plan is for non-commercial use only.
 `;
 }

@@ -217,13 +217,16 @@ Read this first. Code delivered is not the same as tried in real use.
 - Live preview of a build (needs Vercel Pro).
 - Choice of build model, after comparing Sonnet and Opus on the same request. Free blueprints stay on Haiku.
 - Mobile app release: app build, ANDROID_CERT_SHA256, APPLE_TEAM_ID, PASSKEY_ANDROID_ORIGINS, and /.well-known on synkrave.com answering without a redirect.
-- Email confirmation in generated sites (password reset was built in phase 36, not yet tried).
+- (Password reset and email confirmation in generated sites: built in phases 36 and 37, not yet tried.)
 - Screen work the owner postponed earlier (see ROADMAP.md).
 
 ### Enterprise billed by hand
 The Paddle transaction needs custom_data.user_id, or the webhook cannot match the account.
 
 ## Log
+
+- 2027-01-01 (phase 37): email confirmation in generated websites. Nothing run.
+- 2027-01-01 (36.1): adding a passkey now says when the password is wrong, instead of asking for it again. Seen by the owner on the live site.
 
 - 2027-01-01 (phase 36): upload command rule added. Password reset for generated websites. Nothing run.
 - 2027-01-01 (35.1): owner asked for all remaining work to be listed in the brief. Documentation only.

@@ -45,7 +45,7 @@ export async function signIn(email: string, password: string, create: boolean): 
     create ? { email, password, name: email.split("@")[0] } : { email, password },
   );
   const token = response.headers.get("set-auth-token");
-  if (!token) throw new Error("The website did not start a session.");
+  if (!token) throw new Error(create ? "Check your email to confirm your account, then sign in." : "The website did not start a session.");
   await SecureStore.setItemAsync(KEY, token);
 }
 
