@@ -65,6 +65,18 @@ then builds working code, shows a live preview, allows chat fixes, and exports o
 19. NEW (owner, 2026-12-06): DO NOT CHANGE THE LOOK OR STRUCTURE OF THE EXISTING SCREENS. The owner likes the current Synkrave screens (see docs/UI-REFERENCE.md, made from his own screenshots) and wants to improve them himself later. Any Mode A screen must fit into the existing screens and the existing style. No new layout, no new navigation, no redrawing. The first mockup (phase 12) was drawn without looking at the real screens and the owner rejected it: it is discarded and must not be used. UI phases (12, 13, 20) are POSTPONED until the owner asks for them. All other phases go first. This includes the mobile app part of phase 12: the parity rule (17) applies only once the owner restarts a UI phase, so never treat a postponed UI part as the "next pending phase" and never argue for it.
 16. NEW: if a phase will not fit in one reply, say so BEFORE starting and propose a split. If CI fails, say WHICH FILE first, wait for it, then give the full corrected file.
 
+### Rule added 2027-01-01: give the upload command with every ZIP
+Every time a new ZIP is delivered, the reply must include this exact command in one code block, changing only the ZIP file name to the new file's real name. Do not change the URL or anything else.
+
+```bash
+UPD_CONFIRM=yes repo-update <<'EOF'
+https://github.com/akramaliaa1638507-dot1/Synkrave.com.git
+Synkrave_phaseNN.zip
+EOF
+```
+
+If the phase has SQL, say so BEFORE the command: the SQL is run in Neon first.
+
 ## Product decisions (2026-12-05)
 
 - **Mode A (default)** and **Mode B (Blueprint only)**. Mode B is exactly today's behaviour and must not change. Phase 9 adds a regression test for that.
@@ -183,8 +195,38 @@ no build or preview runtime, one runnable model, and the old branch and live che
 | 13 | Which model Mode A uses (Fable 5.2, Sonnet 5.5 or a mix). Mode B's model is a separate decision | Choose after the numbers | Phase 14 at the latest (until then Mode A uses the default model) |
 | 14 | Payment provider: Paddle or Lemon Squeezy (which one approved the account) | DONE 2026-12-30: Paddle. Request sent, not approved yet | closed |
 
+## Remaining work (as of 2027-01-01, after phase 35)
+
+Read this first. Code delivered is not the same as tried in real use.
+
+### Owner and Paddle
+1. Paddle identity check: waiting (documents sent 2026-12-29). Domain synkrave.com is approved.
+2. Paddle Live: 3 products, 6 prices (Starter 9/90, Pro 29/290, Elite 79/790 USD). Enterprise has no public price: from 299 a month, billed by hand.
+3. Vercel settings: PADDLE_ENV, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, six PADDLE_*_PRICE_ID (backend); NEXT_PUBLIC_PADDLE_CLIENT_TOKEN, NEXT_PUBLIC_PADDLE_ENV (web). Paddle: default payment link /pay and webhook /api/webhooks/paddle.
+4. Anthropic API credit: without it blueprints and builds do not work.
+5. Vercel Pro before taking money.
+6. Neon: confirm backend/manual-sql/2026-12-31_passkeys.sql has been run.
+
+### Never tried in real use
+- One build from request to deploy (phase 26), including a failed deploy fix (28).
+- Payment, upgrade and unused-share refund (25, 27, 31).
+- Website passkey (32). Mobile passkey (34). Generated site and app sign-in (29, 35).
+- The new design prompts (33).
+
+### Not built
+- Live preview of a build (needs Vercel Pro).
+- Choice of build model, after comparing Sonnet and Opus on the same request. Free blueprints stay on Haiku.
+- Mobile app release: app build, ANDROID_CERT_SHA256, APPLE_TEAM_ID, PASSKEY_ANDROID_ORIGINS, and /.well-known on synkrave.com answering without a redirect.
+- Email confirmation in generated sites (password reset was built in phase 36, not yet tried).
+- Screen work the owner postponed earlier (see ROADMAP.md).
+
+### Enterprise billed by hand
+The Paddle transaction needs custom_data.user_id, or the webhook cannot match the account.
+
 ## Log
 
+- 2027-01-01 (phase 36): upload command rule added. Password reset for generated websites. Nothing run.
+- 2027-01-01 (35.1): owner asked for all remaining work to be listed in the brief. Documentation only.
 - 2027-01-01 (phases 34 and 35): owner asked for both now, not after launch. Nothing run.
 
 - 2027-01-01 (phase 33): owner said start. Design prompts improved, Enterprise sheet made with the existing $299 price. Nothing run against a model.

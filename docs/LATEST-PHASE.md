@@ -1,17 +1,12 @@
-# LATEST PHASE: 34 and 35, mobile passkeys and mobile app accounts (2027-01-01)
+# LATEST PHASE: 36, password reset in generated websites (2027-01-01)
 
-## 34: passkeys in the Synkrave mobile app
-Sign-in button and an Account section (react-native-passkey). The backend accepts the native app with rpID synkrave.com. The website serves /.well-known/assetlinks.json and apple-app-site-association once configured.
+## Built
+Generated websites with accounts get "Forgot password?", a /reset-password page and reset emails through Resend (no new package). Other sessions end on reset. The mobile app of a website and app build uses the website's page. Upload command rule added to the brief.
 
-Owner, after the first app build: set ANDROID_CERT_SHA256 and APPLE_TEAM_ID (web), PASSKEY_ANDROID_ORIGINS (backend). https://synkrave.com/.well-known/ must answer WITHOUT redirecting to www, or phones refuse. Needs a real app build; Expo Go cannot run it.
-
-## 35: real sign-in in generated mobile apps
-Only for "website and app" builds with accounts: a My account screen that uses the generated website (same database). The website gains the Better Auth bearer plugin. The customer sets EXPO_PUBLIC_API_URL. A mobile app built alone keeps the demo sign-in.
-
-No new SQL (phase 32 SQL is still needed).
+The customer sets BETTER_AUTH_URL, RESEND_API_KEY, EMAIL_FROM. No SQL for Synkrave.
 
 ## Tested
-Syntax parse. CI for phase 33 passed (owner).
+Syntax parse.
 
 ## NOT tested
-CI for this code, typecheck, any app build, a passkey on a phone, a generated app against its website.
+CI, build of a generated site, a real email. Better Auth method names are from its documentation as remembered.

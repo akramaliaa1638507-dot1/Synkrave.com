@@ -8,7 +8,7 @@ import type { StoredBuildSpec } from "../spec-schema";
 
 const HOME_SLUGS = new Set(["home", "index", "landing", "main", "start"]);
 const LOGIN_SLUGS = new Set(["login", "log-in", "sign-in", "signin", "signup", "sign-up", "register"]);
-const RESERVED_SLUGS = new Set(["api", "_next", "static", "public", "my-account"]);
+const RESERVED_SLUGS = new Set(["api", "_next", "static", "public", "my-account", "reset-password"]);
 
 /** "view_menu_page" becomes "menu-page". Ids only contain a to z, 0 to 9 and underscore, so this cannot collide. */
 export function slugOf(id: string): string {
