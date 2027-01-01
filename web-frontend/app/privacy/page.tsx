@@ -57,13 +57,13 @@ export default function Page() {
             of your account while the account exists.
           </li>
           <li>
-            <strong>Project builds:</strong> if you use project builds (paid plans), we store the build description made
-            from your prompt, the generated code files, your change requests and their history, and the size and cost of each AI call.
+            <strong>Project builds:</strong> if you use project builds (paid plans), we store the build description made from your prompt,
+            the generated code files, your change requests and their history, and the size and cost of each AI call.
           </li>
         </List>
         <p>
-          If you add a passkey, we store its public key and when it was used. Your fingerprint, face or screen lock stays on your device
-          and is never sent to us.
+          If you add a passkey, we store its public key and when it was used. Your fingerprint, face or screen lock stays on your device and
+          is never sent to us.
         </p>
       </Section>
 
