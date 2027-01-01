@@ -42,6 +42,7 @@ Status values: [Pending] [In progress] [Done]
 | 35 | Real sign-in in generated mobile apps (website and app builds) | [Delivered 2027-01-01, syntax check only] |
 | 36 | Password reset in generated websites | [Delivered 2027-01-01, syntax check only] |
 | 37 | Email confirmation in generated websites | [Delivered 2027-01-01, syntax check only] |
+| 38 | Passkeys in the menu, no password needed right after sign-in | [Delivered 2027-01-01, syntax check only] |
 
 Order now (owner, 2026-12-06): the backend phases go first (14, 15, 16, 17, 18, 19, 21). The UI phases 12, 13 and 20 wait until the owner asks, and they will fit Mode A into the existing screens (see docs/UI-REFERENCE.md), never redraw them. The product cannot launch before they are done.
 

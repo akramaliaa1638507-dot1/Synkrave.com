@@ -225,6 +225,8 @@ The Paddle transaction needs custom_data.user_id, or the webhook cannot match th
 
 ## Log
 
+- 2027-01-01 (phase 38): owner asked for Passkeys in the Menu, not Account, and asked how Google accounts add one.
+
 - 2027-01-01 (phase 37): email confirmation in generated websites. Nothing run.
 - 2027-01-01 (36.1): adding a passkey now says when the password is wrong, instead of asking for it again. Seen by the owner on the live site.
 

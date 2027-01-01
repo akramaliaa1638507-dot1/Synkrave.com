@@ -49,7 +49,7 @@ export function PasskeySection() {
         secureTextEntry
         value={password}
         onChangeText={setPassword}
-        placeholder="Current password (empty if Google only)"
+        placeholder="Password (not needed right after signing in)"
         placeholderTextColor={colors.mutedForeground}
         style={[box, { color: colors.foreground }]}
       />

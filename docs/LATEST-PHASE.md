@@ -1,7 +1,7 @@
-# LATEST PHASE: 37, email confirmation in generated websites (2027-01-01)
+# LATEST PHASE: 38, passkeys in the menu, Google accounts (2027-01-01)
 
 ## Built
-When the customer has set the three email settings, new accounts on a generated website must confirm their address. Without them sign-up works as before. The mobile app says to check email. Includes 36 and 36.1.
+Passkeys moved from Account to the Menu (web /passkeys, mobile /passkeys). Adding one needs the current password OR a sign-in from the last 10 minutes, so Google accounts work without a password. Clearer messages.
 
 No SQL, no new package.
 
@@ -9,4 +9,4 @@ No SQL, no new package.
 Syntax parse.
 
 ## NOT tested
-CI, build of a generated site, a real email.
+CI, build, browser, a phone. The owner saw "password not correct" on the live site before this change.
