@@ -103,7 +103,13 @@ async function serializeUser(user: PublicUser) {
  * HttpOnly cookie and the token is left out of the body, so no script on the page can ever see
  * it. Native apps get the token in the body as before.
  */
-export async function sendAuthResponse(req: Request, res: Response, status: number, user: PublicUser, session: CreatedSession): Promise<void> {
+export async function sendAuthResponse(
+  req: Request,
+  res: Response,
+  status: number,
+  user: PublicUser,
+  session: CreatedSession,
+): Promise<void> {
   const cookieMode = wantsCookieSession(req);
   if (cookieMode) {
     setSessionCookie(req, res, session.token, session.expiresAt);
