@@ -36,15 +36,7 @@ export function UpgradeButton({ tier, name }: { tier: UpgradeTier; name: string 
             {confirm.isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
             Pay {preview.data.amount}
           </Button>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={confirm.isPending}
-            onClick={() => {
-              preview.reset();
-              confirm.reset();
-            }}
-          >
+          <Button variant="ghost" size="sm" disabled={confirm.isPending} onClick={() => { preview.reset(); confirm.reset(); }}>
             Cancel
           </Button>
         </>

@@ -6,6 +6,7 @@ import {
   CreditCard,
   Cpu,
   Globe,
+  KeyRound,
   Languages,
   LifeBuoy,
   LoaderCircle,
@@ -217,6 +218,10 @@ export function MainMenu({ user, variant = "header" }: { user: AuthUser; variant
                 <span className="flex-1 text-left">Voice language</span>
                 <span className="max-w-[45%] truncate text-xs text-muted-foreground">{voiceLanguageLabel(voiceLanguage)}</span>
               </button>
+              <Link href="/passkeys" replace onClick={follow} className={ROW_CLASS}>
+                <KeyRound aria-hidden="true" className="size-[19px] text-muted-foreground" />
+                Passkeys
+              </Link>
               {user.role === "admin" && (
                 <Link href={APP_LINKS.admin} replace onClick={follow} className={ROW_CLASS}>
                   <Users aria-hidden="true" className="size-[19px] text-muted-foreground" />

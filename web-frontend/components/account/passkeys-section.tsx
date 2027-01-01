@@ -49,16 +49,12 @@ export function PasskeysSection({ userId }: { userId: string }) {
           type="password"
           autoComplete="current-password"
           aria-label="Current password"
-          placeholder="Current password (leave empty if you only use Google)"
+          placeholder="Password (not needed right after signing in)"
           value={password}
           onChange={(event) => setPassword(event.target.value)}
         />
         <Button type="submit" disabled={add.isPending}>
-          {add.isPending ? (
-            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-          ) : (
-            <KeyRound aria-hidden="true" className="size-4" />
-          )}
+          {add.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <KeyRound aria-hidden="true" className="size-4" />}
           Add a Passkey
         </Button>
       </form>

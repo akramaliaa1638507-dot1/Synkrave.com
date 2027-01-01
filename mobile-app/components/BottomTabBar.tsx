@@ -4,6 +4,7 @@ import { useState } from "react";
 import { Modal, Pressable, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useColors } from "@/hooks/useColors";
+import { passkeysSupported } from "@/lib/passkey";
 import { useSession } from "@/lib/session";
 
 type Tab = "create" | "projects" | "account" | "menu";
@@ -65,6 +66,18 @@ export function BottomTabBar({ active }: { active: Tab }) {
           >
             <Text style={{ color: colors.foreground, fontSize: 16 }}>Plans</Text>
           </Pressable>
+          {passkeysSupported() ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={() => {
+                setMenuOpen(false);
+                router.push("/passkeys" as never);
+              }}
+              style={styles.row}
+            >
+              <Text style={{ color: colors.foreground, fontSize: 16 }}>Passkeys</Text>
+            </Pressable>
+          ) : null}
           <Pressable
             accessibilityRole="button"
             onPress={() => {

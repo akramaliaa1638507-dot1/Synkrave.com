@@ -7,7 +7,7 @@ import {
 import { and, eq, gt, lt } from "drizzle-orm";
 import { Router, type Request } from "express";
 import { z } from "zod/v4";
-import { db, passkeyChallenges, passkeys, publicUserColumns, users } from "../db";
+import { db, passkeyChallenges, passkeys, publicUserColumns, sessions, users } from "../db";
 import { isKnownOrigin } from "../lib/allowedOrigins";
 import { HttpError, asyncHandler, isUniqueViolation, parseBody } from "../lib/http";
 import { verifyPassword } from "../lib/password";
@@ -28,6 +28,7 @@ import { requestMeta, sendAuthResponse } from "./auth";
 const RP_NAME = "Synkrave";
 const CHALLENGE_MS = 5 * 60 * 1000;
 const MAX_PASSKEYS = 10;
+const RECENT_SIGN_IN_MS = 10 * 60 * 1000;
 
 /**
  * Where a ceremony may come from. A browser sends Origin. The native app sends none: it must say
@@ -138,17 +139,23 @@ router.post(
   requireAuth,
   authIpLimiter,
   asyncHandler(async (req, res) => {
-    const { user } = getAuth(req);
+    const { user, sessionId } = getAuth(req);
     const { rpID } = relyingParty(req);
     const { password } = parseBody(optionsSchema, req.body ?? {});
 
-    // A borrowed, signed-in browser must not be able to add a key that keeps working afterwards.
+    // A borrowed, signed-in browser must not be able to add a key that keeps working afterwards:
+    // either the password, or a sign-in (Google counts) from the last few minutes.
     const [account] = await db.select({ passwordHash: users.passwordHash }).from(users).where(eq(users.id, user.id)).limit(1);
-    if (account?.passwordHash && (!password || !(await verifyPassword(password, account.passwordHash)))) {
+    const [session] = await db.select({ createdAt: sessions.createdAt }).from(sessions).where(eq(sessions.id, sessionId)).limit(1);
+    const justSignedIn = session !== undefined && session.createdAt.getTime() > Date.now() - RECENT_SIGN_IN_MS;
+    const passwordOk = Boolean(password && account?.passwordHash && (await verifyPassword(password, account.passwordHash)));
+    if (!justSignedIn && !passwordOk) {
       throw new HttpError(
         403,
         "password_required",
-        password ? "That password is not correct. Please try again." : "Enter your current password to add a passkey.",
+        password
+          ? "That password is not correct. Or log out, sign in again, and add the passkey within 10 minutes."
+          : "Enter your password. If you use Google, log out, sign in again, and add the passkey within 10 minutes.",
       );
     }
 
