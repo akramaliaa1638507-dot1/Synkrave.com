@@ -6,6 +6,7 @@ import { useState } from "react";
 import { AccountRow } from "@/components/account/account-row";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { FeedbackForm } from "@/components/account/feedback-form";
+import { PasskeysSection } from "@/components/account/passkeys-section";
 import { UserAvatar } from "@/components/app/user-avatar";
 import { Button } from "@/components/ui/button";
 import { Sheet } from "@/components/ui/sheet";
@@ -103,6 +104,8 @@ export function AccountScreen({ user }: { user: AuthUser }) {
           disabled={logout.isPending || logoutAll.isPending}
         />
       </section>
+
+      <PasskeysSection userId={user.id} />
 
       {signOutError !== null && (
         <p role="status" className="text-sm text-destructive">

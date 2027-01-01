@@ -1,15 +1,13 @@
-# LATEST PHASE: 31, unused-share refunds and yearly plans (2026-12-31)
+# LATEST PHASE: 33, better design prompts and Enterprise sheet (2027-01-01)
 
 ## Built
-Owner's decision: within 14 days, refund the share matching unused credits. Text updated on web refunds, web terms and mobile terms. Any approved Paddle refund (full or partial) now removes the unused credits of that payment. Admin only: GET /api/admin/refund-quote?email= shows the unused percent per payment. Monthly/Yearly choice on the web and mobile Plans screens; yearly prices back on /pricing.
-
-Paddle needs six prices (monthly and yearly for Starter, Pro, Elite) and six PADDLE_*_PRICE_ID settings. No new SQL.
+Website code prompt now asks for a palette, varied layouts and a look that follows the person's words (it said "everything else is slate or white"). Build spec prompt always sets a colour and a mood. Website blueprint prompt asks for a fitting palette and no invented testimonials. Enterprise pricing sheet (PDF, given to the owner, not in the repository): from $299 a month for 25,000 credits, as in config/plans.ts. Includes phase 32 (passkeys, needs its SQL first). Free blueprints stay on Haiku (owner).
 
 ## Tested
-Syntax parse only.
+Syntax parse. The PDF was rendered and looked at.
 
 ## NOT tested
-CI, typecheck, tests, build, any Paddle call.
+CI, and no model has been run with the new prompts.
 
 ## Open problems
-Paddle is the merchant of record and may still give a full refund where the law requires it. A partial refund given for another reason also removes the unused credits. Credits can still be spent between the quote and Paddle approving the refund.
+Choice of build model waits for a side by side comparison, which needs API credit. An Enterprise customer billed by hand needs custom_data.user_id on the Paddle transaction, or the webhook cannot match the account.

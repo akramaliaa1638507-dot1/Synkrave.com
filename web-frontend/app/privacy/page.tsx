@@ -61,6 +61,10 @@ export default function Page() {
             the generated code files, your change requests and their history, and the size and cost of each AI call.
           </li>
         </List>
+        <p>
+          If you add a passkey, we store its public key and when it was used. Your fingerprint, face or screen lock stays on your device and
+          is never sent to us.
+        </p>
       </Section>
 
       <Section title="3. How we use it">

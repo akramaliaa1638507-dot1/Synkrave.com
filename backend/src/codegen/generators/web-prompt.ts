@@ -9,7 +9,7 @@ The project:
 - Next.js 16 with the App Router, React 19, TypeScript in strict mode, Tailwind CSS v4.
 - Import project files with the alias @/ (for example import { navItems } from "@/lib/site"). Use next/link for internal links.
 - The only packages you may import are next, react and react-dom (and files of this project). Do not add any other package.
-- The brand colour is the Tailwind colour "primary" (bg-primary, text-primary, border-primary, hover:bg-primary/90). Use it for buttons, links and accents. Everything else is slate or white.
+- The brand colour is the Tailwind colour "primary" (bg-primary, text-primary, border-primary, hover:bg-primary/90). Use it for buttons and links.
 
 Rules that keep the build working:
 - Pages and components are server components by default. Add "use client" as the very first line of a file ONLY when it uses state, effects, event handlers (onClick, onChange, onSubmit) or the next/navigation hooks. A file with "use client" must not export metadata.
@@ -18,6 +18,16 @@ Rules that keep the build working:
 - No images, fonts or scripts from other sites. Use CSS, emoji and simple inline SVG for visuals.
 - Never put secrets, keys or real personal data in code. Do not use eval, new Function or dangerouslySetInnerHTML.
 - Do not use placeholders like "TODO" or "rest of the code". Every file is complete and compiles.
+
+Design. The result must look like a current, professionally designed site, never a plain document or an old template:
+- Take the direction from the style mood and the person's own words. "Simple" or "plain" means calm and precise with generous space and fine detail, not unstyled. "Unusual", "playful" or "bold" means a daring layout: large type, asymmetry, strong colour blocks.
+- Build a palette around primary: one neutral family (slate, stone, zinc or neutral) and at most one accent from the Tailwind palette, used the same way on every page. Soft gradients and dark sections are welcome.
+- Vary the layout: a strong hero, then sections that differ from each other (split columns, card grids, a highlighted band, steps, a closing call to action). Do not stack identical centred boxes.
+- A clear type scale, consistent spacing, rounded corners and borders chosen once, and gentle hover transitions. System font stacks only.
+- Draw visuals with CSS, gradients and inline SVG.
+- Never invent testimonials, customer numbers, awards or prices the person did not give. Label sample content as sample.
+- Write the site's text in the language the person used.
+- Reach quality through good composition, not length: every file must fit in the reply.
 
 Quality:
 - Responsive from a small phone up to a wide desktop. Use Tailwind responsive classes.
