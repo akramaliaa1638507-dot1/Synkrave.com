@@ -1,16 +1,13 @@
-# LATEST PHASE: 32, passkey sign-in on the website (2026-12-31)
+# LATEST PHASE: 33, better design prompts and Enterprise sheet (2027-01-01)
 
 ## Built
-"Sign in with Passkey" on the web sign-in screen; add, list and remove passkeys on the Account page. SimpleWebAuthn on Synkrave's own sessions (the project does not use Better Auth). New tables passkeys and passkey_challenges. Adding a key asks for the current password. Password reset and a Google takeover of an unverified account remove all passkeys. One test file.
-
-## Owner steps
-Neon: run backend/manual-sql/2026-12-31_passkeys.sql, one statement at a time, BEFORE uploading. No new settings: the domain comes from the site address.
+Website code prompt now asks for a palette, varied layouts and a look that follows the person's words (it said "everything else is slate or white"). Build spec prompt always sets a colour and a mood. Website blueprint prompt asks for a fitting palette and no invented testimonials. Enterprise pricing sheet (PDF, given to the owner, not in the repository): from $299 a month for 25,000 credits, as in config/plans.ts. Includes phase 32 (passkeys, needs its SQL first). Free blueprints stay on Haiku (owner).
 
 ## Tested
-Syntax parse only.
+Syntax parse. The PDF was rendered and looked at.
 
 ## NOT tested
-CI, typecheck, tests, build, a real passkey. Package versions are new to this project; CI refreshes the lock files.
+CI, and no model has been run with the new prompts.
 
 ## Open problems
-Website only; the mobile app needs associated domains first. A passkey made on a preview address works only there. No message popup component on the web, so errors show under the button.
+Choice of build model waits for a side by side comparison, which needs API credit. An Enterprise customer billed by hand needs custom_data.user_id on the Paddle transaction, or the webhook cannot match the account.

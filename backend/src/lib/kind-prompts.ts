@@ -62,7 +62,8 @@ Forms (form_*)
 
 Brief, design and stack
 - brief: goal, audience and tone, one sentence each.
-- palette uses six-digit hex colors. Choose fonts that exist on Google Fonts.
+- palette uses six-digit hex colors. Choose fonts that exist on Google Fonts. The colours and fonts must suit this subject and the look the person asked for, with readable contrast, and should feel current. Do not use the same palette for every site.
+- Never invent testimonials, customer numbers, awards or prices in draft copy.
 - rendering: static for brochure sites, ssr for large or often-updated content sites, spa only when the site behaves like an app. cms: none, unless the owner will edit content often, then headless.
 - integrations (int_*): outside services such as analytics, a booking tool or a payment provider, and what each is for.`;
 
