@@ -24,6 +24,7 @@ export interface SessionContextValue {
   login: (input: LoginInput) => Promise<void>;
   register: (input: RegisterInput) => Promise<void>;
   loginWithGoogle: (idToken: string) => Promise<void>;
+  loginWithPasskey: () => Promise<void>;
   logout: () => Promise<void>;
   logoutAll: () => Promise<void>;
   deleteAccount: (password?: string) => Promise<void>;
@@ -97,6 +98,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login: (input) => controller.login(input),
       register: (input) => controller.register(input),
       loginWithGoogle: (idToken) => controller.loginWithGoogle(idToken),
+      loginWithPasskey: () => controller.loginWithPasskey(),
       logout: () => controller.logout(),
       logoutAll: () => controller.logoutAll(),
       deleteAccount: (password) => controller.deleteAccount(password),

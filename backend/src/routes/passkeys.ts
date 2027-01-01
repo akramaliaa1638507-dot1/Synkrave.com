@@ -17,7 +17,7 @@ import { authIpLimiter } from "../middleware/rateLimit";
 import { requestMeta, sendAuthResponse } from "./auth";
 
 /**
- * Passkeys (WebAuthn) on top of Synkrave's own sessions. Web only: the native app has no Origin.
+ * Passkeys (WebAuthn) on top of Synkrave's own sessions. Website and native app.
  * The library checks the signatures; this file keeps the challenges (single use, 5 minutes), ties
  * each key to one account and starts an ordinary session.
  *
@@ -29,11 +29,22 @@ const RP_NAME = "Synkrave";
 const CHALLENGE_MS = 5 * 60 * 1000;
 const MAX_PASSKEYS = 10;
 
-/** The site the request came from, and the domain its passkeys belong to. */
-function relyingParty(req: Request): { origin: string; rpID: string } {
+/**
+ * Where a ceremony may come from. A browser sends Origin. The native app sends none: it must say
+ * it is native, its keys belong to synkrave.com, and the signed origin must be one of ours (iOS
+ * uses the https address; Android "android:apk-key-hash:..." from PASSKEY_ANDROID_ORIGINS).
+ */
+function relyingParty(req: Request): { origin: string | string[]; rpID: string } {
   const origin = req.get("origin");
+  if (!origin && req.get("x-synkrave-client") === "native") {
+    const android = (process.env.PASSKEY_ANDROID_ORIGINS ?? "").split(",").map((value) => value.trim());
+    return {
+      origin: ["https://synkrave.com", "https://www.synkrave.com", ...android.filter((value) => value.startsWith("android:apk-key-hash:"))],
+      rpID: "synkrave.com",
+    };
+  }
   if (!origin || !isKnownOrigin(origin)) {
-    throw new HttpError(400, "passkey_unavailable", "Passkeys work on the Synkrave website only.");
+    throw new HttpError(400, "passkey_unavailable", "Passkeys work on Synkrave's own website and app only.");
   }
   const host = new URL(origin).hostname;
   // www.synkrave.com and synkrave.com share their keys.

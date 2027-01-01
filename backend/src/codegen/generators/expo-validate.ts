@@ -1,5 +1,6 @@
 import type { StoredBuildSpec } from "../spec-schema";
 import type { FileProblem, GeneratedFile } from "../validate-files";
+import { EXPO_ACCOUNT_PATHS, hasExpoAccounts } from "./expo-accounts";
 import { importsOf } from "./web-validate";
 import { camelOf } from "./web-names";
 
@@ -28,6 +29,8 @@ export function validateExpoFiles(files: readonly GeneratedFile[], spec: StoredB
 
   for (const { path, content } of files) {
     if (!/\.(?:ts|tsx)$/.test(path)) continue;
+    // Synkrave's own account code. The model cannot plan or edit these paths.
+    if (hasExpoAccounts(spec) && (EXPO_ACCOUNT_PATHS as readonly string[]).includes(path)) continue;
 
     for (const specifier of importsOf(content)) {
       if (!ALLOWED_IMPORT.test(specifier)) {

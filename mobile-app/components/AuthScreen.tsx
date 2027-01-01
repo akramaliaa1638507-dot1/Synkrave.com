@@ -22,6 +22,7 @@ import { GoogleIcon } from "@/components/icons/GoogleIcon";
 import { GoogleSignInButton } from "@/components/GoogleSignInButton";
 import { BRAND } from "@/constants/brand";
 import { useSession } from '@/lib/session';
+import { passkeysSupported } from '@/lib/passkey';
 import { useToast } from '@/components/ui/Toast';
 import { api, userFacingMessage } from '@/lib/api';
 import { CANONICAL_WEB_ORIGIN, isCanonicalWebHost } from '@/lib/webOrigin';
@@ -68,7 +69,8 @@ const MIN_PASSWORD_LENGTH = 10;
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 export function AuthScreen() {
-  const { login, register, loginWithGoogle } = useSession();
+  const { login, register, loginWithGoogle, loginWithPasskey } = useSession();
+  const [passkeyBusy, setPasskeyBusy] = useState(false);
   const toast = useToast();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -311,6 +313,25 @@ export function AuthScreen() {
                   );
                 })()}
               </View>
+
+              {passkeysSupported() && !isRegistering ? (
+                <Pressable
+                  accessibilityRole="button"
+                  disabled={passkeyBusy}
+                  onPress={() => {
+                    setPasskeyBusy(true);
+                    loginWithPasskey()
+                      .catch((err) => toast.error("Passkey sign-in failed", userFacingMessage(err)))
+                      .finally(() => {
+                        if (mountedRef.current) setPasskeyBusy(false);
+                      });
+                  }}
+                  style={{ minHeight: 48, flexDirection: "row", gap: 8, alignItems: "center", justifyContent: "center", borderWidth: 1, borderRadius: 12, borderColor: colors.border, opacity: passkeyBusy ? 0.5 : 1 }}
+                >
+                  <Feather name="key" size={16} color={colors.foreground} />
+                  <Text style={{ color: colors.foreground, fontWeight: "600" }}>{passkeyBusy ? "Waiting..." : "Sign in with Passkey"}</Text>
+                </Pressable>
+              ) : null}
 
               <View style={styles.dividerRow}>
                 <View style={[styles.divider, { backgroundColor: colors.border }]} />

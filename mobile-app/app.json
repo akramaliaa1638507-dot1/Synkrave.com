@@ -10,6 +10,7 @@
     "ios": {
       "supportsTablet": false,
       "bundleIdentifier": "com.synkrave.app",
+      "associatedDomains": ["webcredentials:synkrave.com"],
       "infoPlist": {
         "NSCameraUsageDescription": "Synkrave uses the camera so you can photograph a sketch or screenshot and turn it into a prompt. Photos are not saved.",
         "NSMicrophoneUsageDescription": "synkrave uses the microphone for multilingual voice-to-code prompts.",
