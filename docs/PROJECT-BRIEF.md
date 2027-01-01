@@ -183,8 +183,37 @@ no build or preview runtime, one runnable model, and the old branch and live che
 | 13 | Which model Mode A uses (Fable 5.2, Sonnet 5.5 or a mix). Mode B's model is a separate decision | Choose after the numbers | Phase 14 at the latest (until then Mode A uses the default model) |
 | 14 | Payment provider: Paddle or Lemon Squeezy (which one approved the account) | DONE 2026-12-30: Paddle. Request sent, not approved yet | closed |
 
+## Remaining work (as of 2027-01-01, after phase 35)
+
+Read this first. Code delivered is not the same as tried in real use.
+
+### Owner and Paddle
+1. Paddle identity check: waiting (documents sent 2026-12-29). Domain synkrave.com is approved.
+2. Paddle Live: 3 products, 6 prices (Starter 9/90, Pro 29/290, Elite 79/790 USD). Enterprise has no public price: from 299 a month, billed by hand.
+3. Vercel settings: PADDLE_ENV, PADDLE_API_KEY, PADDLE_WEBHOOK_SECRET, six PADDLE_*_PRICE_ID (backend); NEXT_PUBLIC_PADDLE_CLIENT_TOKEN, NEXT_PUBLIC_PADDLE_ENV (web). Paddle: default payment link /pay and webhook /api/webhooks/paddle.
+4. Anthropic API credit: without it blueprints and builds do not work.
+5. Vercel Pro before taking money.
+6. Neon: confirm backend/manual-sql/2026-12-31_passkeys.sql has been run.
+
+### Never tried in real use
+- One build from request to deploy (phase 26), including a failed deploy fix (28).
+- Payment, upgrade and unused-share refund (25, 27, 31).
+- Website passkey (32). Mobile passkey (34). Generated site and app sign-in (29, 35).
+- The new design prompts (33).
+
+### Not built
+- Live preview of a build (needs Vercel Pro).
+- Choice of build model, after comparing Sonnet and Opus on the same request. Free blueprints stay on Haiku.
+- Mobile app release: app build, ANDROID_CERT_SHA256, APPLE_TEAM_ID, PASSKEY_ANDROID_ORIGINS, and /.well-known on synkrave.com answering without a redirect.
+- Password reset and email confirmation in generated sites.
+- Screen work the owner postponed earlier (see ROADMAP.md).
+
+### Enterprise billed by hand
+The Paddle transaction needs custom_data.user_id, or the webhook cannot match the account.
+
 ## Log
 
+- 2027-01-01 (35.1): owner asked for all remaining work to be listed in the brief. Documentation only.
 - 2027-01-01 (phases 34 and 35): owner asked for both now, not after launch. Nothing run.
 
 - 2027-01-01 (phase 33): owner said start. Design prompts improved, Enterprise sheet made with the existing $299 price. Nothing run against a model.

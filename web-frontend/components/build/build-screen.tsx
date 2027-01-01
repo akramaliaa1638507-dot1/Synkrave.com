@@ -113,13 +113,7 @@ export function BuildScreen({ userId, jobId }: { userId: string; jobId: string }
       )}
 
       {done && vercel.failedId !== null && (
-        <DeployError
-          key={vercel.failedId}
-          userId={userId}
-          jobId={jobId}
-          deploymentId={vercel.failedId}
-          onFixAsked={() => setTab("changes")}
-        />
+        <DeployError key={vercel.failedId} userId={userId} jobId={jobId} deploymentId={vercel.failedId} onFixAsked={() => setTab("changes")} />
       )}
 
       {build.isPending && (
@@ -142,9 +136,7 @@ export function BuildScreen({ userId, jobId }: { userId: string; jobId: string }
       {(job?.status === "pending" || job?.status === "running") && (
         <div className="flex flex-col items-center gap-2 rounded-xl border bg-card p-4" aria-live="polite">
           <LoaderCircle aria-hidden="true" className="size-6 animate-spin text-brand" />
-          <p className="text-sm">
-            {job.groupsTotal > 0 ? `Building, step ${job.groupsDone} of ${job.groupsTotal}` : "Building your project"}
-          </p>
+          <p className="text-sm">{job.groupsTotal > 0 ? `Building, step ${job.groupsDone} of ${job.groupsTotal}` : "Building your project"}</p>
           <p className="text-xs text-muted-foreground">You can leave. It keeps going.</p>
         </div>
       )}
@@ -236,12 +228,7 @@ function Changes({ userId, jobId }: { userId: string; jobId: string }) {
           send();
         }}
       >
-        <Input
-          aria-label="Ask for a change"
-          placeholder="Ask for a change..."
-          value={value}
-          onChange={(event) => setValue(event.target.value)}
-        />
+        <Input aria-label="Ask for a change" placeholder="Ask for a change..." value={value} onChange={(event) => setValue(event.target.value)} />
         <Button type="submit" disabled={blocked || value.trim() === ""}>
           {propose.isPending && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
           Send
@@ -272,12 +259,7 @@ function Changes({ userId, jobId }: { userId: string; jobId: string }) {
               <Button size="sm" disabled={decide.isPending} onClick={() => decide.mutate({ fixId: fix.id, action: "accept" })}>
                 Accept
               </Button>
-              <Button
-                size="sm"
-                variant="outline"
-                disabled={decide.isPending}
-                onClick={() => decide.mutate({ fixId: fix.id, action: "reject" })}
-              >
+              <Button size="sm" variant="outline" disabled={decide.isPending} onClick={() => decide.mutate({ fixId: fix.id, action: "reject" })}>
                 Reject
               </Button>
             </div>
@@ -285,13 +267,7 @@ function Changes({ userId, jobId }: { userId: string; jobId: string }) {
             <p className="text-xs text-muted-foreground capitalize">{fix.status}</p>
           )}
           {fix.id === newestAccepted && (
-            <Button
-              size="sm"
-              variant="ghost"
-              className="self-start"
-              disabled={decide.isPending}
-              onClick={() => decide.mutate({ fixId: fix.id, action: "undo" })}
-            >
+            <Button size="sm" variant="ghost" className="self-start" disabled={decide.isPending} onClick={() => decide.mutate({ fixId: fix.id, action: "undo" })}>
               Undo
             </Button>
           )}
