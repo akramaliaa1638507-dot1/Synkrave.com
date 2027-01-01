@@ -54,11 +54,7 @@ export function PasskeysSection({ userId }: { userId: string }) {
           onChange={(event) => setPassword(event.target.value)}
         />
         <Button type="submit" disabled={add.isPending}>
-          {add.isPending ? (
-            <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
-          ) : (
-            <KeyRound aria-hidden="true" className="size-4" />
-          )}
+          {add.isPending ? <LoaderCircle aria-hidden="true" className="size-4 animate-spin" /> : <KeyRound aria-hidden="true" className="size-4" />}
           Add a Passkey
         </Button>
       </form>

@@ -21,6 +21,7 @@ export const ACCOUNT_PATHS = [
   "app/api/auth/[...all]/route.ts",
   "app/api/records/route.ts",
   "app/my-account/page.tsx",
+  "app/reset-password/page.tsx",
   "database/schema.sql",
   ".env.example",
 ] as const;
@@ -65,12 +66,36 @@ const AUTH = `import { betterAuth } from "better-auth";
 import { bearer } from "better-auth/plugins";
 import { getPool } from "./db";
 
+/** Sends through Resend. Does nothing, and says so in the log, until all three settings exist. */
+async function sendEmail(to: string, subject: string, text: string) {
+  const { RESEND_API_KEY, EMAIL_FROM, BETTER_AUTH_URL } = process.env;
+  if (!RESEND_API_KEY || !EMAIL_FROM || !BETTER_AUTH_URL) {
+    console.error("Email not sent: set RESEND_API_KEY, EMAIL_FROM and BETTER_AUTH_URL.");
+    return;
+  }
+  const response = await fetch("https://api.resend.com/emails", {
+    method: "POST",
+    headers: { Authorization: "Bearer " + RESEND_API_KEY, "Content-Type": "application/json" },
+    body: JSON.stringify({ from: EMAIL_FROM, to, subject, text }),
+  });
+  if (!response.ok) console.error("Email not sent, status " + response.status);
+}
+
 function create() {
   if (!process.env.BETTER_AUTH_SECRET) throw new Error("BETTER_AUTH_SECRET is not set.");
   return betterAuth({
     database: getPool(),
     secret: process.env.BETTER_AUTH_SECRET,
-    emailAndPassword: { enabled: true, minPasswordLength: 10 },
+    // Links in emails are built from this address only, never from the request.
+    baseURL: process.env.BETTER_AUTH_URL,
+    emailAndPassword: {
+      enabled: true,
+      minPasswordLength: 10,
+      revokeSessionsOnPasswordReset: true,
+      sendResetPassword: async ({ user, url }) => {
+        await sendEmail(user.email, "Reset your password", "Open this link to choose a new password: " + url);
+      },
+    },
     // The mobile app signs in with a token instead of a cookie.
     plugins: [bearer()],
   });
@@ -201,6 +226,20 @@ function SignIn() {
       <button type="button" className="text-sm underline" onClick={() => setCreating(!creating)}>
         {creating ? "I have an account" : "Create an account"}
       </button>
+      {!creating && (
+        <button
+          type="button"
+          className="text-sm underline"
+          onClick={async (event) => {
+            const email = String(new FormData(event.currentTarget.form ?? undefined).get("email") ?? "");
+            if (email === "") return setMessage("Enter your email first.");
+            const result = await authClient.requestPasswordReset({ email, redirectTo: "/reset-password" });
+            setMessage(result.error ? "That did not work." : "If that account exists, an email is on its way.");
+          }}
+        >
+          Forgot password?
+        </button>
+      )}
       <p role="status">{message}</p>
     </form>
   );
@@ -271,6 +310,37 @@ function Records({ email }: { email: string }) {
 }
 `;
 
+const RESET_PAGE = `"use client";
+
+import { useState, type FormEvent } from "react";
+import { authClient } from "@/lib/auth-client";
+
+export default function ResetPasswordPage() {
+  const [message, setMessage] = useState("");
+
+  const submit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const newPassword = String(new FormData(event.currentTarget).get("password"));
+    const token = new URLSearchParams(window.location.search).get("token");
+    if (!token) return setMessage("This link is not valid. Ask for a new one.");
+    const result = await authClient.resetPassword({ newPassword, token });
+    setMessage(result.error ? (result.error.message ?? "That did not work.") : "Password changed. You can sign in now.");
+  };
+
+  return (
+    <main className="mx-auto flex w-full max-w-md flex-col gap-4 px-4 py-10">
+      <h1 className="text-2xl font-bold">Choose a new password</h1>
+      <form onSubmit={submit} className="flex flex-col gap-3">
+        <input className="w-full rounded-lg border border-slate-300 px-3 py-2" name="password" type="password" placeholder="New password (10 or more)" aria-label="New password" minLength={10} required />
+        <button className="rounded-lg bg-primary px-4 py-2 font-medium text-white">Save password</button>
+      </form>
+      <p role="status">{message}</p>
+      <a className="underline" href="/my-account">Back to sign in</a>
+    </main>
+  );
+}
+`;
+
 const SCHEMA = `-- Run once in your Neon database (SQL Editor). Safe to run twice.
 
 CREATE TABLE IF NOT EXISTS "user" (
@@ -308,6 +378,10 @@ const ENV_EXAMPLE = `# Added by Vercel when you connect Neon (Storage tab).
 DATABASE_URL=
 # A long random text of your own, 32 characters or more. Keep it secret.
 BETTER_AUTH_SECRET=
+# For password reset emails. Your site's full address, a Resend API key, and a sender on your verified domain.
+BETTER_AUTH_URL=
+RESEND_API_KEY=
+EMAIL_FROM=
 `;
 
 export function accountFiles(spec: StoredBuildSpec): FileMap {
@@ -319,6 +393,7 @@ export function accountFiles(spec: StoredBuildSpec): FileMap {
     "app/api/auth/[...all]/route.ts": AUTH_ROUTE,
     "app/api/records/route.ts": RECORDS_ROUTE,
     "app/my-account/page.tsx": PAGE,
+    "app/reset-password/page.tsx": RESET_PAGE,
     "database/schema.sql": SCHEMA,
     ".env.example": ENV_EXAMPLE,
   };
@@ -336,6 +411,7 @@ The other pages show sample data.
 2. In the Neon SQL Editor run the file database/schema.sql.
 3. In Vercel add BETTER_AUTH_SECRET (a long random text of your own), then deploy again.
 
-There is no email confirmation and no password reset yet. Vercel's free plan is for non-commercial use only.
+Password reset: create a Resend account, verify your domain, then set BETTER_AUTH_URL, RESEND_API_KEY and EMAIL_FROM.
+There is no email confirmation yet. Vercel's free plan is for non-commercial use only.
 `;
 }

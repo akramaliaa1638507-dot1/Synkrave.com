@@ -65,6 +65,18 @@ then builds working code, shows a live preview, allows chat fixes, and exports o
 19. NEW (owner, 2026-12-06): DO NOT CHANGE THE LOOK OR STRUCTURE OF THE EXISTING SCREENS. The owner likes the current Synkrave screens (see docs/UI-REFERENCE.md, made from his own screenshots) and wants to improve them himself later. Any Mode A screen must fit into the existing screens and the existing style. No new layout, no new navigation, no redrawing. The first mockup (phase 12) was drawn without looking at the real screens and the owner rejected it: it is discarded and must not be used. UI phases (12, 13, 20) are POSTPONED until the owner asks for them. All other phases go first. This includes the mobile app part of phase 12: the parity rule (17) applies only once the owner restarts a UI phase, so never treat a postponed UI part as the "next pending phase" and never argue for it.
 16. NEW: if a phase will not fit in one reply, say so BEFORE starting and propose a split. If CI fails, say WHICH FILE first, wait for it, then give the full corrected file.
 
+### Rule added 2027-01-01: give the upload command with every ZIP
+Every time a new ZIP is delivered, the reply must include this exact command in one code block, changing only the ZIP file name to the new file's real name. Do not change the URL or anything else.
+
+```bash
+UPD_CONFIRM=yes repo-update <<'EOF'
+https://github.com/akramaliaa1638507-dot1/Synkrave.com.git
+Synkrave_phaseNN.zip
+EOF
+```
+
+If the phase has SQL, say so BEFORE the command: the SQL is run in Neon first.
+
 ## Product decisions (2026-12-05)
 
 - **Mode A (default)** and **Mode B (Blueprint only)**. Mode B is exactly today's behaviour and must not change. Phase 9 adds a regression test for that.
@@ -205,7 +217,7 @@ Read this first. Code delivered is not the same as tried in real use.
 - Live preview of a build (needs Vercel Pro).
 - Choice of build model, after comparing Sonnet and Opus on the same request. Free blueprints stay on Haiku.
 - Mobile app release: app build, ANDROID_CERT_SHA256, APPLE_TEAM_ID, PASSKEY_ANDROID_ORIGINS, and /.well-known on synkrave.com answering without a redirect.
-- Password reset and email confirmation in generated sites.
+- Email confirmation in generated sites (password reset was built in phase 36, not yet tried).
 - Screen work the owner postponed earlier (see ROADMAP.md).
 
 ### Enterprise billed by hand
@@ -213,6 +225,7 @@ The Paddle transaction needs custom_data.user_id, or the webhook cannot match th
 
 ## Log
 
+- 2027-01-01 (phase 36): upload command rule added. Password reset for generated websites. Nothing run.
 - 2027-01-01 (35.1): owner asked for all remaining work to be listed in the brief. Documentation only.
 - 2027-01-01 (phases 34 and 35): owner asked for both now, not after launch. Nothing run.
 

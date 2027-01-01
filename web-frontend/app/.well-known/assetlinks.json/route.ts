@@ -2,10 +2,7 @@
 export const dynamic = "force-dynamic";
 
 export function GET() {
-  const prints = (process.env.ANDROID_CERT_SHA256 ?? "")
-    .split(",")
-    .map((value) => value.trim())
-    .filter(Boolean);
+  const prints = (process.env.ANDROID_CERT_SHA256 ?? "").split(",").map((value) => value.trim()).filter(Boolean);
   if (prints.length === 0) return new Response("Not found", { status: 404 });
   return Response.json([
     {
