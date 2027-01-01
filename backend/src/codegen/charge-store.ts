@@ -122,7 +122,9 @@ async function applySettlement(tx: Tx, charge: BuildChargeRow, outcome: JobOutco
                 remaining: sql`case when ${tokenGrants.revokedAt} is null then least(${tokenGrants.remaining} + ${piece.credits}, ${tokenGrants.amount}) else ${tokenGrants.remaining} end`,
                 expiresAt: sql`greatest(${tokenGrants.expiresAt}, now()) + make_interval(days => ${REFUND_EXTENSION_DAYS})`,
               }
-            : { remaining: sql`case when ${tokenGrants.revokedAt} is null then least(${tokenGrants.remaining} + ${piece.credits}, ${tokenGrants.amount}) else ${tokenGrants.remaining} end` },
+            : {
+                remaining: sql`case when ${tokenGrants.revokedAt} is null then least(${tokenGrants.remaining} + ${piece.credits}, ${tokenGrants.amount}) else ${tokenGrants.remaining} end`,
+              },
         )
         .where(eq(tokenGrants.id, piece.grantId));
       await tx
