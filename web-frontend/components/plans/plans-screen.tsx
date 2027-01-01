@@ -91,10 +91,18 @@ export function PlansScreen({ user }: { user: AuthUser }) {
 
       {user.tier === "free" && plans.data !== undefined && (
         <div role="group" aria-label="Billing period" className="flex gap-2">
-          <Button variant={interval === "month" ? "default" : "outline"} aria-pressed={interval === "month"} onClick={() => setBillingInterval("month")}>
+          <Button
+            variant={interval === "month" ? "default" : "outline"}
+            aria-pressed={interval === "month"}
+            onClick={() => setBillingInterval("month")}
+          >
             Monthly
           </Button>
-          <Button variant={interval === "year" ? "default" : "outline"} aria-pressed={interval === "year"} onClick={() => setBillingInterval("year")}>
+          <Button
+            variant={interval === "year" ? "default" : "outline"}
+            aria-pressed={interval === "year"}
+            onClick={() => setBillingInterval("year")}
+          >
             Yearly (12 months of credits at once)
           </Button>
         </div>
@@ -148,7 +156,11 @@ export function PlansScreen({ user }: { user: AuthUser }) {
                   (plan.tier === "pro" || plan.tier === "elite") &&
                   plan.priceUsdMonthly > user.plan.priceUsdMonthly && <UpgradeButton tier={plan.tier} name={plan.name} />}
                 {user.tier === "free" && !isCurrent && tier !== null && plan.tier !== "enterprise" && (
-                  <Button onClick={() => checkout.mutate({ tier, interval })} disabled={checkout.isPending} className="mt-4 h-12 rounded-xl text-base">
+                  <Button
+                    onClick={() => checkout.mutate({ tier, interval })}
+                    disabled={checkout.isPending}
+                    className="mt-4 h-12 rounded-xl text-base"
+                  >
                     {busy && <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />}
                     Upgrade to {plan.name}
                   </Button>
