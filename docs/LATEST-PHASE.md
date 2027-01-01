@@ -1,13 +1,17 @@
-# LATEST PHASE: 33, better design prompts and Enterprise sheet (2027-01-01)
+# LATEST PHASE: 34 and 35, mobile passkeys and mobile app accounts (2027-01-01)
 
-## Built
-Website code prompt now asks for a palette, varied layouts and a look that follows the person's words (it said "everything else is slate or white"). Build spec prompt always sets a colour and a mood. Website blueprint prompt asks for a fitting palette and no invented testimonials. Enterprise pricing sheet (PDF, given to the owner, not in the repository): from $299 a month for 25,000 credits, as in config/plans.ts. Includes phase 32 (passkeys, needs its SQL first). Free blueprints stay on Haiku (owner).
+## 34: passkeys in the Synkrave mobile app
+Sign-in button and an Account section (react-native-passkey). The backend accepts the native app with rpID synkrave.com. The website serves /.well-known/assetlinks.json and apple-app-site-association once configured.
+
+Owner, after the first app build: set ANDROID_CERT_SHA256 and APPLE_TEAM_ID (web), PASSKEY_ANDROID_ORIGINS (backend). https://synkrave.com/.well-known/ must answer WITHOUT redirecting to www, or phones refuse. Needs a real app build; Expo Go cannot run it.
+
+## 35: real sign-in in generated mobile apps
+Only for "website and app" builds with accounts: a My account screen that uses the generated website (same database). The website gains the Better Auth bearer plugin. The customer sets EXPO_PUBLIC_API_URL. A mobile app built alone keeps the demo sign-in.
+
+No new SQL (phase 32 SQL is still needed).
 
 ## Tested
-Syntax parse. The PDF was rendered and looked at.
+Syntax parse. CI for phase 33 passed (owner).
 
 ## NOT tested
-CI, and no model has been run with the new prompts.
-
-## Open problems
-Choice of build model waits for a side by side comparison, which needs API credit. An Enterprise customer billed by hand needs custom_data.user_id on the Paddle transaction, or the webhook cannot match the account.
+CI for this code, typecheck, any app build, a passkey on a phone, a generated app against its website.

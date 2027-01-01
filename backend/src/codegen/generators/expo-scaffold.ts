@@ -1,5 +1,6 @@
 import type { FileMap } from "../generator";
 import type { StoredBuildSpec } from "../spec-schema";
+import { expoAccountFiles, hasExpoAccounts } from "./expo-accounts";
 import { expoRoutesFor, schemeOf, VISIBLE_TABS } from "./expo-names";
 import { packageNameOf, plainLine } from "./web-names";
 import { DEFAULT_PRIMARY_COLOR, typesFile } from "./web-scaffold";
@@ -32,6 +33,7 @@ export function packageJson(spec: StoredBuildSpec): string {
         "expo-constants": "~57.0.6",
         "expo-linking": "~57.0.3",
         "expo-router": "~57.0.7",
+        ...(hasExpoAccounts(spec) ? { "expo-secure-store": "~57.0.0" } : {}),
         "expo-status-bar": "~57.0.1",
         react: "19.2.3",
         "react-dom": "19.2.3",
@@ -63,7 +65,7 @@ export function appJson(spec: StoredBuildSpec): string {
         scheme: schemeOf(slug),
         userInterfaceStyle: "light",
         web: { bundler: "metro" },
-        plugins: ["expo-router"],
+        plugins: hasExpoAccounts(spec) ? ["expo-router", "expo-secure-store"] : ["expo-router"],
       },
     },
     null,
@@ -112,6 +114,7 @@ export function layoutFile(spec: StoredBuildSpec): string {
       return `        <Tabs.Screen name=${JSON.stringify(route.name)} options={{ title: ${JSON.stringify(title)}, tabBarLabel: ${JSON.stringify(route.title)}${hidden} }} />`;
     })
     .join("\n");
+  const account = hasExpoAccounts(spec) ? `\n        <Tabs.Screen name="my-account" options={{ title: "My account" }} />` : "";
   return `import { Tabs } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { colors } from "@/lib/theme";
@@ -130,7 +133,7 @@ export default function RootLayout() {
           tabBarStyle: { backgroundColor: colors.background, borderTopColor: colors.border },
         }}
       >
-${screens}
+${screens}${account}
       </Tabs>
     </>
   );
@@ -258,5 +261,6 @@ export function expoScaffold(spec: StoredBuildSpec): FileMap {
   if (spec.data_types.length > 0) {
     files["lib/types.ts"] = typesFile(spec);
   }
+  if (hasExpoAccounts(spec)) Object.assign(files, expoAccountFiles(spec));
   return files;
 }

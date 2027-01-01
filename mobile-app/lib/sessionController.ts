@@ -110,6 +110,7 @@ export interface SessionApi {
   login(input: LoginInput): Promise<AuthSession>;
   register(input: RegisterInput): Promise<AuthSession>;
   loginWithGoogle(idToken: string, options?: CallOptions): Promise<AuthSession>;
+  loginWithPasskey(): Promise<AuthSession>;
   logout(options?: CallOptions): Promise<void>;
   logoutAll(options?: CallOptions): Promise<void>;
   deleteAccount(password?: string, options?: CallOptions): Promise<void>;
@@ -144,6 +145,7 @@ export interface SessionController {
   login(input: LoginInput): Promise<void>;
   register(input: RegisterInput): Promise<void>;
   loginWithGoogle(idToken: string): Promise<void>;
+  loginWithPasskey(): Promise<void>;
   logout(): Promise<void>;
   logoutAll(): Promise<void>;
   deleteAccount(password?: string): Promise<void>;
@@ -294,6 +296,12 @@ export function createSessionController(deps: SessionControllerDeps): SessionCon
       const session = await deps.api.loginWithGoogle(idToken);
       await startSession(session);
       deps.notifier.success("Signed in with Google", welcomeBack(session.user));
+    },
+
+    async loginWithPasskey() {
+      const session = await deps.api.loginWithPasskey();
+      await startSession(session);
+      deps.notifier.success("Signed in with passkey", welcomeBack(session.user));
     },
 
     async logout() {

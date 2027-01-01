@@ -23,6 +23,7 @@ import { limitOf, priceOf, tierToneFor } from "@/lib/planDisplay";
 import { useSession, useSignedInUser } from "@/lib/session";
 import { useToast } from "@/components/ui/Toast";
 import { FeedbackModal } from "@/components/FeedbackModal";
+import { PasskeySection } from "@/components/PasskeySection";
 import { UserAvatar } from "@/components/UserAvatar";
 
 const CONFIRM_WINDOW_MS = 4000;
@@ -220,6 +221,8 @@ export default function AccountScreen() {
 
         {/* Destructive — separated by extra space and a distinct red style, deliberately the
             last thing on the screen, so it can't be hit by habit right after a routine action. */}
+        <PasskeySection />
+
         <View style={styles.dangerZone}>
           <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>DANGER ZONE</Text>
           <Pressable

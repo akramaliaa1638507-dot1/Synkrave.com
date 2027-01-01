@@ -185,6 +185,8 @@ no build or preview runtime, one runnable model, and the old branch and live che
 
 ## Log
 
+- 2027-01-01 (phases 34 and 35): owner asked for both now, not after launch. Nothing run.
+
 - 2027-01-01 (phase 33): owner said start. Design prompts improved, Enterprise sheet made with the existing $299 price. Nothing run against a model.
 
 - 2026-12-31 (phase 32): owner asked for passkeys "with Better Auth". Synkrave does not use Better Auth, so they were added to the existing sign-in with SimpleWebAuthn, web only. Nothing run.

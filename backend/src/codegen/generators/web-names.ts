@@ -83,6 +83,8 @@ export function routesFor(spec: StoredBuildSpec): RoutePlan[] {
 
 /** Used by the mobile app generator: accounts asked for, but no screen is a sign-in screen yet. */
 export function needsDemoLogin(spec: StoredBuildSpec, routes: readonly RoutePlan[]): boolean {
+  // With a website beside it, the app gets real accounts instead (expo-accounts.ts).
+  if (spec.kind === "website_app") return false;
   return spec.accounts.needs_login && !routes.some((r) => LOGIN_SLUGS.has(r.path.slice(1)));
 }
 

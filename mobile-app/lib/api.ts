@@ -1,4 +1,5 @@
 import { Platform } from "react-native";
+import { createPasskey, getPasskey } from "./passkey";
 import { z } from "zod";
 import { COOKIE_SESSION, WEB_CLIENT_HEADER } from "./cookieSession";
 
@@ -513,6 +514,8 @@ async function request<T = any>(config: RequestConfig): Promise<T> {
   }
   if (COOKIE_SESSION) {
     headers[WEB_CLIENT_HEADER] = "web";
+  } else if (config.path.startsWith("/api/auth/passkey")) {
+    headers[WEB_CLIENT_HEADER] = "native";
   }
 
   const options: RequestInit = {
@@ -773,7 +776,39 @@ export function isBillingNotConfigured(error: unknown): boolean {
   return isApiError(error) && error.code === "billing_not_configured";
 }
 
+export interface PasskeyInfo {
+  id: string;
+  synced: boolean;
+  createdAt: string;
+  lastUsedAt: string | null;
+}
+
 export const api = {
+  async loginWithPasskey(): Promise<AuthSession> {
+    const start = await request<{ challengeId: string; options: unknown }>({ method: "POST", path: "/api/auth/passkey/login/options" });
+    const response = await getPasskey(start.options);
+    return request({ method: "POST", path: "/api/auth/passkey/login/verify", body: { challengeId: start.challengeId, response } });
+  },
+
+  async addPasskey(password: string): Promise<void> {
+    const start = await request<{ challengeId: string; options: unknown }>({
+      method: "POST",
+      path: "/api/auth/passkey/register/options",
+      auth: true,
+      body: password === "" ? {} : { password },
+    });
+    const response = await createPasskey(start.options);
+    await request({ method: "POST", path: "/api/auth/passkey/register/verify", auth: true, body: { challengeId: start.challengeId, response } });
+  },
+
+  async listPasskeys(): Promise<PasskeyInfo[]> {
+    return request({ method: "GET", path: "/api/auth/passkeys", auth: true, parse: (data: any) => data.passkeys as PasskeyInfo[] });
+  },
+
+  async removePasskey(id: string): Promise<void> {
+    await request({ method: "DELETE", path: `/api/auth/passkeys/${encodeURIComponent(id)}`, auth: true });
+  },
+
   async login(input: LoginInput): Promise<AuthSession> {
     return request({
       method: "POST",

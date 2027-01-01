@@ -25,7 +25,7 @@ export const ACCOUNT_PATHS = [
   ".env.example",
 ] as const;
 
-function typesFileOf(spec: StoredBuildSpec): string {
+export function typesFileOf(spec: StoredBuildSpec): string {
   const types = spec.data_types.map((dataType) => {
     const names = fieldNames(dataType.fields.map((f) => f.name));
     return {
@@ -62,6 +62,7 @@ export function getPool(): Pool {
 `;
 
 const AUTH = `import { betterAuth } from "better-auth";
+import { bearer } from "better-auth/plugins";
 import { getPool } from "./db";
 
 function create() {
@@ -70,6 +71,8 @@ function create() {
     database: getPool(),
     secret: process.env.BETTER_AUTH_SECRET,
     emailAndPassword: { enabled: true, minPasswordLength: 10 },
+    // The mobile app signs in with a token instead of a cookie.
+    plugins: [bearer()],
   });
 }
 
@@ -103,6 +106,8 @@ async function userId(request: Request): Promise<string | null> {
 
 /** Changes must come from this site's own pages. */
 function sameSite(request: Request): boolean {
+  // A token header cannot be added by another website without permission, unlike a cookie.
+  if (request.headers.get("authorization")?.startsWith("Bearer ")) return true;
   const origin = request.headers.get("origin");
   return origin !== null && new URL(origin).host === request.headers.get("host");
 }
