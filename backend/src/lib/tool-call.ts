@@ -50,8 +50,7 @@ export async function callForTool(
       ...second.usage,
       input_tokens: first.usage.input_tokens + second.usage.input_tokens,
       output_tokens: first.usage.output_tokens + second.usage.output_tokens,
-      cache_creation_input_tokens:
-        (first.usage.cache_creation_input_tokens ?? 0) + (second.usage.cache_creation_input_tokens ?? 0),
+      cache_creation_input_tokens: (first.usage.cache_creation_input_tokens ?? 0) + (second.usage.cache_creation_input_tokens ?? 0),
       cache_read_input_tokens: (first.usage.cache_read_input_tokens ?? 0) + (second.usage.cache_read_input_tokens ?? 0),
     },
   };

@@ -87,7 +87,7 @@ export async function generateBlueprint(apiModelId: string, prompt: string): Pro
         tool_choice: { type: "tool", name: BLUEPRINT_TOOL_NAME },
       },
       (params) => anthropic.messages.create(params),
-  );
+    );
   } catch (error) {
     // The real cause (rate limit, invalid key, model overloaded, etc.) is logged here because
     // HttpError responses are not logged by the global error handler — only unexpected errors
@@ -162,7 +162,7 @@ export async function generateKindBlueprint(apiModelId: string, prompt: string, 
         tool_choice: { type: "tool", name: generation.toolName },
       },
       (params) => anthropic.messages.create(params),
-  );
+    );
   } catch (error) {
     console.error("[anthropic] request failed", error);
     throw attachUpstreamDetail(

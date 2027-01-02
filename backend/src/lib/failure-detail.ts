@@ -23,8 +23,7 @@ export const MAX_ERROR_DETAIL_CHARS = 300;
 
 /** Provider answers that will not change on a retry: bad request, bad key, no access, unknown model. */
 const REJECTED_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404]);
-export const REJECTED_MESSAGE =
-  "The AI engine rejected this request. This is a problem on our side, so trying again will not help yet.";
+export const REJECTED_MESSAGE = "The AI engine rejected this request. This is a problem on our side, so trying again will not help yet.";
 
 // Keyed by the error object, so HttpError itself (lib/http.ts) does not need to change.
 const upstreamDetails = new WeakMap<object, string>();
