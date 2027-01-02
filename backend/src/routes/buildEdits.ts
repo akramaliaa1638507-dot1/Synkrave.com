@@ -3,13 +3,7 @@ import { z } from "zod/v4";
 import { canAfford, ceilingFor, pricingFor, reserveCredits, settleFixCharge } from "../codegen/charge-store";
 import { isChargingEnabled } from "../codegen/charging-flag";
 import { callEdit } from "../codegen/edit-call";
-import {
-  editCostCapMicroUsd,
-  highestEditCostCapMicroUsd,
-  editMaxTokens,
-  maxEditsPerJob,
-  MAX_INSTRUCTION_CHARS,
-} from "../codegen/edit-limits";
+import { editCostCapMicroUsd, editMaxTokens, maxEditsPerJob, MAX_INSTRUCTION_CHARS } from "../codegen/edit-limits";
 import { editOpsSchema, type FileChange } from "../codegen/edit-ops";
 import { proposeEdit } from "../codegen/edit-propose";
 import {
@@ -105,6 +99,15 @@ function respond(res: Response, result: DecisionResult): void {
   res.json({ success: true, edit: present(result.edit), changes: result.changes });
 }
 
+/** The most this fix may spend: the cap of the model it will really run on. */
+async function fixWorstCaseMicroUsd(req: Request): Promise<number> {
+  const { user } = getAuth(req);
+  const jobId = z.uuid().safeParse(req.params.id);
+  const job = jobId.success ? await loadJobFor(user.id, jobId.data) : undefined;
+  const model = job === undefined ? undefined : resolveSmallEditModel(process.env, { modelId: job.model, tier: user.tier });
+  return editCostCapMicroUsd(process.env, model?.id);
+}
+
 async function ownedJob(userId: string, jobId: string) {
   const job = await loadJobFor(userId, jobId);
   if (job === undefined) throw new HttpError(404, "not_found", "That build doesn't exist.");
@@ -119,7 +122,7 @@ router.post(
   pauseGate,
   buildFixLimiter,
   generateLimiter,
-  dailySpendGate(() => highestEditCostCapMicroUsd()),
+  dailySpendGate(fixWorstCaseMicroUsd),
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const { id } = parseBody(jobParams, req.params);

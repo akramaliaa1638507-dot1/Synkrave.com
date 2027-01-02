@@ -13,7 +13,7 @@ import { decideMode } from "../codegen/mode-routing";
 import { isModeAAllowedFor, isModeAEnabled } from "../codegen/flags";
 import { cleanPromptText } from "../codegen/guard";
 import { buildSpecLimiter, buildStartLimiter, dailySpendGate, pauseGate } from "../codegen/guard-gates";
-import { highestJobCostCapMicroUsd } from "../codegen/limits";
+import { jobCostCapMicroUsd } from "../codegen/limits";
 import { buildTargetsForKind, BLUEPRINT_KINDS, BUILD_TARGETS, type BuildSpecKind, type BuildTarget } from "../codegen/spec-schema";
 import { getBuildSpecForUser, saveBuildSpec } from "../codegen/spec-store";
 import { defaultModelFor, getRunnableModel } from "../config/models";
@@ -89,6 +89,15 @@ const specSchema = z.strictObject({
 const idParamSchema = z.object({ id: z.uuid() });
 
 registerBuiltinGenerators();
+
+/** The most this build may spend: the cap of the model it will really run on, not of the dearest one. */
+async function startWorstCaseMicroUsd(req: Request): Promise<number> {
+  const { user } = getAuth(req);
+  const specId = z.uuid().safeParse(req.body?.specId);
+  const spec = specId.success ? await getBuildSpecForUser(user.id, specId.data) : undefined;
+  const model = spec === undefined ? undefined : resolveBuildModel(process.env, { modelId: spec.model, tier: user.tier });
+  return jobCostCapMicroUsd(process.env, model?.id);
+}
 
 /** Fails builds that never finished, and alerts when it finds any (phase 21): a stuck build means something broke. */
 async function failStuckJobsAndReport(userId: string): Promise<void> {
@@ -213,7 +222,7 @@ router.post(
   pauseGate,
   buildStartLimiter,
   generateLimiter,
-  dailySpendGate(() => highestJobCostCapMicroUsd()),
+  dailySpendGate(startWorstCaseMicroUsd),
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const input = parseBody(startSchema, req.body);

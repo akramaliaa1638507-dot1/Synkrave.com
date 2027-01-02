@@ -50,11 +50,6 @@ export function jobCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env, modelId
   return Math.round(usd * 1_000_000);
 }
 
-/** The largest cap any model can have. Used where the model is not known yet. */
-export function highestJobCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env): number {
-  return Math.max(jobCostCapMicroUsd(env), ...Object.keys(MODEL_JOB_COST_CAP_USD).map((id) => jobCostCapMicroUsd(env, id)));
-}
-
 export function maxFixAttempts(env: NodeJS.ProcessEnv = process.env): number {
   const raw = env.MODE_A_MAX_FIX_ATTEMPTS;
   if (raw === undefined || raw.trim() === "") return DEFAULT_MAX_FIX_ATTEMPTS;

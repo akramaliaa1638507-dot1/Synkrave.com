@@ -46,11 +46,6 @@ export function editCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env, modelI
   return Math.round(usd * 1_000_000);
 }
 
-/** The largest fix cap any model can have. Used where the model is not known yet. */
-export function highestEditCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env): number {
-  return Math.max(editCostCapMicroUsd(env), ...Object.keys(MODEL_EDIT_COST_CAP_USD).map((id) => editCostCapMicroUsd(env, id)));
-}
-
 export function maxEditsPerJob(env: NodeJS.ProcessEnv = process.env): number {
   const n = positive(env.MODE_A_MAX_EDITS_PER_JOB);
   return n === undefined ? DEFAULT_MAX_EDITS_PER_JOB : Math.min(Math.floor(n), MAX_EDITS_PER_JOB_CEILING);

@@ -1,15 +1,13 @@
-# LATEST PHASE: 47d, screen fixes and Cancel plan (2027-01-02)
+# LATEST PHASE: 47e, CI fix for the daily spend limit (2027-01-02)
 
 ## Built
-Changed: backend/src/routes/billing.ts, web landing.tsx, account-screen.tsx, cancel-plan.tsx (new), lib/api/billing.ts, refunds page, mobile account.tsx and lib/api.ts, docs.
+CI failed one test (713 passed, 1 failed). Cause: phase 44 made the daily limit assume the dearest model for every run. Now it uses the cap of the model that will run.
+Changed: codegen/guard-gates.ts, limits.ts, edit-limits.ts, routes/build.ts, buildEdits.ts, docs.
 
 ## Tested
 Syntax check only.
 
 ## NOT tested
-Typecheck, tests, any screen on a device, a real Paddle cancel.
+The tests themselves. CI must confirm.
 
-## Open problems
-Very small phones may still scroll.
-
-Phase 47d complete. Only 48 (owner test) and 49 (go live) remain.
+Phase 47e complete. Only 48 (owner test) and 49 (go live) remain.

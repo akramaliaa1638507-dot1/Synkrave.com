@@ -1,4 +1,4 @@
-import type { RequestHandler } from "express";
+import type { RequestHandler, Request } from "express";
 import { HttpError } from "../lib/http";
 import { reportModeA } from "../lib/mode-a-alerts";
 import { getAuth } from "../middleware/auth";
@@ -63,15 +63,15 @@ export const pauseGate: RequestHandler = (_req, _res, next) => {
  * may spend (the job or fix cap), read at request time so an environment change applies.
  * If the database cannot be read the run is refused (fails closed): no check means no spending.
  */
-export function dailySpendGate(nextWorstCase: () => number): RequestHandler {
+export function dailySpendGate(nextWorstCase: (req: Request) => number | Promise<number>): RequestHandler {
   return (req, _res, next) => {
     const { user } = getAuth(req);
-    spentLast24h(user.id)
-      .then((spent) => {
+    Promise.all([spentLast24h(user.id), nextWorstCase(req)])
+      .then(([spent, worstCase]) => {
         const verdict = dailyVerdict({
           userSpent: spent.userMicroUsd,
           totalSpent: spent.totalMicroUsd,
-          nextWorstCase: nextWorstCase(),
+          nextWorstCase: worstCase,
           userCap: dailyUserCapMicroUsd(),
           totalCap: dailyTotalCapMicroUsd(),
         });

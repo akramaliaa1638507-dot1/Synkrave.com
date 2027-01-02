@@ -81,13 +81,13 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         <p className="text-2xl font-bold">{priceOf(user.plan)}</p>
         <p className="text-[15px] text-muted-foreground">{limitOf(user.plan)}</p>
         <div className={cn("mt-2 flex items-center gap-2", isFree && "flex-col items-stretch")}>
-          <Button asChild variant={isFree ? "default" : "outline"} className={cn("h-11", !isFree && "w-fit text-brand")}>
-            <Link href={APP_LINKS.plans}>
-              {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
-              {isFree ? "Upgrade" : "Manage plan"}
-            </Link>
-          </Button>
-          {!isFree && <CancelPlan />}
+        <Button asChild variant={isFree ? "default" : "outline"} className={cn("h-11", !isFree && "w-fit text-brand")}>
+          <Link href={APP_LINKS.plans}>
+            {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
+            {isFree ? "Upgrade" : "Manage plan"}
+          </Link>
+        </Button>
+        {!isFree && <CancelPlan />}
         </div>
       </section>
 
@@ -118,7 +118,11 @@ export function AccountScreen({ user }: { user: AuthUser }) {
 
       <section className="flex flex-col gap-1">
         <p className="text-[11px] font-semibold tracking-[0.18em] text-destructive">DANGER ZONE</p>
-        <Button variant="outline" onClick={openDelete} className="h-12 w-full border-destructive text-destructive hover:text-destructive">
+        <Button
+          variant="outline"
+          onClick={openDelete}
+          className="h-12 w-full border-destructive text-destructive hover:text-destructive"
+        >
           <Trash2 aria-hidden="true" className="size-4" />
           Delete account
         </Button>

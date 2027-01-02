@@ -29,9 +29,7 @@ export default function Page() {
           <li>ZIP download. Blueprints push to GitHub or Bitbucket, built code to GitHub. Deploy to your own Vercel account</li>
           <li>Voice input in English, Urdu and Hindi</li>
         </ul>
-        <p className="text-muted-foreground">
-          Paid plans differ mainly in how many credits they give each month. Starter also offers the lightest AI model.
-        </p>
+        <p className="text-muted-foreground">Paid plans differ mainly in how many credits they give each month. Starter also offers the lightest AI model.</p>
       </section>
       {PLANS.map((plan) => (
         <section key={plan.name} className="rounded-xl border bg-card p-4">
