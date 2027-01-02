@@ -223,7 +223,7 @@ export async function editBlueprint(input: EditBlueprintInput): Promise<EditBlue
           tool_choice: { type: "tool", name: generation.toolName },
         },
         (params) => anthropic.messages.create(params),
-    );
+      );
     } catch (error) {
       console.error("[blueprint-edit] request failed", error);
       throw attachUpstreamDetail(
