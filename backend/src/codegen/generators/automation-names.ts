@@ -31,12 +31,14 @@ export interface StepPlan {
 }
 
 /** The fixed connectors of version 1. "unsupported" means the spec names a service we do not have. */
-export type ConnectorKind = "http" | "slack" | "discord" | "email" | "none" | "unsupported";
+export type ConnectorKind = "http" | "slack" | "discord" | "telegram" | "ai" | "email" | "none" | "unsupported";
 
 export const CONNECTOR_LABEL: Record<ConnectorKind, string> = {
   http: "ctx.connectors.http (an https request to a host the customer allows)",
   slack: "ctx.connectors.slack (a message to a Slack incoming webhook)",
   discord: "ctx.connectors.discord (a message to a Discord webhook)",
+  telegram: "ctx.connectors.telegram (a message to the customer's Telegram chat)",
+  ai: "ctx.connectors.ai (send a prompt to an AI model and get text back)",
   email: "ctx.connectors.email (an email sent through the customer's Resend account)",
   none: "no connector (it only works with the trigger data and earlier results)",
   unsupported: "no connector exists for this service in this version",
@@ -45,8 +47,10 @@ export const CONNECTOR_LABEL: Record<ConnectorKind, string> = {
 function detect(text: string): ConnectorKind | undefined {
   if (/slack/i.test(text)) return "slack";
   if (/discord/i.test(text)) return "discord";
+  if (/telegram/i.test(text)) return "telegram";
   if (/\be-?mails?\b|\bresend\b/i.test(text)) return "email";
   if (/\b(?:https?|webhooks?|api|rest|url|http request)\b/i.test(text)) return "http";
+  if (/\b(?:ai|claude|summari[sz]e|classify|translate)\b/i.test(text)) return "ai";
   return undefined;
 }
 

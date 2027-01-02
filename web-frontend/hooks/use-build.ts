@@ -13,6 +13,7 @@ import {
   proposeFix,
   startBuild,
   type BuildJob,
+  type CapabilityReport,
 } from "@/lib/api/build";
 
 /**
@@ -32,11 +33,12 @@ export function useModeA(userId: string): { available: boolean; loaded: boolean 
 }
 
 /** Describe it, get a spec, start the build. Resolves with the id of the new build. */
-export function useStartBuild(userId: string) {
+export function useStartBuild(userId: string, confirm: (report: CapabilityReport) => Promise<boolean>) {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: async (input: { prompt: string; model?: string }): Promise<{ jobId: string }> => {
-      const { specId } = await createBuildSpec(input.prompt, input.model);
+    mutationFn: async (input: { prompt: string; model?: string }): Promise<{ jobId: string } | null> => {
+      const { specId, capabilities } = await createBuildSpec(input.prompt, input.model);
+      if (capabilities !== undefined && !(await confirm(capabilities))) return null;
       return startBuild(specId);
     },
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ["builds", userId] }),

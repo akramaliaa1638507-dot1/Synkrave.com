@@ -66,6 +66,10 @@ export function agentRoleOf(spec: StoredBuildSpec): string {
   return "agent" in spec ? spec.agent.role : "";
 }
 
+export function agentWorkersOf(spec: StoredBuildSpec): Array<{ name: string; job: string }> {
+  return "agent" in spec ? [...(spec.agent.workers ?? [])] : [];
+}
+
 export function agentGuardrailsOf(spec: StoredBuildSpec): string[] {
   return "agent" in spec ? [...spec.agent.guardrails] : [];
 }

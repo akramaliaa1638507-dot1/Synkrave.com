@@ -18,8 +18,15 @@ Details in PROJECT-BRIEF.md, section LAUNCH PLAN.
 | 45 | Public pages | [Done] CI pending |
 | 46 | Review | [Done] partial, see brief |
 | 47 | Mobile store billing | [Done] CI pending |
-| 48 | First real test (owner) | [Pending] |
-| 49 | Go live | [Pending] |
+| 48 | No wasted money | [Done] CI pending |
+| 49 | Real agent tools | [Done] CI pending |
+| 50 | Agent that works on its own | [Done partly] no approval or history |
+| 51 | Agent team | [Done] CI pending |
+| 52 | Automation abilities | [Done] CI pending |
+| 53 | Automation reliability | [Done] CI pending |
+| 54 | Try it inside Synkrave | [Pending] |
+| 55 | One full real test (owner) | [Pending] |
+| 56 | Go live | [Pending] |
 
 ## Progress tracker
 

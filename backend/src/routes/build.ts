@@ -13,6 +13,7 @@ import { decideMode } from "../codegen/mode-routing";
 import { isModeAAllowedFor, isModeAEnabled } from "../codegen/flags";
 import { cleanPromptText } from "../codegen/guard";
 import { buildSpecLimiter, buildStartLimiter, dailySpendGate, pauseGate } from "../codegen/guard-gates";
+import { capabilityReport } from "../codegen/capabilities";
 import { jobCostCapMicroUsd } from "../codegen/limits";
 import { buildTargetsForKind, BLUEPRINT_KINDS, BUILD_TARGETS, type BuildSpecKind, type BuildTarget } from "../codegen/spec-schema";
 import { getBuildSpecForUser, saveBuildSpec } from "../codegen/spec-store";
@@ -182,7 +183,7 @@ router.post(
     });
 
     res.setHeader("Cache-Control", "no-store");
-    res.json({ success: true, id: row.id, kind, targets: buildTargetsForKind(kind), spec: generated.spec });
+    res.json({ success: true, id: row.id, kind, targets: buildTargetsForKind(kind), spec: generated.spec, capabilities: capabilityReport(generated.spec) });
   }),
 );
 

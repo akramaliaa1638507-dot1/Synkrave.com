@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { ScrollView, View, Pressable, Text } from "react-native";
+import { Alert, Platform, ScrollView, View, Pressable, Text } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomTabBar } from "@/components/BottomTabBar";
@@ -20,7 +20,7 @@ import { useTemplateCatalog } from "@/hooks/useTemplateCatalog";
 import { useBlueprintGeneration } from "@/hooks/useBlueprintGeneration";
 import { useProjectEdit } from "@/hooks/useProjectEdit";
 import { useModeA } from "@/hooks/useModeA";
-import { startBuildFromPrompt } from "@/lib/buildApi";
+import { startBuildFromPrompt, type CapabilityReport } from "@/lib/buildApi";
 import { VerifyEmail } from "@/components/VerifyEmail";
 import { useColors } from "@/hooks/useColors";
 import { useKindDetection } from "@/hooks/useKindDetection";
@@ -29,6 +29,26 @@ import { api, userFacingMessage, type BlueprintKind, type GenerateResult, type T
 import { useSession } from "@/lib/session";
 
 const openPlans = () => router.push("/plans");
+
+/** Says what will work and what will not, before the build spends any credits. */
+function confirmBuild(report: CapabilityReport): Promise<boolean> {
+  const message = [
+    ["Will work", report.works],
+    ["Demo only", report.demoOnly],
+    ["Not supported", report.notSupported],
+  ]
+    .filter(([, lines]) => lines.length > 0)
+    .map(([title, lines]) => `${title as string}:\n- ${(lines as string[]).join("\n- ")}`)
+    .join("\n\n");
+  // Alert shows nothing in the web build of the app.
+  if (Platform.OS === "web") return Promise.resolve(window.confirm(`Before you build\n\n${message}`));
+  return new Promise((resolve) => {
+    Alert.alert("Before you build", message, [
+      { text: "Cancel", style: "cancel", onPress: () => resolve(false) },
+      { text: "Start build", onPress: () => resolve(true) },
+    ], { cancelable: false });
+  });
+}
 
 export default function HomeScreen() {
   const insets = useSafeAreaInsets();
@@ -275,8 +295,8 @@ export default function HomeScreen() {
       setHint(null);
       setStartingBuild(true);
       try {
-        const jobId = await startBuildFromPrompt(prompt.trim(), model);
-        router.push(`/build/${jobId}`);
+        const jobId = await startBuildFromPrompt(prompt.trim(), model, confirmBuild);
+        if (jobId !== null) router.push(`/build/${jobId}`);
       } catch (error) {
         setHint(userFacingMessage(error));
       } finally {

@@ -45,11 +45,34 @@ Open, low: a Paddle refund removes unused credits but does not cancel the subscr
 Landing header on phones. Account screen fills the display, Cancel plan beside Manage plan (new GET /api/billing/subscription and POST /api/billing/cancel), delete warning only in the pop up. Web and mobile.
 Phase 48 must also try Cancel plan in the sandbox and look at both screens on a phone.
 
-### Phase 48 [Pending]: first real test (owner, assistant guides one step at a time)
-First: CI of 44 to 47 green (send logs if red) and read the Dependency audit job. Then: Anthropic credit, separate test deployment with its own database, Paddle sandbox, low daily caps. Buy Starter, build all four types, fix, accept, undo, ZIP, npm run build, deploy, failed build refund, Paddle refund, cancel, pause drill, one Elite build on Fable. Record cost of each. Then fix what breaks and set caps from real numbers.
+## AGENT AND AUTOMATION PLAN (owner, 2027-01-03). Launch waits for this. Replaces the old phases 48 and 49.
 
-### Phase 49 [Pending]: go live
-LAUNCH-CHECKLIST.md section 3. Keep MODE_A_PAUSED=1 on the live site until phase 48 passes, if builds are on.
+Owner's goal: a customer who pays must get an agent or automation that really does the work. Launch is delayed until then.
+Honest limit: no system can do "any task". Each phase adds named abilities; anything unsupported must be said BEFORE credits are spent.
+
+What the code does today (read, not run):
+- Agent: one chat agent, up to 8 tools, sample data, outside actions are demo only, no schedule, no team. Default model in agent-runtime.ts is claude-sonnet-5-5.
+- Automation: webhook, schedule or event triggers; connectors https, Slack, Discord, email (Resend); other services are skipped; dry run until AUTOMATION_LIVE=1. No retries or run history found in the runtime.
+- Vercel Hobby runs a cron at most once a day, so frequent schedules need the customer on a paid plan. Verify before writing any promise.
+
+### Phase 48 [Done, CI pending]: no wasted money
+Before a build starts, show in plain words what will work, what will be demo only and what is not supported, and ask to confirm. Web and mobile. Update the generated agent's default model after checking the current model list.
+### Phase 49 [Done, CI pending]: real agent tools
+https, Slack, Discord and email tools with the customer's own keys, dry run by default, allowed hosts, same safety rules as automation.
+### Phase 50 [Done partly, CI pending]: agent that works on its own
+Done: one daily task, result sent to the owner. Not done: approval before sending and run history, they need a database in the customer project (owner decides later).
+### Phase 51 [Done, CI pending]: agent team
+One chief and up to 3 workers, hard limits on rounds and cost, cost shown to the customer.
+### Phase 52 [Done, CI pending]: automation abilities
+AI step, and the most needed extra connectors (owner picks, for example Google Sheets, Telegram, WhatsApp). Check each service's current rules first.
+### Phase 53 [Done, CI pending]: automation reliability
+Retries, no double runs, run history, failure alert.
+### Phase 54 [Pending]: try it inside Synkrave
+Agent test chat and automation dry run screens, web and mobile (owner asked, rule 19 lifted for these two).
+### Phase 55 [Pending]: one full real test (owner, assistant guides)
+Everything listed in the old phase 48 test, plus for agent and automation: build, npm run build, deploy, one real outside action each, cost of each. Fix what breaks (55b, 55c).
+### Phase 56 [Pending]: go live
+LAUNCH-CHECKLIST.md section 3. Paddle approval can be requested earlier, in parallel.
 
 ### After launch, only when the owner asks (rule 19)
 Live preview (needs Vercel Pro), agent test chat screen, automation dry-run screen, final build screens.

@@ -149,7 +149,28 @@ describe("scaffold", () => {
   it("puts guardrails and the demo rule into the config", () => {
     const config = configFile(specWith());
     expect(config).toContain("Never promise a refund.");
-    expect(config).toContain("This is a demo version");
+    expect(configFile(specWith({}, { tools: [] }))).toContain("This is a demo version");
+  });
+
+  it("adds password protected real sending only for tools that send", () => {
+    const send = { id: "tool_slack", name: "send_slack_note", description: "Sends a note to Slack.", inputs: ["note"] };
+    const map = agentScaffold(specWith({}, { tools: [send] }));
+    expect(map["lib/actions.ts"]).toContain("send_slack_note");
+    expect(map["lib/agent-loop.ts"]).toContain("@/lib/actions");
+    expect(map["proxy.ts"]).toContain("AGENT_PASSWORD");
+    expect(map["app/api/cron/run/route.ts"]).toContain("CRON_SECRET");
+    expect(syntaxErrors("route.ts", map["app/api/cron/run/route.ts"] ?? "")).toEqual([]);
+    expect(map["vercel.json"]).toContain("/api/cron/run");
+    expect(agentScaffold(specWith({}, { tools: [] }))["lib/actions.ts"]).toBeUndefined();
+    expect(syntaxErrors("lib/actions.ts", map["lib/actions.ts"] ?? "")).toEqual([]);
+  });
+
+  it("adds a team file only when the spec has teammates", () => {
+    const map = agentScaffold(specWith({}, { workers: [{ name: "Writer", job: "Writes replies." }] }));
+    expect(map["lib/team.ts"]).toContain("Writer");
+    expect(map["lib/agent-loop.ts"]).toContain("@/lib/team");
+    expect(syntaxErrors("lib/team.ts", map["lib/team.ts"] ?? "")).toEqual([]);
+    expect(agentScaffold(specWith())["lib/team.ts"]).toBeUndefined();
   });
 
   it("writes lib/types.ts only when the spec has data", () => {
@@ -299,6 +320,7 @@ function setup(replies: unknown[], env: Record<string, string> = { ANTHROPIC_API
     { "lib/agent-config.ts": scaffold["lib/agent-config.ts"] as string, "lib/agent-loop.ts": scaffold["lib/agent-loop.ts"] as string, "app/api/chat/route.ts": scaffold["app/api/chat/route.ts"] as string },
     {
       "@/lib/tools": { tools },
+      "@/lib/actions": { tools },
       "@/lib/agent-types": {},
       "next/server": { NextResponse: { json: (body: unknown, init?: { status?: number }) => ({ body, status: init?.status ?? 200 }) } },
     },

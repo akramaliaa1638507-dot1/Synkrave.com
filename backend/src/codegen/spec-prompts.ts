@@ -34,7 +34,7 @@ const KIND_BLOCKS: Record<BuildSpecKind, string> = {
   website_app:
     "The product is a website and a mobile app that share one idea. Views are the pages and screens of both. Keep the list short and shared where possible.",
   agent:
-    "The product is an AI agent. Views may be empty, or one simple chat view for testing. Fill the agent block: its role in one or two sentences, the tools it may call (id with the prefix tool_, a snake_case name, what it does, the names of its inputs) and its guardrails: plain rules about what it must refuse or never reveal.",
+    "The product is an AI agent. Views may be empty, or one simple chat view for testing. Fill the agent block: its role in one or two sentences, the tools it may call (id with the prefix tool_, a snake_case name, what it does, the names of its inputs) and its guardrails: plain rules about what it must refuse or never reveal. Only if the person asks for a team or several agents, also fill workers: up to 3 teammates, each with a short name and one job. Otherwise leave workers out.",
   automation:
     "The product is an automation. Views may be empty. Fill the automation block: the triggers (id with the prefix trg_, a type of webhook, schedule or event; for a schedule write when it runs) and the steps in order (id with the prefix step_, a short title, the action, and the connector or service it uses if any).",
 };

@@ -31,6 +31,8 @@ export interface Connectors {
   slack: (text: string) => Promise<string>;
   /** A message to the Discord webhook in DISCORD_WEBHOOK_URL. */
   discord: (text: string) => Promise<string>;
+  telegram: (text: string) => Promise<string>;
+  ai: (prompt: string) => Promise<string>;
   /** An email through Resend (RESEND_API_KEY and RESEND_FROM). */
   email: (args: { to: string; subject: string; text: string }) => Promise<string>;
 }
@@ -76,7 +78,8 @@ function slackSafe(text: string): string {
   return clip(text, 3000).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 }
 
-async function post(url: string, headers: Record<string, string>, body: unknown, method: "GET" | "POST"): Promise<string> {
+// Retry only what cannot double send: "too many requests" (nothing was done), and server errors on a GET.
+async function post(url: string, headers: Record<string, string>, body: unknown, method: "GET" | "POST", attempt = 0): Promise<string> {
   const response = await fetch(url, {
     method,
     headers,
@@ -85,6 +88,10 @@ async function post(url: string, headers: Record<string, string>, body: unknown,
     redirect: "manual",
     signal: AbortSignal.timeout(TIMEOUT_MS),
   });
+  if (attempt < 2 && (response.status === 429 || (method === "GET" && response.status >= 500))) {
+    await new Promise((resolve) => setTimeout(resolve, 1000 * (attempt + 1)));
+    return post(url, headers, body, method, attempt + 1);
+  }
   const text = clip(await response.text(), MAX_RESPONSE_CHARS);
   if (!response.ok) {
     // Only the status goes on, never the body, which could hold something private.
@@ -132,7 +139,33 @@ function webhookUrl(name: string, prefixes: string[]): string {
 
 export function makeConnectors(dryRun: boolean): Connectors {
   const json = { "content-type": "application/json" };
+  let aiCalls = 0;
   return {
+    telegram: async (text) => {
+      const token = process.env.TELEGRAM_BOT_TOKEN ?? "";
+      const chat = process.env.TELEGRAM_CHAT_ID ?? "";
+      if (!/^[0-9]+:[A-Za-z0-9_-]+$/.test(token) || chat === "") throw new Error("TELEGRAM_BOT_TOKEN and TELEGRAM_CHAT_ID must be set.");
+      if (dryRun) return "[dry run] would send to Telegram: " + clip(text, 200);
+      await post("https://api.telegram.org/bot" + token + "/sendMessage", json, { chat_id: chat, text: clip(text, 4000) }, "POST");
+      return "Sent to Telegram.";
+    },
+    // One AI call costs money on your key, so a dry run does not make it and one run makes at most 5.
+    ai: async (prompt) => {
+      const key = process.env.ANTHROPIC_API_KEY ?? "";
+      if (key === "") throw new Error("ANTHROPIC_API_KEY must be set.");
+      if (dryRun) return "[dry run] would ask the AI: " + clip(prompt, 200);
+      aiCalls += 1;
+      if (aiCalls > 5) throw new Error("The AI limit of 5 calls in one run is reached.");
+      const response = await fetch("https://api.anthropic.com/v1/messages", {
+        method: "POST",
+        headers: { ...json, "x-api-key": key, "anthropic-version": "2023-06-01" },
+        body: JSON.stringify({ model: process.env.AI_MODEL || "claude-sonnet-5-6", max_tokens: 800, messages: [{ role: "user", content: clip(prompt, 8000) }] }),
+        signal: AbortSignal.timeout(TIMEOUT_MS),
+      });
+      if (!response.ok) throw new Error("The AI request failed with status " + response.status + ".");
+      const data = (await response.json()) as { content?: Array<{ type: string; text?: string }> };
+      return (data.content ?? []).map((part) => (part.type === "text" ? (part.text ?? "") : "")).join("");
+    },
     http: async ({ method, url, body }) => {
       const checked = checkHttpUrl(url);
       const payload = body === undefined ? undefined : body;
@@ -232,6 +265,27 @@ export async function runWorkflow(trigger: { id: string; type: string }, payload
       break;
     }
   }
+  // Run history: one line per run in your host's logs.
+  if (typeof console !== "undefined") {
+    console.log("[run] " + JSON.stringify({ trigger: trigger.id, ok, dryRun, steps: report.map((s) => s.id + ":" + s.status) }));
+  }
+  if (!ok && !dryRun) await alertFailure(trigger.id, report);
   return { ok, dryRun, steps: report };
+}
+
+/** Tells the owner about a failed run, on the channel named in ALERT_CHANNEL. Never throws. */
+async function alertFailure(triggerId: string, report: StepReport[]): Promise<void> {
+  const channel = process.env.ALERT_CHANNEL;
+  const failed = report.find((s) => s.status === "failed");
+  const text = "Your automation failed. Trigger: " + triggerId + ". Step: " + (failed?.title ?? "unknown") + ". See the logs.";
+  try {
+    const connectors = makeConnectors(false);
+    if (channel === "slack") await connectors.slack(text);
+    else if (channel === "discord") await connectors.discord(text);
+    else if (channel === "telegram") await connectors.telegram(text);
+    else if (channel === "email") await connectors.email({ to: process.env.ALERT_EMAIL_TO ?? "", subject: "Automation failed", text });
+  } catch {
+    if (typeof console !== "undefined") console.error("[run] the failure alert could not be sent");
+  }
 }
 `;

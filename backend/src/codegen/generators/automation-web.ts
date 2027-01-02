@@ -17,6 +17,17 @@ export const maxDuration = 60;
 
 const TRIGGER = __TRIGGER__;
 const MAX_BODY_CHARS = 100000;
+// A caller that sends an Idempotency-Key header is run once per key. Kept in one server's memory (best effort).
+const seen = new Map<string, number>();
+
+function alreadyRun(key: string | null): boolean {
+  if (key === null || key === "") return false;
+  const now = Date.now();
+  for (const [old, at] of seen) if (now - at > 600000) seen.delete(old);
+  if (seen.has(key)) return true;
+  seen.set(key, now);
+  return false;
+}
 
 function sameSecret(given: string | null, expected: string): boolean {
   if (given === null) return false;
@@ -47,6 +58,9 @@ export async function POST(request: Request) {
     }
   }
   const forceDryRun = new URL(request.url).searchParams.get("dryRun") === "1";
+  if (!forceDryRun && alreadyRun(request.headers.get("idempotency-key"))) {
+    return NextResponse.json({ duplicate: true }, { status: 200 });
+  }
   const report = await runWorkflow(TRIGGER, payload, forceDryRun);
   return NextResponse.json(report, { status: report.ok ? 200 : 500 });
 }
@@ -60,6 +74,7 @@ export const runtime = "nodejs";
 export const maxDuration = 60;
 
 const TRIGGER = __TRIGGER__;
+let lastRunAt = 0;
 
 function sameSecret(given: string | null, expected: string): boolean {
   if (given === null) return false;
@@ -78,6 +93,9 @@ export async function GET(request: Request) {
     return NextResponse.json({ error: "Not allowed." }, { status: 401 });
   }
   const forceDryRun = new URL(request.url).searchParams.get("dryRun") === "1";
+  // A schedule can be delivered twice; a second call within 50 seconds is ignored.
+  if (!forceDryRun && Date.now() - lastRunAt < 50000) return NextResponse.json({ duplicate: true }, { status: 200 });
+  if (!forceDryRun) lastRunAt = Date.now();
   const report = await runWorkflow(TRIGGER, null, forceDryRun);
   return NextResponse.json(report, { status: report.ok ? 200 : 500 });
 }

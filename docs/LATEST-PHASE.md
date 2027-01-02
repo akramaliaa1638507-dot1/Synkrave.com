@@ -1,12 +1,15 @@
-# LATEST PHASE: 47f, account fits one screen, Create renamed to Home (2027-01-03)
+# LATEST PHASE: 53, automation reliability (2027-01-03)
 
 ## Built
-Changed: web account-screen.tsx, cancel-plan.tsx, bottom-tabs.tsx, mobile BottomTabBar.tsx, account.tsx.
+Safe retries, duplicate protection, run lines in logs, failure alert.
 
 ## Tested
 Syntax check only.
 
 ## NOT tested
-Not seen on a device. Very small phones may still scroll.
+Tests, a generated project, real failures.
 
-Phase 47f complete. Only 48 (owner test) and 49 (go live) remain.
+## Open problems
+Duplicate protection is in one server memory only. History is the host log, not a screen.
+
+Phase 53 complete. Write next for phase 54.

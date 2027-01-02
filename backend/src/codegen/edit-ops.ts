@@ -51,7 +51,7 @@ const PROTECTED_BY_TARGET: Partial<Record<BuildTarget, (path: string) => boolean
   // .env.example only names settings, so a fix may change it.
   expo: (p) => (EXPO_ACCOUNT_PATHS as readonly string[]).includes(p),
   web: (p) => p !== ".env.example" && (ACCOUNT_PATHS as readonly string[]).includes(p),
-  agent: (p) => p === "lib/agent-loop.ts" || p === "lib/agent-types.ts" || p === "app/api/chat/route.ts",
+  agent: (p) => p === "lib/actions.ts" || p === "proxy.ts" || p === "lib/team.ts" || p === "app/api/cron/run/route.ts" || p === "lib/agent-loop.ts" || p === "lib/agent-types.ts" || p === "app/api/chat/route.ts",
   automation: (p) =>
     p === "lib/connectors.ts" ||
     p === "lib/workflow.ts" ||
