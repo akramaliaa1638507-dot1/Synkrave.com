@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ActivityIndicator, Linking, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
+import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, StyleSheet, Text, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Feather } from "@expo/vector-icons";
 import { useColors } from "@/hooks/useColors";
@@ -30,6 +30,12 @@ function isSelfServeTier(tier: MembershipTier): tier is SelfServeTier {
  * toast instead of a generic error. Nothing here needs to change once the variant id
  * env vars are set.
  */
+/**
+ * App Store and Google Play generally require their own billing for digital goods, and this screen
+ * pays through Paddle. So the phone apps only show the plans (phase 47). The web build keeps buying.
+ */
+const CAN_BUY_HERE = Platform.OS === "web";
+
 export default function PlansScreen() {
   const colors = useColors();
   const insets = useSafeAreaInsets();
@@ -121,7 +127,7 @@ export default function PlansScreen() {
         <ActivityIndicator style={{ marginTop: 40 }} color={colors.primary} />
       ) : (
         <View style={{ gap: 14 }}>
-          {user.tier === "free" ? (
+          {CAN_BUY_HERE && user.tier === "free" ? (
             <View style={{ flexDirection: "row", gap: 8 }}>
               {(["month", "year"] as const).map((value) => (
                 <Pressable
@@ -168,7 +174,7 @@ export default function PlansScreen() {
                 </Text>
                 <Text style={[styles.description, { color: colors.mutedForeground }]}>{plan.description}</Text>
 
-                {plan.tier === "enterprise" && !isCurrent ? (
+                {!CAN_BUY_HERE ? null : plan.tier === "enterprise" && !isCurrent ? (
                   <Pressable
                     onPress={() => Linking.openURL("mailto:hello@synkrave.com?subject=Enterprise%20plan")}
                     style={({ pressed }) => [styles.upgradeButton, { backgroundColor: colors.primary, opacity: pressed ? 0.8 : 1 }]}
@@ -203,6 +209,7 @@ export default function PlansScreen() {
           })}
           <Text style={[styles.footnote, { color: colors.mutedForeground }]}>
             Each generation or edit uses credits based on its size.
+            {CAN_BUY_HERE ? "" : " Plans cannot be bought or changed in this app."}
           </Text>
         </View>
       )}

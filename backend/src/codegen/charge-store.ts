@@ -3,7 +3,7 @@ import { db } from "../db";
 import { buildChargeDraws, buildCharges, type BuildChargeRow } from "../db/schema/build-charges";
 import { buildJobs } from "../db/schema/build-jobs";
 import { tokenGrants } from "../db/schema";
-import { PROFIT_MARGIN_MULTIPLIER, getUsdPerCreditForTier } from "../lib/edit-pricing";
+import { ELITE_MARGIN_MULTIPLIER, PROFIT_MARGIN_MULTIPLIER, getUsdPerCreditForTier } from "../lib/edit-pricing";
 import { InsufficientTokensError, getTokenBalance } from "../lib/tokenWallet";
 import type { CreditPricing } from "./build-pricing";
 import { ceilingCredits, planDrawReturn, planSettlement, type ChargeKind, type JobOutcome } from "./charge-math";
@@ -37,11 +37,11 @@ const REFUND_EXTENSION_DAYS = 7;
 const STALE_FIX_CHARGE_MS = 15 * 60 * 1000;
 
 export function pricingFor(tier: Parameters<typeof getUsdPerCreditForTier>[0]): CreditPricing {
-  return { margin: PROFIT_MARGIN_MULTIPLIER, usdPerCredit: getUsdPerCreditForTier(tier) };
+  return { margin: tier === "elite" ? ELITE_MARGIN_MULTIPLIER : PROFIT_MARGIN_MULTIPLIER, usdPerCredit: getUsdPerCreditForTier(tier) };
 }
 
-export function ceilingFor(kind: ChargeKind, pricing: CreditPricing): number {
-  return ceilingCredits(kind === "build" ? jobCostCapMicroUsd() : editCostCapMicroUsd(), pricing);
+export function ceilingFor(kind: ChargeKind, pricing: CreditPricing, modelId?: string): number {
+  return ceilingCredits(kind === "build" ? jobCostCapMicroUsd(process.env, modelId) : editCostCapMicroUsd(process.env, modelId), pricing);
 }
 
 /** True when the person has at least the ceiling in usable credits. A quick early answer; reserve is the real check. */

@@ -124,6 +124,16 @@ describe("GET /api/build/pricing", () => {
   });
 });
 
+describe("build pricing per plan", () => {
+  it("uses the lower margin for Elite", async () => {
+    const user = await seedUser({ tier: "elite" });
+    const { token } = await createSession(user.id, META);
+    process.env.MODE_A_ENABLED = "1";
+    const res = await send(server.baseUrl, "/api/build/pricing", { headers: { authorization: `Bearer ${token}` } });
+    expect(res.json.margin).toBe(1.6);
+  });
+});
+
 describe("GET /api/build/builds", () => {
   it("answers 404 while Mode A is off, and lists only my own builds, newest first, with the spec name", async () => {
     const me = await seedUser({ tier: "pro" });

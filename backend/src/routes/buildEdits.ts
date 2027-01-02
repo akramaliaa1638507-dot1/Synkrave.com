@@ -3,7 +3,7 @@ import { z } from "zod/v4";
 import { canAfford, ceilingFor, pricingFor, reserveCredits, settleFixCharge } from "../codegen/charge-store";
 import { isChargingEnabled } from "../codegen/charging-flag";
 import { callEdit } from "../codegen/edit-call";
-import { editCostCapMicroUsd, editMaxTokens, maxEditsPerJob, MAX_INSTRUCTION_CHARS } from "../codegen/edit-limits";
+import { editCostCapMicroUsd, highestEditCostCapMicroUsd, editMaxTokens, maxEditsPerJob, MAX_INSTRUCTION_CHARS } from "../codegen/edit-limits";
 import { editOpsSchema, type FileChange } from "../codegen/edit-ops";
 import { proposeEdit } from "../codegen/edit-propose";
 import {
@@ -113,7 +113,7 @@ router.post(
   pauseGate,
   buildFixLimiter,
   generateLimiter,
-  dailySpendGate(() => editCostCapMicroUsd()),
+  dailySpendGate(() => highestEditCostCapMicroUsd()),
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const { id } = parseBody(jobParams, req.params);
@@ -140,7 +140,7 @@ router.post(
     let chargeId: string | undefined;
     if (isChargingEnabled()) {
       const pricing = pricingFor(user.tier);
-      const ceiling = ceilingFor("fix", pricing);
+      const ceiling = ceilingFor("fix", pricing, model.id);
       if (!(await canAfford(user.id, ceiling))) {
         throw new HttpError(
           402,
@@ -176,7 +176,7 @@ router.post(
         model: { apiModelId: model.apiModelId, rates: model.rates },
         generator: getGenerator(target),
         maxTokens: editMaxTokens(),
-        capMicroUsd: editCostCapMicroUsd(),
+        capMicroUsd: editCostCapMicroUsd(process.env, model.id),
         call: callEdit,
       });
 

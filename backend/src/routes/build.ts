@@ -13,7 +13,7 @@ import { decideMode } from "../codegen/mode-routing";
 import { isModeAAllowedFor, isModeAEnabled } from "../codegen/flags";
 import { cleanPromptText } from "../codegen/guard";
 import { buildSpecLimiter, buildStartLimiter, dailySpendGate, pauseGate } from "../codegen/guard-gates";
-import { jobCostCapMicroUsd } from "../codegen/limits";
+import { highestJobCostCapMicroUsd } from "../codegen/limits";
 import { buildTargetsForKind, BLUEPRINT_KINDS, BUILD_TARGETS, type BuildSpecKind, type BuildTarget } from "../codegen/spec-schema";
 import { getBuildSpecForUser, saveBuildSpec } from "../codegen/spec-store";
 import { defaultModelFor, getRunnableModel } from "../config/models";
@@ -213,7 +213,7 @@ router.post(
   pauseGate,
   buildStartLimiter,
   generateLimiter,
-  dailySpendGate(() => jobCostCapMicroUsd()),
+  dailySpendGate(() => highestJobCostCapMicroUsd()),
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const input = parseBody(startSchema, req.body);
@@ -241,7 +241,7 @@ router.post(
     // Charging (phase 19, part 2). Off unless MODE_A_CHARGING is on: then nothing below this block runs.
     const charging = isChargingEnabled();
     if (charging) {
-      const ceiling = ceilingFor("build", pricingFor(user.tier));
+      const ceiling = ceilingFor("build", pricingFor(user.tier), model.id);
       await reconcileCharges(user.id);
       if (!(await canAfford(user.id, ceiling))) {
         throw new HttpError(
@@ -265,7 +265,7 @@ router.post(
 
     if (charging) {
       const pricing = pricingFor(user.tier);
-      const ceiling = ceilingFor("build", pricing);
+      const ceiling = ceilingFor("build", pricing, model.id);
       try {
         await reserveCredits({ userId: user.id, jobId, kind: "build", credits: ceiling, pricing });
       } catch (error) {

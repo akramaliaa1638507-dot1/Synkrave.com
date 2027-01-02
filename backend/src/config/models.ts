@@ -103,19 +103,6 @@ export const MODELS: readonly ModelDefinition[] = [
     rates: { inputUsdPerMTok: 4, outputUsdPerMTok: 20 },
     supportsImages: true,
   },
-  {
-    id: "claude-fable-5.2",
-    label: "Claude Fable 5.2",
-    provider: "anthropic",
-    status: "active",
-    recommended: false,
-    allowedTiers: ["pro", "elite", "enterprise"],
-    apiModelId: "claude-fable-5-2",
-    // Official API prices from platform.claude.com pricing page: $8 per million input tokens,
-    // $40 per million output tokens.
-    rates: { inputUsdPerMTok: 8, outputUsdPerMTok: 40 },
-    supportsImages: true,
-  },
 ];
 
 const MODEL_BY_ID: ReadonlyMap<string, ModelDefinition> = new Map(MODELS.map((model) => [model.id, model]));
@@ -128,8 +115,8 @@ const PLAN_DEFAULT_MODEL_ID: Partial<Record<PlanTier, string>> = {
   free: "claude-haiku-5.5",
   starter: "claude-sonnet-5.6",
   pro: "claude-opus-5.6",
-  elite: "claude-fable-5.2",
-  enterprise: "claude-fable-5.2",
+  elite: "claude-opus-5.6",
+  enterprise: "claude-opus-5.6",
 };
 
 export function defaultModelFor(tier: PlanTier): string {

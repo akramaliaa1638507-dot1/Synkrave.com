@@ -7,6 +7,20 @@ Nothing was run or typechecked. Everything below was read from the code.
 Phases only, no steps inside a phase. Each phase is delivered once, complete, as `Synkrave_phase<number>.zip` with the real number.
 Phases 0 to 6 are history (archive at the bottom of this file). Nothing is renumbered.
 
+## Current work (2027-01-02)
+
+Details in PROJECT-BRIEF.md, section LAUNCH PLAN.
+
+| Phase | Name | Status |
+|---|---|---|
+| 43 | Review and launch plan (docs only) | [Done] |
+| 44 | Build money and limits | [Done] CI pending |
+| 45 | Public pages | [Done] CI pending |
+| 46 | Review | [Done] partial, see brief |
+| 47 | Mobile store billing | [Done] CI pending |
+| 48 | First real test (owner) | [Pending] |
+| 49 | Go live | [Pending] |
+
 ## Progress tracker
 
 Status values: [Pending] [In progress] [Done]

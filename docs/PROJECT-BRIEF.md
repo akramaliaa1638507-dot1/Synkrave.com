@@ -2,6 +2,54 @@
 
 Synkrave upgrade: 16 phases, 7 to 22. Current: phase 12 mobile parts B1 and B2 delivered 2026-12-16, CI pending. All backend phases delivered, phases 21 and 22 delivered 2026-12-11. All non-UI phases are done; nothing is pending until the owner reports results or asks for a UI phase. Launch steps: docs/LAUNCH-CHECKLIST.md. Customers and money: docs/LAUNCH-PLAN.md. UI phases 12 (mobile part), 13 and 20 postponed by the owner (rule 19). (phases 11, 14, 15, 16, 17, 18 and 19 delivered; the UI phases 12, 13 and 20 are postponed by the owner; phase 8 numbers still pending the owner's run, so all limits are placeholders). Brief rewritten 2026-12-05, scope updated 2026-12-05 (owner added complete agents and automations).
 
+## LAUNCH PLAN (added 2027-01-02, phase 43). This is the current work list.
+
+"next" or "start" means: do the first phase below that is not [Done], and only that one.
+Where older text in this file or in ROADMAP.md says nothing is pending, this section wins.
+Source: a partial review (pricing, payment, build cost limits, landing and legal pages). Read only, nothing was run.
+
+### Findings
+1. Build cost cap is one value (1.50 USD) for every model. One Fable 5.2 call is reserved at over 0.64 USD worst case, so builds may stop midway (Elite default, possibly Pro on Opus). Estimate, not tested. A failed build is refunded to the customer, the owner still pays Anthropic.
+2. Landing page, page title, search description and JSON-LD sell blueprints only. The FAQ says it is not a finished product. Builds are not mentioned.
+3. /pricing says paid plans differ only in credits. Not true: Fable is Pro and above, Haiku is Free and Starter.
+4. Elite margin is 1.6 for blueprint edits but 2 for builds.
+5. LAUNCH-CHECKLIST.md misses 2026-12-30_plan_change.sql and 2026-12-31_passkeys.sql. Owner confirmed on 2027-01-02 that both are applied in production Neon (screenshots).
+6. sitemap.ts misses /pricing and /refunds.
+7. No real build has been tried end to end.
+8. Not reviewed yet: mobile app store rules (payments), dependency security, most of the code.
+
+### Phase 44 [Done, CI pending]: build money and limits
+Cap per model (Sonnet 1.50, Opus 2.50, Fable 4.00 USD, guesses), reservation and /build/pricing follow it, Elite margin 1.6 for builds, checklist SQL files.
+
+### Phase 45 [Done, CI pending]: public pages
+Landing, title, description, pricing page, sitemap. Text only. The build claims are true only while MODE_A_ENABLED is on.
+
+### Phase 46 [Done as far as possible]: review
+Read: owner checks on build job, spec and edit reads (no gap seen in the parts read).
+Found (handled in phase 47): the mobile app opens Paddle checkout in app/plans.tsx. App stores generally require their own billing for digital goods, with regional exceptions. Blocks a store release, not the web launch.
+Not possible here: running a dependency audit (no network), full code review.
+
+### Phase 47 [Done, CI pending]: mobile store billing
+The phone apps show plans but no buy or upgrade buttons and no link to pay elsewhere. Reversible: CAN_BUY_HERE in mobile-app/app/plans.tsx. In-app store billing is a later decision of the owner.
+Also checked: /admin routes sit behind requireRole("admin"). ci.yml already has an advisory dependency audit; read its result in phase 48.
+
+### Phase 47b [Done, CI pending]: chat fix limits
+Fix cap per model: Sonnet 0.25, Opus 0.50, Fable 1.00 USD (guesses). Missed in phase 44.
+
+### Phase 47c [Done, CI pending]: Fable removed, second review pass
+Owner decision 2027-01-02: Claude Fable 5.2 is removed from the product; add a better Fable later if wanted. Elite and Enterprise default to Opus 5.6. Older findings about Fable no longer apply.
+Read again: Paddle billing sync, credit reserve and settle, password reset. Not read: most of the rest.
+Open, low: a Paddle refund removes unused credits but does not cancel the subscription (do it by hand in Paddle). Forgot password answers slower for existing accounts.
+
+### Phase 48 [Pending]: first real test (owner, assistant guides one step at a time)
+First: CI of 44 to 47 green (send logs if red) and read the Dependency audit job. Then: Anthropic credit, separate test deployment with its own database, Paddle sandbox, low daily caps. Buy Starter, build all four types, fix, accept, undo, ZIP, npm run build, deploy, failed build refund, Paddle refund, cancel, pause drill, one Elite build on Fable. Record cost of each. Then fix what breaks and set caps from real numbers.
+
+### Phase 49 [Pending]: go live
+LAUNCH-CHECKLIST.md section 3. Keep MODE_A_PAUSED=1 on the live site until phase 48 passes, if builds are on.
+
+### After launch, only when the owner asks (rule 19)
+Live preview (needs Vercel Pro), agent test chat screen, automation dry-run screen, final build screens.
+
 ## How the owner uses this (read first)
 
 The owner uploads the latest project ZIP and writes only "next" or "brief dekho".

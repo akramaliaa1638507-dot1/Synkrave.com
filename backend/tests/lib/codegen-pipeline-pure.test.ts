@@ -25,6 +25,12 @@ describe("limits", () => {
     expect(groupMaxTokens({})).toBe(DEFAULT_GROUP_MAX_TOKENS);
   });
 
+  it("gives expensive models a higher cap, and the environment value overrides all", () => {
+    expect(jobCostCapMicroUsd({}, "claude-sonnet-5.6")).toBe(1_500_000);
+    expect(jobCostCapMicroUsd({}, "claude-opus-5.6")).toBe(2_500_000);
+    expect(jobCostCapMicroUsd({ MODE_A_JOB_COST_CAP_USD: "1" }, "claude-opus-5.6")).toBe(1_000_000);
+  });
+
   it("takes values from the environment", () => {
     expect(jobCostCapMicroUsd({ MODE_A_JOB_COST_CAP_USD: "0.5" })).toBe(500_000);
     expect(maxFixAttempts({ MODE_A_MAX_FIX_ATTEMPTS: "0" })).toBe(0);

@@ -1,19 +1,15 @@
-# LATEST PHASE: 42, real model check, run by hand (2027-01-02)
+# LATEST PHASE: 47c, Fable removed (2027-01-02)
 
 ## Built
-backend/scripts/model-smoke.ts calls every runnable model once through the same helper as the app and prints PASS or FAIL. .github/workflows/model-smoke.yml runs it by hand. Needs the repository secret ANTHROPIC_API_KEY and Anthropic credit.
-
-It checks only that the request is accepted and a tool call comes back. It does not check the app's real schemas, prompts or output quality.
-
-Changed files: the two above, docs. Includes phases 39 to 41.
-
-No SQL, no new package. No screen change.
+Changed: config/models.ts, codegen/limits.ts, edit-limits.ts, two tests, web model-picker.tsx, pricing page, mobile useModelCatalog.ts, docs.
 
 ## Tested
-The script ran once against a fake SDK (four PASS lines).
+Syntax check only.
 
 ## NOT tested
-A real model call, the workflow, typecheck, tests, CI.
+Typecheck with packages, unit and database tests, builds of both apps.
 
 ## Open problems
-CI result of phases 39 to 42. Result of model-smoke. One real blueprint and one real build.
+See PROJECT-BRIEF.md, phase 47c.
+
+Phase 47c complete. Only 48 (owner test) and 49 (go live) remain.
