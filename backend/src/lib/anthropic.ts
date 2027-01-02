@@ -1,3 +1,4 @@
+import { callForTool } from "./tool-call";
 import Anthropic from "@anthropic-ai/sdk";
 import { getEnv } from "../config/env";
 import {
@@ -76,14 +77,17 @@ export async function generateBlueprint(apiModelId: string, prompt: string): Pro
 
   let response: Anthropic.Message;
   try {
-    response = await anthropic.messages.create({
-      model: apiModelId,
-      max_tokens: MAX_OUTPUT_TOKENS,
-      system: BLUEPRINT_SYSTEM_PROMPT,
-      messages: [{ role: "user", content: prompt }],
-      tools: [BLUEPRINT_TOOL_PARAM],
-      tool_choice: { type: "tool", name: BLUEPRINT_TOOL_NAME },
-    });
+    response = await callForTool(
+      {
+        model: apiModelId,
+        max_tokens: MAX_OUTPUT_TOKENS,
+        system: BLUEPRINT_SYSTEM_PROMPT,
+        messages: [{ role: "user", content: prompt }],
+        tools: [BLUEPRINT_TOOL_PARAM],
+        tool_choice: { type: "tool", name: BLUEPRINT_TOOL_NAME },
+      },
+      (params) => anthropic.messages.create(params),
+    );
   } catch (error) {
     // The real cause (rate limit, invalid key, model overloaded, etc.) is logged here because
     // HttpError responses are not logged by the global error handler — only unexpected errors
@@ -148,14 +152,17 @@ export async function generateKindBlueprint(apiModelId: string, prompt: string, 
 
   let response: Anthropic.Message;
   try {
-    response = await anthropic.messages.create({
-      model: apiModelId,
-      max_tokens: KIND_MAX_OUTPUT_TOKENS,
-      system: generation.systemPrompt,
-      messages: [{ role: "user", content: prompt }],
-      tools: [generation.tool],
-      tool_choice: { type: "tool", name: generation.toolName },
-    });
+    response = await callForTool(
+      {
+        model: apiModelId,
+        max_tokens: KIND_MAX_OUTPUT_TOKENS,
+        system: generation.systemPrompt,
+        messages: [{ role: "user", content: prompt }],
+        tools: [generation.tool],
+        tool_choice: { type: "tool", name: generation.toolName },
+      },
+      (params) => anthropic.messages.create(params),
+    );
   } catch (error) {
     console.error("[anthropic] request failed", error);
     throw attachUpstreamDetail(

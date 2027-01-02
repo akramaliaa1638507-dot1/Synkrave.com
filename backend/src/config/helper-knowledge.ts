@@ -23,7 +23,7 @@ export const HELPER_MAX_MESSAGE_CHARS = 500;
 /** How many earlier messages (both sides together) are sent along for context. */
 export const HELPER_MAX_HISTORY_MESSAGES = 6;
 /** Longest answer the model may write, in tokens. */
-export const HELPER_MAX_OUTPUT_TOKENS = 500;
+export const HELPER_MAX_OUTPUT_TOKENS = 1500;
 /** The catalog id of the model that answers. The helper is free, so it uses the cheapest model. */
 export const HELPER_MODEL_ID: string = "claude-haiku-5.5";
 

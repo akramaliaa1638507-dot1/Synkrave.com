@@ -142,6 +142,7 @@ router.post(
       response = await getClient().messages.create({
         model: model.apiModelId,
         max_tokens: HELPER_MAX_OUTPUT_TOKENS,
+        output_config: { effort: "low" },
         system: buildHelperSystemPrompt(),
         messages,
       });

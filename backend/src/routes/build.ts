@@ -231,7 +231,7 @@ router.post(
     if (getGenerator(target) === undefined) {
       throw new HttpError(501, "generator_not_available", "Building this kind of project isn't available yet.");
     }
-    const model = resolveBuildModel();
+    const model = resolveBuildModel(process.env, { modelId: specRow.model, tier: user.tier });
     if (model === undefined) {
       throw new HttpError(503, "model_unavailable", "The AI engine for builds isn't available right now.");
     }

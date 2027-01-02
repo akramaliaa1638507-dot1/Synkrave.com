@@ -21,6 +21,10 @@ import { HttpError } from "./http";
 /** Longest detail the column accepts (CHECK constraint generation_history_error_detail_length). */
 export const MAX_ERROR_DETAIL_CHARS = 300;
 
+/** Provider answers that will not change on a retry: bad request, bad key, no access, unknown model. */
+const REJECTED_STATUSES: ReadonlySet<number> = new Set([400, 401, 403, 404]);
+export const REJECTED_MESSAGE = "The AI engine rejected this request. This is a problem on our side, so trying again will not help yet.";
+
 // Keyed by the error object, so HttpError itself (lib/http.ts) does not need to change.
 const upstreamDetails = new WeakMap<object, string>();
 
@@ -53,6 +57,10 @@ export function describeUpstreamError(error: unknown): string {
  *   throw attachUpstreamDetail(new HttpError(502, "generation_upstream_error", "..."), error);
  */
 export function attachUpstreamDetail<T extends object>(wrapper: T, cause: unknown): T {
+  // A rejected request is not a connection problem, and "try again" would send the person round in circles.
+  if (wrapper instanceof HttpError && cause instanceof Anthropic.APIError && REJECTED_STATUSES.has(cause.status ?? 0)) {
+    wrapper.message = REJECTED_MESSAGE;
+  }
   upstreamDetails.set(wrapper, describeUpstreamError(cause));
   return wrapper;
 }

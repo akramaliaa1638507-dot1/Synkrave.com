@@ -68,11 +68,13 @@ function getRecognitionConstructor(): SpeechRecognitionConstructor | null {
 }
 
 /** Changes with every edit of this file. Shown in the ?voicedebug log, so a phone can prove which JavaScript it runs. */
-const VOICE_BUILD = "voice-2026-12-19-c";
+const VOICE_BUILD = "voice-2027-01-02-a";
 const COMMIT = (process.env.NEXT_PUBLIC_VERCEL_GIT_COMMIT_SHA ?? "none").slice(0, 7);
 
 const SERVER_VOICE_KEY = "synkrave-voice-server";
 const MAX_RECORD_MS = 30_000;
+/** Set once the server says voice typing is off, so this page does not send the person back to it. */
+let serverVoiceOff = false;
 
 interface Recording {
   recorder: MediaRecorder;
@@ -262,7 +264,10 @@ export function useVoiceInput({
         .catch((error) => {
           // The server has no speech service switched on (503 voice_unavailable). Forget the saved
           // choice so the next tap tries this phone's own voice typing again.
-          if (error instanceof ApiError && error.code === "voice_unavailable") forgetServer();
+          if (error instanceof ApiError && error.code === "voice_unavailable") {
+            serverVoiceOff = true;
+            forgetServer();
+          }
           setProblem(error instanceof ApiError ? error.message : "Voice typing failed. You can type your request instead.");
         })
         .finally(() => setTranscribing(false));
@@ -333,7 +338,7 @@ export function useVoiceInput({
       }
       if (event?.error === "aborted" && !session.audio) {
         // Not the person's doing and no sound was ever captured: the phone's speech service gave up.
-        if (canRecord()) {
+        if (canRecord() && !serverVoiceOff) {
           rememberServer();
           note("message: use server next time");
           setProblem("This phone's own voice typing isn't working. Tap the microphone again, or type your request.");

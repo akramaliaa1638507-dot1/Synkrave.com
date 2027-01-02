@@ -1,12 +1,19 @@
-# LATEST PHASE: 38, passkeys in the menu, Google accounts (2027-01-01)
+# LATEST PHASE: 42, real model check, run by hand (2027-01-02)
 
 ## Built
-Passkeys moved from Account to the Menu (web /passkeys, mobile /passkeys). Adding one needs the current password OR a sign-in from the last 10 minutes, so Google accounts work without a password. Clearer messages.
+backend/scripts/model-smoke.ts calls every runnable model once through the same helper as the app and prints PASS or FAIL. .github/workflows/model-smoke.yml runs it by hand. Needs the repository secret ANTHROPIC_API_KEY and Anthropic credit.
 
-No SQL, no new package.
+It checks only that the request is accepted and a tool call comes back. It does not check the app's real schemas, prompts or output quality.
+
+Changed files: the two above, docs. Includes phases 39 to 41.
+
+No SQL, no new package. No screen change.
 
 ## Tested
-Syntax parse.
+The script ran once against a fake SDK (four PASS lines).
 
 ## NOT tested
-CI, build, browser, a phone. The owner saw "password not correct" on the live site before this change.
+A real model call, the workflow, typecheck, tests, CI.
+
+## Open problems
+CI result of phases 39 to 42. Result of model-smoke. One real blueprint and one real build.

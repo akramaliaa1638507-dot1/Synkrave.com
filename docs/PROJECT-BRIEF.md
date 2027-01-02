@@ -77,6 +77,8 @@ EOF
 
 If the phase has SQL, say so BEFORE the command: the SQL is run in Neon first.
 
+Repeated by the owner on 2027-01-02 (it was missed once): this applies to EVERY file the assistant hands over for the repo, without being asked. Give the full project phase ZIP, never a partial "fix" ZIP, and put the command with that ZIP's real name in the same reply. PLACE (owner, 2027-01-02): the command is the LAST thing in the final message, after the file. Text written before the file can be hidden on the owner's phone. ORDER (owner, 2027-01-02, replaces 'last'): file first, the command IMMEDIATELY after it, details after the command.
+
 ## Product decisions (2026-12-05)
 
 - **Mode A (default)** and **Mode B (Blueprint only)**. Mode B is exactly today's behaviour and must not change. Phase 9 adds a regression test for that.
@@ -165,7 +167,7 @@ Phases 7 and 8 changed no file in `backend/src`, `web-frontend` or `mobile-app` 
 Mode A is OFF unless the backend has `MODE_A_ENABLED=1` AND the user is in `MODE_A_ALLOWLIST` (user ids or emails, comma separated). With either missing, `/api/build/*` answers 404 exactly like a path that does not exist, even for people who are not signed in. Both env names are optional and nothing needs to be added in Vercel until the owner wants to try Mode A.
 The table `build_specs` must exist before Mode A is switched on: run `backend/manual-sql/2026-12-06_build_specs.sql` in Neon (one statement at a time, the file says how). Until then nothing reads it.
 Mode A routes so far: `POST /api/build/route`, `POST /api/build/spec`, `GET /api/build/spec/:id`, `POST /api/build/start`, `GET /api/build/jobs/:id`. No credits are charged yet (phase 19). `/api/build/start` works for the targets web (since phase 11), expo (since phase 14), agent (since phase 15) and automation (since phase 16). All four targets work. A website plus app spec is two jobs, one per target, one after the other (pass `target`). Also `GET /api/build/jobs/:id/file?path=` reads one generated file.
-Phase 10 added a second table file, `backend/manual-sql/2026-12-06_build_jobs.sql` (run it after the first one, same way). Phase 21 added the protection env names (all optional): `MODE_A_PAUSED`, `MODE_A_DAILY_USER_CAP_USD`, `MODE_A_DAILY_TOTAL_CAP_USD`, `MODE_A_SPEC_LIMIT`, `MODE_A_START_LIMIT`, `MODE_A_FIX_LIMIT` (see backend/.env.example). Optional backend env names, all with safe defaults: `MODE_A_MODEL_ID`, `MODE_A_SMALL_MODEL_ID`, `MODE_A_JOB_COST_CAP_USD` (default 1.5, a placeholder), `MODE_A_MAX_FIX_ATTEMPTS` (default 2, a placeholder), `MODE_A_GROUP_MAX_TOKENS` (default 8000, a placeholder).
+Phase 10 added a second table file, `backend/manual-sql/2026-12-06_build_jobs.sql` (run it after the first one, same way). Phase 21 added the protection env names (all optional): `MODE_A_PAUSED`, `MODE_A_DAILY_USER_CAP_USD`, `MODE_A_DAILY_TOTAL_CAP_USD`, `MODE_A_SPEC_LIMIT`, `MODE_A_START_LIMIT`, `MODE_A_FIX_LIMIT` (see backend/.env.example). Optional backend env names, all with safe defaults: `MODE_A_MODEL_ID`, `MODE_A_SMALL_MODEL_ID`, `MODE_A_JOB_COST_CAP_USD` (default 1.5, a placeholder), `MODE_A_MAX_FIX_ATTEMPTS` (default 2, a placeholder), `MODE_A_GROUP_MAX_TOKENS` (default 16000, a placeholder).
 
 ## Gate for phase 10 (lifted by the owner on 2026-12-06)
 
@@ -215,7 +217,8 @@ Read this first. Code delivered is not the same as tried in real use.
 
 ### Not built
 - Live preview of a build (needs Vercel Pro).
-- Choice of build model, after comparing Sonnet and Opus on the same request. Free blueprints stay on Haiku.
+- Build model: since phase 39 a build uses the model chosen for its spec (`MODE_A_MODEL_ID` overrides everyone). Sonnet and Opus are still not compared on the same request. Free blueprints stay on Haiku.
+- Blueprint and chat edit output limits were not raised in phase 39 (they feed the credit check). Raise them only if a `too_large` error shows up.
 - Mobile app release: app build, ANDROID_CERT_SHA256, APPLE_TEAM_ID, PASSKEY_ANDROID_ORIGINS, and /.well-known on synkrave.com answering without a redirect.
 - (Password reset and email confirmation in generated sites: built in phases 36 and 37, not yet tried.)
 - Screen work the owner postponed earlier (see ROADMAP.md).
@@ -224,6 +227,14 @@ Read this first. Code delivered is not the same as tried in real use.
 The Paddle transaction needs custom_data.user_id, or the webhook cannot match the account.
 
 ## Log
+
+- 2027-01-02 (phase 42): manual real model check added (workflow model-smoke). Reply order: file, command, details.
+
+- 2027-01-02 (phase 41): voice typing loop fixed on web (read only). Upload command now goes last in the reply.
+
+- 2027-01-02 (phase 40): rejected AI requests now say so instead of "try again". Nothing run.
+
+- 2027-01-02 (phase 39): newer models reject a forced tool call, so Opus, Sonnet and Fable requests would fail with a 400 (from provider docs, not seen in a live call). New backend/src/lib/tool-call.ts. Builds now use the chosen model. Full test run, typecheck and real model call NOT done. Owner repeated the upload command rule.
 
 - 2027-01-01 (phase 38): owner asked for Passkeys in the Menu, not Account, and asked how Google accounts add one.
 

@@ -1,3 +1,4 @@
+import { callForTool } from "./tool-call";
 import type Anthropic from "@anthropic-ai/sdk";
 import {
   applyBlueprintPatch,
@@ -212,14 +213,17 @@ export async function editBlueprint(input: EditBlueprintInput): Promise<EditBlue
   for (let attempt = 1; attempt <= MAX_EDIT_ATTEMPTS; attempt += 1) {
     let response: Anthropic.Message;
     try {
-      response = await anthropic.messages.create({
-        model: input.apiModelId,
-        max_tokens: PATCH_MAX_OUTPUT_TOKENS,
-        system: generation.systemPrompt,
-        messages,
-        tools: [generation.tool],
-        tool_choice: { type: "tool", name: generation.toolName },
-      });
+      response = await callForTool(
+        {
+          model: input.apiModelId,
+          max_tokens: PATCH_MAX_OUTPUT_TOKENS,
+          system: generation.systemPrompt,
+          messages,
+          tools: [generation.tool],
+          tool_choice: { type: "tool", name: generation.toolName },
+        },
+        (params) => anthropic.messages.create(params),
+      );
     } catch (error) {
       console.error("[blueprint-edit] request failed", error);
       throw attachUpstreamDetail(

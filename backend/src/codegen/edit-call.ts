@@ -1,3 +1,4 @@
+import { callForTool } from "../lib/tool-call";
 import type Anthropic from "@anthropic-ai/sdk";
 import { z } from "zod/v4";
 import { getClient } from "../lib/anthropic";
@@ -93,7 +94,7 @@ export async function callEdit(input: EditCallInput): Promise<EditCallResult> {
   const anthropic = getClient();
   let message: Anthropic.Message;
   try {
-    const stream = anthropic.messages.stream(
+    message = await callForTool(
       {
         model: input.apiModelId,
         max_tokens: input.maxTokens,
@@ -105,9 +106,8 @@ export async function callEdit(input: EditCallInput): Promise<EditCallResult> {
         tools: [buildTool()],
         tool_choice: { type: "tool", name: EMIT_EDITS_TOOL_NAME },
       },
-      { timeout: EDIT_CALL_TIMEOUT_MS, maxRetries: 0 },
+      (params) => anthropic.messages.stream(params, { timeout: EDIT_CALL_TIMEOUT_MS, maxRetries: 0 }).finalMessage(),
     );
-    message = await stream.finalMessage();
   } catch (error) {
     console.error("[build/edit] model call failed", error);
     throw attachUpstreamDetail(

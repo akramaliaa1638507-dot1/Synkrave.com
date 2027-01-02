@@ -25,7 +25,7 @@ export interface ReadableImage {
 export const MAX_READ_TEXT_CHARS = 850;
 
 /** Cap on the reply. About 850 characters of text is roughly 250 tokens, this leaves slack. */
-export const READ_MAX_OUTPUT_TOKENS = 450;
+export const READ_MAX_OUTPUT_TOKENS = 2000;
 
 /**
  * Worst case for the balance check before the call. The API scales a picture down to about
@@ -87,6 +87,7 @@ export async function readImages(params: {
     response = await anthropic.messages.create({
       model: params.apiModelId,
       max_tokens: READ_MAX_OUTPUT_TOKENS,
+      output_config: { effort: "low" },
       system: SYSTEM_PROMPT,
       messages: [{ role: "user", content }],
     });
