@@ -20,20 +20,22 @@ export function capabilityReport(spec: StoredBuildSpec): CapabilityReport {
     report.works.push("One chat agent that you run with your own AI key.");
     for (const tool of agentToolsOf(spec)) {
       const action = actionKindOf(tool);
-      if (action !== undefined) report.works.push(`${tool.name}: sends a message to your ${action} once you add your keys and switch it on`);
-      else if (toolHasOutsideEffect(tool)) report.demoOnly.push(`${tool.name}: ${tool.description} (nothing is really sent, booked or saved)`);
+      if (action !== undefined)
+        report.works.push(`${tool.name}: sends a message to your ${action} once you add your keys and switch it on`);
+      else if (toolHasOutsideEffect(tool))
+        report.demoOnly.push(`${tool.name}: ${tool.description} (nothing is really sent, booked or saved)`);
       else report.works.push(`${tool.name}: ${tool.description} (on sample data)`);
     }
     const workers = agentWorkersOf(spec);
     if (workers.length > 0) {
-      report.works.push(`A team: ${workers.map((w) => w.name).join(", ")}. Each ask costs an extra AI call on your key (up to 3 per message).`);
+      report.works.push(
+        `A team: ${workers.map((w) => w.name).join(", ")}. Each ask costs an extra AI call on your key (up to 3 per message).`,
+      );
     }
     const canRunDaily = agentToolsOf(spec).some((tool) => actionKindOf(tool) !== undefined);
     if (canRunDaily) report.works.push("Can run one task you set, once a day, and send you the result.");
     report.notSupported.push(
-      canRunDaily
-        ? "Your real data, asking your approval before sending, and run history."
-        : "Your real data and running on a schedule.",
+      canRunDaily ? "Your real data, asking your approval before sending, and run history." : "Your real data and running on a schedule.",
     );
     return report;
   }

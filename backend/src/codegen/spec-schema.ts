@@ -114,7 +114,10 @@ const agentSchema = z.strictObject({
     .max(SPEC_LIMITS.maxTools),
   guardrails: z.array(shortLine(160)).min(1).max(SPEC_LIMITS.maxGuardrails),
   /** Phase 51: only when the person asks for a team. */
-  workers: z.array(z.strictObject({ name: shortLine(40), job: shortLine(200) })).max(3).optional(),
+  workers: z
+    .array(z.strictObject({ name: shortLine(40), job: shortLine(200) }))
+    .max(3)
+    .optional(),
 });
 
 const automationSchema = z.strictObject({

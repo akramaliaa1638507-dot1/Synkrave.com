@@ -249,14 +249,16 @@ export function agentScaffold(spec: StoredBuildSpec): FileMap {
     files["vercel.json"] = AGENT_VERCEL_JSON;
     files["lib/agent-loop.ts"] = AGENT_LOOP_FILE.replace('from "@/lib/tools"', 'from "@/lib/actions"');
     files[".env.example"] = ENV_EXAMPLE + ACTION_ENV_EXAMPLE;
-    files["README.md"] += "\n## Real sending\n\nTools that send to Slack, Discord or email start as a dry run. Set the keys in `.env.example`, then `AGENT_PASSWORD` and `AGENT_LIVE=1`. Email always goes to `AGENT_EMAIL_TO`. The hourly limit is kept in one server's memory, so it is a best effort.\n\n## Daily run\n\nSet `CRON_SECRET`, `AGENT_TASK` and `AGENT_REPORT` on Vercel. It runs once a day at 09:00 UTC and uses your model credit. There is no approval step and no history; see the Vercel logs.\n";
+    files["README.md"] +=
+      "\n## Real sending\n\nTools that send to Slack, Discord or email start as a dry run. Set the keys in `.env.example`, then `AGENT_PASSWORD` and `AGENT_LIVE=1`. Email always goes to `AGENT_EMAIL_TO`. The hourly limit is kept in one server's memory, so it is a best effort.\n\n## Daily run\n\nSet `CRON_SECRET`, `AGENT_TASK` and `AGENT_REPORT` on Vercel. It runs once a day at 09:00 UTC and uses your model credit. There is no approval step and no history; see the Vercel logs.\n";
   }
   const workers = agentWorkersOf(spec);
   if (workers.length > 0) {
     const toolsFrom = actions.length > 0 ? "@/lib/actions" : "@/lib/tools";
     files["lib/team.ts"] = teamFile(workers, toolsFrom);
     files["lib/agent-loop.ts"] = AGENT_LOOP_FILE.replace('from "@/lib/tools"', 'from "@/lib/team"');
-    files["README.md"] += "\n## Team\n\nThe agent can ask its teammates (`lib/team.ts`). Each ask is an extra AI call on your key: up to 3 extra per message.\n";
+    files["README.md"] +=
+      "\n## Team\n\nThe agent can ask its teammates (`lib/team.ts`). Each ask is an extra AI call on your key: up to 3 extra per message.\n";
   }
   return files;
 }

@@ -183,7 +183,14 @@ router.post(
     });
 
     res.setHeader("Cache-Control", "no-store");
-    res.json({ success: true, id: row.id, kind, targets: buildTargetsForKind(kind), spec: generated.spec, capabilities: capabilityReport(generated.spec) });
+    res.json({
+      success: true,
+      id: row.id,
+      kind,
+      targets: buildTargetsForKind(kind),
+      spec: generated.spec,
+      capabilities: capabilityReport(generated.spec),
+    });
   }),
 );
 
