@@ -21,8 +21,8 @@ export default function Page() {
       </Section>
       <Section title="Cancelling">
         <p>
-          You can cancel at any time from the Account screen, by emailing us, or through the link in your Paddle receipt. Cancelling stops the next renewal, and you
-          keep paid access until the end of the period you already paid for.
+          You can cancel at any time from the Account screen, by emailing us, or through the link in your Paddle receipt. Cancelling stops
+          the next renewal, and you keep paid access until the end of the period you already paid for.
         </p>
       </Section>
     </LegalPage>

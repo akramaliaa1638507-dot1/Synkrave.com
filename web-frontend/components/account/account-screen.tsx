@@ -81,13 +81,13 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         <p className="text-xl font-bold">{priceOf(user.plan)}</p>
         <p className="text-sm text-muted-foreground">{limitOf(user.plan)}</p>
         <div className={cn("mt-1 flex items-center gap-2", isFree && "flex-col items-stretch")}>
-        <Button asChild variant={isFree ? "default" : "outline"} className={cn("h-10", !isFree && "w-fit text-brand")}>
-          <Link href={APP_LINKS.plans}>
-            {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
-            {isFree ? "Upgrade" : "Manage plan"}
-          </Link>
-        </Button>
-        {!isFree && <CancelPlan />}
+          <Button asChild variant={isFree ? "default" : "outline"} className={cn("h-10", !isFree && "w-fit text-brand")}>
+            <Link href={APP_LINKS.plans}>
+              {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
+              {isFree ? "Upgrade" : "Manage plan"}
+            </Link>
+          </Button>
+          {!isFree && <CancelPlan />}
         </div>
       </section>
 
