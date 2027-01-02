@@ -90,6 +90,15 @@ const idParamSchema = z.object({ id: z.uuid() });
 
 registerBuiltinGenerators();
 
+/** The most this build may spend: the cap of the model it will really run on, not of the dearest one. */
+async function startWorstCaseMicroUsd(req: Request): Promise<number> {
+  const { user } = getAuth(req);
+  const specId = z.uuid().safeParse(req.body?.specId);
+  const spec = specId.success ? await getBuildSpecForUser(user.id, specId.data) : undefined;
+  const model = spec === undefined ? undefined : resolveBuildModel(process.env, { modelId: spec.model, tier: user.tier });
+  return jobCostCapMicroUsd(process.env, model?.id);
+}
+
 /** Fails builds that never finished, and alerts when it finds any (phase 21): a stuck build means something broke. */
 async function failStuckJobsAndReport(userId: string): Promise<void> {
   const stuck = await failStaleBuildJobs(userId);
@@ -213,7 +222,7 @@ router.post(
   pauseGate,
   buildStartLimiter,
   generateLimiter,
-  dailySpendGate(() => jobCostCapMicroUsd()),
+  dailySpendGate(startWorstCaseMicroUsd),
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const input = parseBody(startSchema, req.body);
@@ -241,7 +250,7 @@ router.post(
     // Charging (phase 19, part 2). Off unless MODE_A_CHARGING is on: then nothing below this block runs.
     const charging = isChargingEnabled();
     if (charging) {
-      const ceiling = ceilingFor("build", pricingFor(user.tier));
+      const ceiling = ceilingFor("build", pricingFor(user.tier), model.id);
       await reconcileCharges(user.id);
       if (!(await canAfford(user.id, ceiling))) {
         throw new HttpError(
@@ -265,7 +274,7 @@ router.post(
 
     if (charging) {
       const pricing = pricingFor(user.tier);
-      const ceiling = ceilingFor("build", pricing);
+      const ceiling = ceilingFor("build", pricing, model.id);
       try {
         await reserveCredits({ userId: user.id, jobId, kind: "build", credits: ceiling, pricing });
       } catch (error) {

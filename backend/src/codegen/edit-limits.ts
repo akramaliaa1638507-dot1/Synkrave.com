@@ -35,8 +35,14 @@ function positive(raw: string | undefined): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-export function editCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env): number {
-  const usd = Math.min(positive(env.MODE_A_EDIT_COST_CAP_USD) ?? DEFAULT_EDIT_COST_CAP_USD, MAX_EDIT_COST_CAP_USD);
+/** Per model defaults (phase 47b), same reason as the build caps: a repaired Opus fix could pass 0.25. Guesses. */
+export const MODEL_EDIT_COST_CAP_USD: Readonly<Record<string, number>> = {
+  "claude-opus-5.6": 0.5,
+};
+
+export function editCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env, modelId?: string): number {
+  const byModel = modelId === undefined ? undefined : MODEL_EDIT_COST_CAP_USD[modelId];
+  const usd = Math.min(positive(env.MODE_A_EDIT_COST_CAP_USD) ?? byModel ?? DEFAULT_EDIT_COST_CAP_USD, MAX_EDIT_COST_CAP_USD);
   return Math.round(usd * 1_000_000);
 }
 

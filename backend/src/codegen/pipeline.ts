@@ -52,7 +52,7 @@ export async function createBuildJob(input: { userId: string; specId: string; ta
       stage: "queued",
       model: input.model,
       maxFixAttempts: maxFixAttempts(),
-      costCapMicroUsd: jobCostCapMicroUsd(),
+      costCapMicroUsd: jobCostCapMicroUsd(process.env, input.model),
     })
     .returning();
   if (row === undefined) {

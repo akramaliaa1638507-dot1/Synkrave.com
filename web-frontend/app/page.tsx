@@ -7,7 +7,7 @@ import { SESSION_COOKIE_NAME } from "@/lib/session-hint";
 import { SITE_DESCRIPTION } from "@/lib/site";
 
 export const metadata: Metadata = {
-  title: { absolute: "Synkrave: turn a prompt into a blueprint" },
+  title: { absolute: "Synkrave: AI blueprints and starter code from a prompt" },
   description: SITE_DESCRIPTION,
   alternates: { canonical: "/" },
 };

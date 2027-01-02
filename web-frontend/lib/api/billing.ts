@@ -37,3 +37,16 @@ export function previewUpgrade(tier: UpgradeTier): Promise<UpgradePreview> {
 export async function confirmUpgrade(tier: UpgradeTier): Promise<void> {
   await apiFetch<{ success: true }>("/api/billing/change", { method: "POST", body: { tier } });
 }
+
+export interface SubscriptionState {
+  canCancel: boolean;
+  endsAt: string | null;
+}
+
+export function fetchSubscription(signal?: AbortSignal): Promise<SubscriptionState> {
+  return apiFetch<SubscriptionState>("/api/billing/subscription", { signal });
+}
+
+export async function cancelSubscription(): Promise<void> {
+  await apiFetch<{ success: true }>("/api/billing/cancel", { method: "POST", body: {} });
+}

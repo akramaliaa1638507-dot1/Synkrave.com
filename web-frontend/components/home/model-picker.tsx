@@ -9,7 +9,6 @@ import { cn } from "@/lib/utils";
 
 /** One line under each model name. A model missing here just shows no line. */
 const DESCRIPTIONS: Record<string, string> = {
-  "claude-fable-5.2": "For your toughest projects. Uses the most credits",
   "claude-opus-5.6": "For complex, detailed builds",
   "claude-sonnet-5.6": "Good quality, fewer credits",
   "claude-haiku-5.5": "Fastest, lowest credit use",

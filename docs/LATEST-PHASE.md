@@ -1,19 +1,13 @@
-# LATEST PHASE: 42, real model check, run by hand (2027-01-02)
+# LATEST PHASE: 47e, CI fix for the daily spend limit (2027-01-02)
 
 ## Built
-backend/scripts/model-smoke.ts calls every runnable model once through the same helper as the app and prints PASS or FAIL. .github/workflows/model-smoke.yml runs it by hand. Needs the repository secret ANTHROPIC_API_KEY and Anthropic credit.
-
-It checks only that the request is accepted and a tool call comes back. It does not check the app's real schemas, prompts or output quality.
-
-Changed files: the two above, docs. Includes phases 39 to 41.
-
-No SQL, no new package. No screen change.
+CI failed one test (713 passed, 1 failed). Cause: phase 44 made the daily limit assume the dearest model for every run. Now it uses the cap of the model that will run.
+Changed: codegen/guard-gates.ts, limits.ts, edit-limits.ts, routes/build.ts, buildEdits.ts, docs.
 
 ## Tested
-The script ran once against a fake SDK (four PASS lines).
+Syntax check only.
 
 ## NOT tested
-A real model call, the workflow, typecheck, tests, CI.
+The tests themselves. CI must confirm.
 
-## Open problems
-CI result of phases 39 to 42. Result of model-smoke. One real blueprint and one real build.
+Phase 47e complete. Only 48 (owner test) and 49 (go live) remain.

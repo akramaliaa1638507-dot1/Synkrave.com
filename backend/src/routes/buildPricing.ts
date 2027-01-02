@@ -1,10 +1,11 @@
 import { Router, type Request, type RequestHandler, type Response } from "express";
 import { creditsForMicroUsd } from "../codegen/build-pricing";
+import { pricingFor } from "../codegen/charge-store";
+import { MODELS, modelAllowedFor } from "../config/models";
 import { editCostCapMicroUsd, maxEditsPerJob } from "../codegen/edit-limits";
 import { isChargingEnabled } from "../codegen/charging-flag";
 import { isModeAAllowedFor, isModeAEnabled } from "../codegen/flags";
 import { jobCostCapMicroUsd } from "../codegen/limits";
-import { PROFIT_MARGIN_MULTIPLIER, getUsdPerCreditForTier } from "../lib/edit-pricing";
 import { asyncHandler } from "../lib/http";
 import { getAuth, requireAuth } from "../middleware/auth";
 import { generateStatusLimiter } from "../middleware/rateLimit";
@@ -46,7 +47,14 @@ router.get(
   generateStatusLimiter,
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
-    const pricing = { margin: PROFIT_MARGIN_MULTIPLIER, usdPerCredit: getUsdPerCreditForTier(user.tier) };
+    const pricing = pricingFor(user.tier);
+    // The most expensive model this plan may pick, so "at most" stays true whatever the person chooses.
+    const highestCap = Math.max(
+      ...MODELS.filter((m) => modelAllowedFor(m.id, user.tier)).map((m) => jobCostCapMicroUsd(process.env, m.id)),
+    );
+    const highestFixCap = Math.max(
+      ...MODELS.filter((m) => modelAllowedFor(m.id, user.tier)).map((m) => editCostCapMicroUsd(process.env, m.id)),
+    );
     res.setHeader("Cache-Control", "private, no-store");
     res.json({
       success: true,
@@ -57,8 +65,8 @@ router.get(
         : "These are the most a run can ever cost. A typical run costs less. Nobody is charged yet.",
       margin: pricing.margin,
       usdPerCredit: pricing.usdPerCredit,
-      maxCreditsPerBuild: creditsForMicroUsd(jobCostCapMicroUsd(), pricing),
-      maxCreditsPerFix: creditsForMicroUsd(editCostCapMicroUsd(), pricing),
+      maxCreditsPerBuild: creditsForMicroUsd(highestCap, pricing),
+      maxCreditsPerFix: creditsForMicroUsd(highestFixCap, pricing),
       maxFixesPerBuild: maxEditsPerJob(),
     });
   }),

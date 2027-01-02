@@ -99,6 +99,15 @@ function respond(res: Response, result: DecisionResult): void {
   res.json({ success: true, edit: present(result.edit), changes: result.changes });
 }
 
+/** The most this fix may spend: the cap of the model it will really run on. */
+async function fixWorstCaseMicroUsd(req: Request): Promise<number> {
+  const { user } = getAuth(req);
+  const jobId = z.uuid().safeParse(req.params.id);
+  const job = jobId.success ? await loadJobFor(user.id, jobId.data) : undefined;
+  const model = job === undefined ? undefined : resolveSmallEditModel(process.env, { modelId: job.model, tier: user.tier });
+  return editCostCapMicroUsd(process.env, model?.id);
+}
+
 async function ownedJob(userId: string, jobId: string) {
   const job = await loadJobFor(userId, jobId);
   if (job === undefined) throw new HttpError(404, "not_found", "That build doesn't exist.");
@@ -113,7 +122,7 @@ router.post(
   pauseGate,
   buildFixLimiter,
   generateLimiter,
-  dailySpendGate(() => editCostCapMicroUsd()),
+  dailySpendGate(fixWorstCaseMicroUsd),
   asyncHandler(async (req: Request, res: Response) => {
     const { user } = getAuth(req);
     const { id } = parseBody(jobParams, req.params);
@@ -140,7 +149,7 @@ router.post(
     let chargeId: string | undefined;
     if (isChargingEnabled()) {
       const pricing = pricingFor(user.tier);
-      const ceiling = ceilingFor("fix", pricing);
+      const ceiling = ceilingFor("fix", pricing, model.id);
       if (!(await canAfford(user.id, ceiling))) {
         throw new HttpError(
           402,
@@ -176,7 +185,7 @@ router.post(
         model: { apiModelId: model.apiModelId, rates: model.rates },
         generator: getGenerator(target),
         maxTokens: editMaxTokens(),
-        capMicroUsd: editCostCapMicroUsd(),
+        capMicroUsd: editCostCapMicroUsd(process.env, model.id),
         call: callEdit,
       });
 

@@ -32,7 +32,7 @@ const PRIMARY_BUTTON =
 const OUTLINE_BUTTON =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg border px-5 text-sm font-medium transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
 const QUIET_LINK =
-  "inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 const STEPS = [
   {
@@ -45,7 +45,7 @@ const STEPS = [
   },
   {
     title: "Change it, then take it",
-    text: "Ask for changes in plain language. When it looks right, download the files or push them to your own GitHub or Bitbucket.",
+    text: "Ask for changes in plain language. When it looks right, download the files or push them to your own GitHub or Bitbucket. Paid plans can also build starter code from your description.",
   },
 ] as const;
 
@@ -106,11 +106,15 @@ const PLAN_LIST = [
 const FAQ = [
   {
     q: "What is a blueprint?",
-    a: "A structured plan for something you want to build. It is not a finished product. For a website it lists pages, sections, forms and a content plan. For an automation it lists triggers, steps and error handling.",
+    a: "A structured plan for something you want to build. A blueprint is a plan, not a finished product. For a website it lists pages, sections, forms and a content plan. For an automation it lists triggers, steps and error handling.",
+  },
+  {
+    q: "Can Synkrave write the code too?",
+    a: "Paid plans can build starter code for a website, mobile app, AI agent or automation. This is in beta. Generated code can have errors or security gaps, so review and test it before real use. You run it with your own accounts and keys.",
   },
   {
     q: "How do credits work?",
-    a: "Each generation or edit uses credits based on its size, so a small change costs less than a large blueprint. Paid plans add credits every month. Your remaining credits are always shown in the app.",
+    a: "Each generation, edit or build uses credits based on its size, so a small change costs less than a large blueprint. A build holds its maximum when it starts and returns what it did not use. Paid plans add credits every month. Your remaining credits are always shown in the app.",
   },
   {
     q: "Is there a free plan?",
@@ -284,12 +288,12 @@ export function Landing() {
             <a href="#pricing" className={`${QUIET_LINK} hidden sm:inline-flex`}>
               Pricing
             </a>
-            <Link href="/signin" className={QUIET_LINK}>
+            <Link href="/signin" className={`${QUIET_LINK} inline-flex`}>
               Sign in
             </Link>
             <Link
               href="/signin"
-              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 whitespace-nowrap inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
             >
               Get started
             </Link>
@@ -301,13 +305,14 @@ export function Landing() {
         <section className="border-b" style={GRID_BG}>
           <div className="mx-auto grid w-full max-w-5xl items-center gap-8 px-5 pt-10 pb-12 lg:grid-cols-[1fr_1.05fr] lg:py-20">
             <div>
-              <p className="font-mono text-xs tracking-[0.12em] text-brand">AI BLUEPRINT PLANNER</p>
+              <p className="font-mono text-xs tracking-[0.12em] text-brand">AI BLUEPRINT AND CODE BUILDER</p>
               <h1 className="mt-3 text-[34px] leading-[1.05] font-semibold tracking-tight text-balance sm:text-6xl">
                 Turn a rough idea into a build-ready plan.
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, web
-                platform, mobile app, automation or AI agent. Change it, then download it or push it to your own repository.
+                platform, mobile app, automation or AI agent. Change it, then download it or push it to your own repository. Paid plans can
+                also build starter code (beta).
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link href="/signin" className={PRIMARY_BUTTON}>

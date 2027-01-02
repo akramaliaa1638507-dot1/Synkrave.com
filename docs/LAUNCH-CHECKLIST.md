@@ -11,10 +11,13 @@ Important: there is no allowlist any more. `MODE_A_ENABLED=1` opens builds to EV
 ## 1. Code and database
 - [ ] Neon: the Mode A tables exist (backend/manual-sql/2026-12-12_mode_a_all_in_one.sql).
 - [ ] Neon: backend/manual-sql/2026-12-30_paddle.sql, one statement at a time, BEFORE deploying phase 25 or later.
+- [ ] Neon: backend/manual-sql/2026-12-30_plan_change.sql, BEFORE deploying the code that uses it.
+- [ ] Neon: backend/manual-sql/2026-12-31_passkeys.sql.
 - [ ] CI green (look at ci-ok).
 
 ## 2. Test deployment with its own database, Paddle sandbox
 Never put sandbox keys on the site real people use: a test card would give real credits.
+- [ ] The Paddle API key has the subscription.write permission (needed for the Cancel plan button).
 - [ ] Sandbox prices, API key, client token, default payment link /pay, notification URL /api/webhooks/paddle.
 - [ ] Sign up and verify the email.
 - [ ] Buy Starter. The plan and 300 credits appear.

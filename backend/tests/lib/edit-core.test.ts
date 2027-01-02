@@ -162,6 +162,8 @@ describe("prompt", () => {
 describe("limits", () => {
   it("uses safe defaults, reads the environment, and ignores values above the ceiling", () => {
     expect(editCostCapMicroUsd({})).toBe(250_000);
+    expect(editCostCapMicroUsd({}, "claude-opus-5.6")).toBe(500_000);
+    expect(editCostCapMicroUsd({ MODE_A_EDIT_COST_CAP_USD: "0.5" }, "claude-opus-5.6")).toBe(500_000);
     expect(editCostCapMicroUsd({ MODE_A_EDIT_COST_CAP_USD: "0.5" })).toBe(500_000);
     expect(editCostCapMicroUsd({ MODE_A_EDIT_COST_CAP_USD: "999" })).toBe(2_000_000);
     expect(editCostCapMicroUsd({ MODE_A_EDIT_COST_CAP_USD: "abc" })).toBe(250_000);

@@ -35,8 +35,18 @@ function positive(raw: string | undefined): number | undefined {
   return Number.isFinite(n) && n > 0 ? n : undefined;
 }
 
-export function jobCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env): number {
-  const usd = Math.min(positive(env.MODE_A_JOB_COST_CAP_USD) ?? DEFAULT_JOB_COST_CAP_USD, MAX_JOB_COST_CAP_USD);
+/**
+ * Per model defaults (phase 44): one cap for every model stopped expensive models midway.
+ * Guesses until real builds are measured (phase 48). Other models keep DEFAULT_JOB_COST_CAP_USD.
+ */
+export const MODEL_JOB_COST_CAP_USD: Readonly<Record<string, number>> = {
+  "claude-opus-5.6": 2.5,
+};
+
+/** MODE_A_JOB_COST_CAP_USD, when set, applies to every model. */
+export function jobCostCapMicroUsd(env: NodeJS.ProcessEnv = process.env, modelId?: string): number {
+  const byModel = modelId === undefined ? undefined : MODEL_JOB_COST_CAP_USD[modelId];
+  const usd = Math.min(positive(env.MODE_A_JOB_COST_CAP_USD) ?? byModel ?? DEFAULT_JOB_COST_CAP_USD, MAX_JOB_COST_CAP_USD);
   return Math.round(usd * 1_000_000);
 }
 
