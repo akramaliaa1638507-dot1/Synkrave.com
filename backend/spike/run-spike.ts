@@ -14,6 +14,7 @@
  *   SPIKE_MAX_TOKENS  output cap per call, default 24000.
  *   SPIKE_OUT         output folder, default spike-out.
  */
+import { callForTool } from "../src/lib/tool-call";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { costUsd, findRates, SPIKE_RATES, type SpikeRates, type UsageNumbers } from "./rates";
@@ -116,15 +117,14 @@ async function callModel(job: SpikeJob, model: string, maxTokens: number): Promi
   const { default: Anthropic } = await import("@anthropic-ai/sdk");
   const client = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY, timeout: 600_000, maxRetries: 0 });
   try {
-    const stream = client.messages.stream({
+    const message = await callForTool({
       model,
       max_tokens: maxTokens,
       system: [{ type: "text", text: job.system, cache_control: { type: "ephemeral" } }],
       tools: [EMIT_FILES_TOOL],
       tool_choice: { type: "tool", name: "emit_files" },
       messages: [{ role: "user", content: job.userPrompt }],
-    });
-    const message = await stream.finalMessage();
+    }, (params) => client.messages.stream(params).finalMessage());
     const usage: UsageNumbers = {
       inputTokens: message.usage.input_tokens,
       outputTokens: message.usage.output_tokens,

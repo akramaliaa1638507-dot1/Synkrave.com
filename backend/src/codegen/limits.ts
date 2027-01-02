@@ -13,7 +13,7 @@
  */
 export const DEFAULT_JOB_COST_CAP_USD = 1.5;
 export const DEFAULT_MAX_FIX_ATTEMPTS = 2;
-export const DEFAULT_GROUP_MAX_TOKENS = 8000;
+export const DEFAULT_GROUP_MAX_TOKENS = 16_000;
 
 /** Hard ceilings: an environment value above these is ignored, so a typo cannot remove the protection. */
 export const MAX_JOB_COST_CAP_USD = 20;

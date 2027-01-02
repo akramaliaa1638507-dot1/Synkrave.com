@@ -125,7 +125,7 @@ router.post(
     const job = await ownedJob(user.id, id);
     if (job.status !== "completed") throw new HttpError(409, "job_not_ready", "Only a finished build can be changed.");
     const target = job.target as BuildTarget;
-    const model = resolveSmallEditModel();
+    const model = resolveSmallEditModel(process.env, { modelId: job.model, tier: user.tier });
     if (model === undefined) throw new HttpError(503, "model_unavailable", "The AI engine for fixes isn't available right now.");
     if ((await countEdits(job.id)) >= maxEditsPerJob()) {
       throw new HttpError(429, "edit_limit_reached", "This build has used all of its fixes. Start a new build for bigger changes.");

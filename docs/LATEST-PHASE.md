@@ -1,12 +1,20 @@
-# LATEST PHASE: 38, passkeys in the menu, Google accounts (2027-01-01)
+# LATEST PHASE: 39, AI calls work with the newer models (2027-01-02)
 
 ## Built
-Passkeys moved from Account to the Menu (web /passkeys, mobile /passkeys). Adding one needs the current password OR a sign-in from the last 10 minutes, so Google accounts work without a password. Clearer messages.
+1. Forced tool calls replaced for models that reject them (backend/src/lib/tool-call.ts). Haiku 5.5 is unchanged.
+2. Build and fix use the person's chosen model. `MODE_A_MODEL_ID`, when set, overrides everyone.
+3. Token limits: build group 16000, build spec 10000, photo reading 2000, helper 1500. Photo reading and helper use low effort.
+4. The spike script uses the same helper.
 
-No SQL, no new package.
+Changed files: backend/src/lib/{tool-call,anthropic,blueprint-edit,read-images}.ts, backend/src/codegen/{edit-call,group-call,limits,models,spec-generate}.ts, backend/src/config/helper-knowledge.ts, backend/src/routes/{build,buildEdits,helper-chat}.ts, backend/spike/run-spike.ts, backend/tests/lib/tool-call.test.ts, docs.
+
+No SQL, no new package. No screen change.
 
 ## Tested
-Syntax parse.
+Helper logic with a fake model answer. Syntax check of changed backend/src files.
 
 ## NOT tested
-CI, build, browser, a phone. The owner saw "password not correct" on the live site before this change.
+Vitest, a reliable typecheck, CI, a real model call, browser, phone.
+
+## Open problems
+Blueprint and chat edit output limits unchanged. A higher build group limit can reach `cost_cap_reached` sooner on expensive models.

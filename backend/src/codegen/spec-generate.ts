@@ -1,3 +1,4 @@
+import { callForTool } from "../lib/tool-call";
 import type Anthropic from "@anthropic-ai/sdk";
 import { attachUpstreamDetail } from "../lib/failure-detail";
 import { getClient } from "../lib/anthropic";
@@ -15,7 +16,7 @@ import { validateBuildSpec, type BuildSpecKind, type StoredBuildSpec } from "./s
  * roughly 3,000 to 4,000 tokens, so 6,000 leaves room. If runs report spec_too_large, phase 8's
  * measured numbers decide the new cap.
  */
-export const SPEC_MAX_OUTPUT_TOKENS = 6000;
+export const SPEC_MAX_OUTPUT_TOKENS = 10_000;
 
 export class BuildSpecError extends HttpError {
   readonly inputTokens: number;
@@ -49,14 +50,17 @@ export async function generateBuildSpec(apiModelId: string, prompt: string, kind
 
   let response: Anthropic.Message;
   try {
-    response = await anthropic.messages.create({
-      model: apiModelId,
-      max_tokens: SPEC_MAX_OUTPUT_TOKENS,
-      system: generation.systemPrompt,
-      messages: [{ role: "user", content: prompt }],
-      tools: [generation.tool],
-      tool_choice: { type: "tool", name: generation.toolName },
-    });
+    response = await callForTool(
+      {
+        model: apiModelId,
+        max_tokens: SPEC_MAX_OUTPUT_TOKENS,
+        system: generation.systemPrompt,
+        messages: [{ role: "user", content: prompt }],
+        tools: [generation.tool],
+        tool_choice: { type: "tool", name: generation.toolName },
+      },
+      (params) => anthropic.messages.create(params),
+  );
   } catch (error) {
     console.error("[build-spec] request failed", error);
     throw attachUpstreamDetail(
