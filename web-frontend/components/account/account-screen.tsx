@@ -48,8 +48,8 @@ export function AccountScreen({ user }: { user: AuthUser }) {
   };
 
   return (
-    <div className="flex min-h-full flex-col gap-3">
-      <div className="relative flex h-10 items-center justify-center">
+    <div className="flex min-h-full flex-col gap-2">
+      <div className="relative flex h-9 shrink-0 items-center justify-center">
         <Link
           href="/"
           aria-label="Back"
@@ -61,15 +61,15 @@ export function AccountScreen({ user }: { user: AuthUser }) {
       </div>
 
       <div className="flex items-center gap-3.5">
-        <UserAvatar user={user} className={cn("size-14 text-lg", tierBadgeClass(user.tier).split(" ")[0])} />
+        <UserAvatar user={user} className={cn("size-12 text-base", tierBadgeClass(user.tier).split(" ")[0])} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-[21px] font-bold">{displayName}</p>
-          <p className="truncate text-[15px] text-muted-foreground">{user.email}</p>
+          <p className="truncate text-[18px] font-bold">{displayName}</p>
+          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
           {user.role === "admin" && <p className="mt-0.5 text-[10px] font-bold tracking-[0.16em] text-brand">ADMIN</p>}
         </div>
       </div>
 
-      <section className="flex flex-col gap-1.5 rounded-2xl border bg-card px-4 py-4">
+      <section className="flex flex-col gap-1 rounded-2xl border bg-card px-4 py-2.5">
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">CURRENT PLAN</p>
           <span
@@ -78,20 +78,20 @@ export function AccountScreen({ user }: { user: AuthUser }) {
             {user.plan.name}
           </span>
         </div>
-        <p className="text-2xl font-bold">{priceOf(user.plan)}</p>
-        <p className="text-[15px] text-muted-foreground">{limitOf(user.plan)}</p>
-        <div className={cn("mt-2 flex items-center gap-2", isFree && "flex-col items-stretch")}>
-          <Button asChild variant={isFree ? "default" : "outline"} className={cn("h-11", !isFree && "w-fit text-brand")}>
-            <Link href={APP_LINKS.plans}>
-              {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
-              {isFree ? "Upgrade" : "Manage plan"}
-            </Link>
-          </Button>
-          {!isFree && <CancelPlan />}
+        <p className="text-xl font-bold">{priceOf(user.plan)}</p>
+        <p className="text-sm text-muted-foreground">{limitOf(user.plan)}</p>
+        <div className={cn("mt-1 flex items-center gap-2", isFree && "flex-col items-stretch")}>
+        <Button asChild variant={isFree ? "default" : "outline"} className={cn("h-10", !isFree && "w-fit text-brand")}>
+          <Link href={APP_LINKS.plans}>
+            {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
+            {isFree ? "Upgrade" : "Manage plan"}
+          </Link>
+        </Button>
+        {!isFree && <CancelPlan />}
         </div>
       </section>
 
-      <section className="flex flex-1 flex-col rounded-2xl border bg-card p-2 [&>*]:flex-1 [&>*]:text-base">
+      <section className="flex flex-1 flex-col rounded-2xl border bg-card p-1 [&>*]:min-h-9 [&>*]:flex-1 [&>*]:text-[15px]">
         <AccountRow
           icon={<LifeBuoy aria-hidden="true" className="size-[17px]" />}
           label="Contact support"
@@ -117,8 +117,11 @@ export function AccountScreen({ user }: { user: AuthUser }) {
       {feedbackOpen && <FeedbackForm onClose={() => setFeedbackOpen(false)} />}
 
       <section className="flex flex-col gap-1">
-        <p className="text-[11px] font-semibold tracking-[0.18em] text-destructive">DANGER ZONE</p>
-        <Button variant="outline" onClick={openDelete} className="h-12 w-full border-destructive text-destructive hover:text-destructive">
+        <Button
+          variant="outline"
+          onClick={openDelete}
+          className="h-11 w-full shrink-0 border-destructive text-destructive hover:text-destructive"
+        >
           <Trash2 aria-hidden="true" className="size-4" />
           Delete account
         </Button>

@@ -21,7 +21,7 @@ export function BottomTabBar({ active }: { active: Tab }) {
   const [menuOpen, setMenuOpen] = useState(false);
 
   const tabs: { key: Tab; label: string; icon: keyof typeof Feather.glyphMap; go?: () => void }[] = [
-    { key: "create", label: "Create", icon: "star", go: () => router.replace("/") },
+    { key: "create", label: "Home", icon: "home", go: () => router.replace("/") },
     { key: "projects", label: "Projects", icon: "folder", go: () => router.replace("/projects") },
     { key: "account", label: "Account", icon: "user", go: () => router.replace("/account") },
     { key: "menu", label: "Menu", icon: "menu", go: () => setMenuOpen(true) },

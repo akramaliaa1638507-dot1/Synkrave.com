@@ -268,7 +268,6 @@ export default function AccountScreen() {
         {/* Destructive — separated by extra space and a distinct red style, deliberately the
             last thing on the screen, so it can't be hit by habit right after a routine action. */}
         <View style={styles.dangerZone}>
-          <Text style={[styles.sectionLabel, { color: colors.mutedForeground }]}>DANGER ZONE</Text>
           <Pressable
             accessibilityRole="button"
             onPress={openDeleteModal}
@@ -400,7 +399,7 @@ function MenuRow({
 }
 
 const styles = StyleSheet.create({
-  container: { flexGrow: 1, justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 12, gap: 12 },
+  container: { flexGrow: 1, justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 8, gap: 8 },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { fontSize: 17, fontWeight: "600" },
 
@@ -410,7 +409,7 @@ const styles = StyleSheet.create({
   email: { fontFamily: "Inter_400Regular", fontSize: 14 },
   adminTag: { fontFamily: "Inter_700Bold", fontSize: 10, letterSpacing: 1.6, marginTop: 2 },
 
-  card: { borderWidth: 1, borderRadius: 16, padding: 16, gap: 4 },
+  card: { borderWidth: 1, borderRadius: 16, padding: 12, gap: 2 },
   sectionLabel: { fontFamily: "Inter_600SemiBold", fontSize: 11, letterSpacing: 1.8 },
   planTop: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   tierBadge: { borderWidth: 1, borderRadius: 10, paddingHorizontal: 9, paddingVertical: 3 },

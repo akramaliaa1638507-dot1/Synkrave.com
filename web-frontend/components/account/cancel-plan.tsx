@@ -27,7 +27,7 @@ export function CancelPlan() {
 
   return (
     <>
-      <Button variant="outline" className="h-11 text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
+      <Button variant="outline" className="h-10 text-destructive hover:text-destructive" onClick={() => setOpen(true)}>
         Cancel plan
       </Button>
       <Sheet open={open} onOpenChange={setOpen} title="Cancel your subscription?">
