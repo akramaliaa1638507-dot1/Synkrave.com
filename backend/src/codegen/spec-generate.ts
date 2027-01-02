@@ -60,7 +60,7 @@ export async function generateBuildSpec(apiModelId: string, prompt: string, kind
         tool_choice: { type: "tool", name: generation.toolName },
       },
       (params) => anthropic.messages.create(params),
-    );
+  );
   } catch (error) {
     console.error("[build-spec] request failed", error);
     throw attachUpstreamDetail(

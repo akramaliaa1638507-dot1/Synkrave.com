@@ -77,7 +77,7 @@ EOF
 
 If the phase has SQL, say so BEFORE the command: the SQL is run in Neon first.
 
-Repeated by the owner on 2027-01-02 (it was missed once): this applies to EVERY file the assistant hands over for the repo, without being asked. Give the full project phase ZIP, never a partial "fix" ZIP, and put the command with that ZIP's real name in the same reply.
+Repeated by the owner on 2027-01-02 (it was missed once): this applies to EVERY file the assistant hands over for the repo, without being asked. Give the full project phase ZIP, never a partial "fix" ZIP, and put the command with that ZIP's real name in the same reply. PLACE (owner, 2027-01-02): the command is the LAST thing in the final message, after the file. Text written before the file can be hidden on the owner's phone.
 
 ## Product decisions (2026-12-05)
 
@@ -227,6 +227,8 @@ Read this first. Code delivered is not the same as tried in real use.
 The Paddle transaction needs custom_data.user_id, or the webhook cannot match the account.
 
 ## Log
+
+- 2027-01-02 (phase 41): voice typing loop fixed on web (read only). Upload command now goes last in the reply.
 
 - 2027-01-02 (phase 40): rejected AI requests now say so instead of "try again". Nothing run.
 

@@ -1,17 +1,17 @@
-# LATEST PHASE: 40, honest message when the AI rejects a request (2027-01-02)
+# LATEST PHASE: 41, voice typing no longer loops to a server that is off (2027-01-02)
 
 ## Built
-When the provider answers 400, 401, 403 or 404, the person no longer sees "couldn't be reached, try again". They see that the request was rejected and a retry will not help yet. Busy or server errors (429, 5xx) are unchanged. Error codes and admin details are unchanged.
+When the server says voice typing is off (voice_unavailable), the page remembers that until it is reloaded. The next phone failure then shows the "check the Google app" message and does not switch to the server again. Web only: the mobile app has no server voice path found in its code.
 
-Changed files: backend/src/lib/failure-detail.ts, backend/tests/lib/rejected-request.test.ts, docs. Includes all of phase 39.
+Changed files: web-frontend/hooks/use-voice-input.ts, docs. Includes phases 39 and 40.
 
-No SQL, no new package. No screen change.
+No SQL, no new package. No layout change.
 
 ## Tested
-Syntax check.
+Read only.
 
 ## NOT tested
-Vitest, typecheck, CI, a real model call. Phase 39 is also not confirmed in CI.
+Lint, typecheck, tests, CI, browser, phone.
 
 ## Open problems
-CI result of phases 39 and 40. One real blueprint and one real build with a newer model.
+CI result of phases 39 to 41. One real blueprint and one real build with a newer model.
