@@ -20,6 +20,8 @@ The types (they already exist, do not rewrite them):
       http(args: { method: "GET" | "POST"; url: string; body?: unknown }): Promise<string>;
       slack(text: string): Promise<string>;
       discord(text: string): Promise<string>;
+      telegram(text: string): Promise<string>;
+      ai(prompt: string): Promise<string>;
       email(args: { to: string; subject: string; text: string }): Promise<string>;
     };
     dryRun: boolean;

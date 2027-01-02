@@ -54,9 +54,20 @@ export async function fetchBuilds(): Promise<BuildSummary[]> {
   return data.builds;
 }
 
-/** Makes the short spec (one paid AI call), then queues the build. */
-export async function startBuildFromPrompt(prompt: string, model?: string): Promise<string> {
-  const spec = (await authedJson("POST", "/api/build/spec", model === undefined ? { prompt } : { prompt, model })) as { id: string };
+export interface CapabilityReport {
+  works: string[];
+  demoOnly: string[];
+  notSupported: string[];
+}
+
+/** Makes the short spec (one paid AI call), asks the person, then queues the build. Null means they said no. */
+export async function startBuildFromPrompt(
+  prompt: string,
+  model: string | undefined,
+  confirm: (report: CapabilityReport) => Promise<boolean>,
+): Promise<string | null> {
+  const spec = (await authedJson("POST", "/api/build/spec", model === undefined ? { prompt } : { prompt, model })) as { id: string; capabilities?: CapabilityReport };
+  if (spec.capabilities !== undefined && !(await confirm(spec.capabilities))) return null;
   const job = (await authedJson("POST", "/api/build/start", { specId: spec.id })) as { jobId: string };
   return job.jobId;
 }

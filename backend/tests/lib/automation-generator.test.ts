@@ -118,6 +118,8 @@ describe("names", () => {
   it("picks a connector from the hint, then from the action, and never invents one", () => {
     expect(connectorKindOf("Slack", "x")).toBe("slack");
     expect(connectorKindOf("Discord webhook", "x")).toBe("discord");
+    expect(connectorKindOf("Telegram", "x")).toBe("telegram");
+    expect(connectorKindOf(undefined, "Summarise the request")).toBe("ai");
     expect(connectorKindOf("email", "x")).toBe("email");
     expect(connectorKindOf("REST API", "x")).toBe("http");
     expect(connectorKindOf("Google Sheets", "Add a row")).toBe("unsupported");

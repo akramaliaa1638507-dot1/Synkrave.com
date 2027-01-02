@@ -165,6 +165,9 @@ Every trigger refuses to run until its secret is set: \`WEBHOOK_SECRET\` for web
 | \`HTTP_ALLOWED_HOSTS\` | Hosts the request connector may call, comma separated, for example \`api.example.com\`. Empty means none. |
 | \`SLACK_WEBHOOK_URL\` | Your Slack incoming webhook address. |
 | \`DISCORD_WEBHOOK_URL\` | Your Discord webhook address. |
+| \`TELEGRAM_BOT_TOKEN\`, \`TELEGRAM_CHAT_ID\` | Your bot token (from BotFather) and the chat to write to. |
+| \`ALERT_CHANNEL\` | Told about a failed run: slack, discord, telegram or email (with \`ALERT_EMAIL_TO\`). |
+| \`ANTHROPIC_API_KEY\` | Your own key, for AI steps. Each AI step costs model credit. |
 | \`RESEND_API_KEY\`, \`RESEND_FROM\` | Your Resend key and the sender address. |
 
 ## Connectors in this version
@@ -204,6 +207,12 @@ const ENV_EXAMPLE = [
   "",
   "SLACK_WEBHOOK_URL=",
   "DISCORD_WEBHOOK_URL=",
+  "TELEGRAM_BOT_TOKEN=",
+  "TELEGRAM_CHAT_ID=",
+  "ANTHROPIC_API_KEY=",
+  "# Optional: slack, discord, telegram or email. Told when a live run fails.",
+  "ALERT_CHANNEL=",
+  "ALERT_EMAIL_TO=",
   "RESEND_API_KEY=",
   "RESEND_FROM=",
   "",

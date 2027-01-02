@@ -60,7 +60,12 @@ export function validateAutomationFiles(files: readonly GeneratedFile[], spec: S
       );
     }
     if (
-      (step.kind === "slack" || step.kind === "discord" || step.kind === "email" || step.kind === "http") &&
+      (step.kind === "slack" ||
+        step.kind === "discord" ||
+        step.kind === "telegram" ||
+        step.kind === "ai" ||
+        step.kind === "email" ||
+        step.kind === "http") &&
       !new RegExp(`connectors\\s*\\.\\s*${step.kind}\\b`).test(content)
     ) {
       problems.push(problem("connector_not_used", `"${step.id}" should use ctx.connectors.${step.kind}.`, "warning"));

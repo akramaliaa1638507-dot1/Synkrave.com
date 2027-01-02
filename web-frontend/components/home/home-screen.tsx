@@ -15,6 +15,8 @@ import { TemplateSheet } from "@/components/home/template-sheet";
 import { VerifyEmail } from "@/components/home/verify-email";
 import { Button } from "@/components/ui/button";
 import { useModeA, useStartBuild } from "@/hooks/use-build";
+import { BuildReviewSheet } from "@/components/home/build-review-sheet";
+import type { CapabilityReport } from "@/lib/api/build";
 import { useGeneration } from "@/hooks/use-generation";
 import { useGreeting } from "@/hooks/use-greeting";
 import { useKeyboardHeight } from "@/hooks/use-keyboard-height";
@@ -61,7 +63,8 @@ export function HomeScreen({ user }: { user: AuthUser }) {
   const generation = useGeneration();
   // Mode A testers only: the white button starts a real build instead of a blueprint. Everyone else is unchanged.
   const modeA = useModeA(user.id);
-  const startBuild = useStartBuild(user.id);
+  const [review, setReview] = useState<{ report: CapabilityReport; answer: (start: boolean) => void } | null>(null);
+  const startBuild = useStartBuild(user.id, (report) => new Promise<boolean>((answer) => setReview({ report, answer })));
   const router = useRouter();
   const models = useModels();
   const greeting = useGreeting(user.displayName);
@@ -232,7 +235,9 @@ export function HomeScreen({ user }: { user: AuthUser }) {
       startBuild.mutate(
         { prompt: prompt.trim() },
         {
-          onSuccess: ({ jobId }) => router.push(`/build/${encodeURIComponent(jobId)}`),
+          onSuccess: (started) => {
+            if (started !== null) router.push(`/build/${encodeURIComponent(started.jobId)}`);
+          },
           onError: (error) => setHint(describeApiError(error)),
         },
       );
@@ -463,6 +468,13 @@ export function HomeScreen({ user }: { user: AuthUser }) {
             }}
           />
 
+          <BuildReviewSheet
+            report={review?.report ?? null}
+            onAnswer={(start) => {
+              review?.answer(start);
+              setReview(null);
+            }}
+          />
           <TemplateSheet
             open={sheetOpen}
             onOpenChange={setSheetOpen}

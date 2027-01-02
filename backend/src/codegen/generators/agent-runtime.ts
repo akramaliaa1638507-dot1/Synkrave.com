@@ -48,7 +48,7 @@ import type { ChatTurn } from "@/lib/agent-types";
 
 const API_URL = "https://api.anthropic.com/v1/messages";
 const API_VERSION = "2023-06-01";
-const DEFAULT_MODEL = "claude-sonnet-5-5";
+const DEFAULT_MODEL = "claude-sonnet-5-6";
 
 export const LIMITS = {
   /** Messages accepted in one request. */
@@ -59,6 +59,7 @@ export const LIMITS = {
   maxToolRounds: 5,
   /** Tools run in one round. The rest get an error result. */
   maxToolsPerRound: 4,
+  maxTeamCalls: 3,
   /** Output tokens of one model call. */
   maxOutputTokens: 1024,
   /** Characters of one tool result that reach the model. */
@@ -169,6 +170,7 @@ export async function runAgent(history: ChatTurn[]): Promise<string> {
   const model = process.env.AGENT_MODEL?.trim() || DEFAULT_MODEL;
   const messages: ApiMessage[] = history.map((turn) => ({ role: turn.role, content: turn.content }));
 
+  let teamCalls = 0;
   for (let round = 0; round <= LIMITS.maxToolRounds; round += 1) {
     const data = await callModel(apiKey, model, messages);
     const { texts, uses } = readBlocks(data);
@@ -181,7 +183,9 @@ export async function runAgent(history: ChatTurn[]): Promise<string> {
     messages.push({ role: "assistant", content: [...texts, ...uses] });
     const results: ToolResult[] = [];
     for (const [index, use] of uses.entries()) {
-      if (index < LIMITS.maxToolsPerRound) {
+      if (use.name === "ask_teammate" && ++teamCalls > LIMITS.maxTeamCalls) {
+        results.push({ type: "tool_result", tool_use_id: use.id, content: "The team limit for this message is reached.", is_error: true });
+      } else if (index < LIMITS.maxToolsPerRound) {
         results.push(await runTool(use));
       } else {
         results.push({ type: "tool_result", tool_use_id: use.id, content: "Too many tool calls at once.", is_error: true });

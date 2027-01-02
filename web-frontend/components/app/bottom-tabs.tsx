@@ -1,6 +1,6 @@
 "use client";
 
-import { FolderOpen, Sparkles, User } from "lucide-react";
+import { FolderOpen, House, User } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MainMenu } from "@/components/app/main-menu";
@@ -8,7 +8,7 @@ import type { AuthUser } from "@/lib/api/types";
 import { cn } from "@/lib/utils";
 
 const TABS = [
-  { href: "/", label: "Create", Icon: Sparkles, isActive: (path: string) => path === "/" },
+  { href: "/", label: "Home", Icon: House, isActive: (path: string) => path === "/" },
   { href: "/projects", label: "Projects", Icon: FolderOpen, isActive: (path: string) => path.startsWith("/project") },
   { href: "/account", label: "Account", Icon: User, isActive: (path: string) => path.startsWith("/account") },
 ] as const;

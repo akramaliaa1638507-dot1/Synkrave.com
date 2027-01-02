@@ -45,13 +45,20 @@ export interface BuildSpecSummary {
   appName: string;
 }
 
+/** What the build will do, shown before any credits are reserved. */
+export interface CapabilityReport {
+  works: string[];
+  demoOnly: string[];
+  notSupported: string[];
+}
+
 /** The short spec the AI makes from the description. One paid AI call. */
-export async function createBuildSpec(prompt: string, model?: string): Promise<{ specId: string }> {
-  const data = await apiFetch<{ success: true; id: string }>("/api/build/spec", {
+export async function createBuildSpec(prompt: string, model?: string): Promise<{ specId: string; capabilities?: CapabilityReport }> {
+  const data = await apiFetch<{ success: true; id: string; capabilities?: CapabilityReport }>("/api/build/spec", {
     method: "POST",
     body: model === undefined ? { prompt } : { prompt, model },
   });
-  return { specId: data.id };
+  return { specId: data.id, capabilities: data.capabilities };
 }
 
 export async function fetchBuildSpec(specId: string, signal?: AbortSignal): Promise<BuildSpecSummary> {
