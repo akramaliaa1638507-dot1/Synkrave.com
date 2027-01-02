@@ -228,6 +228,8 @@ The Paddle transaction needs custom_data.user_id, or the webhook cannot match th
 
 ## Log
 
+- 2027-01-02 (phase 40): rejected AI requests now say so instead of "try again". Nothing run.
+
 - 2027-01-02 (phase 39): newer models reject a forced tool call, so Opus, Sonnet and Fable requests would fail with a 400 (from provider docs, not seen in a live call). New backend/src/lib/tool-call.ts. Builds now use the chosen model. Full test run, typecheck and real model call NOT done. Owner repeated the upload command rule.
 
 - 2027-01-01 (phase 38): owner asked for Passkeys in the Menu, not Account, and asked how Google accounts add one.
