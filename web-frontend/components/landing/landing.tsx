@@ -32,7 +32,7 @@ const PRIMARY_BUTTON =
 const OUTLINE_BUTTON =
   "inline-flex h-11 items-center justify-center gap-2 rounded-lg border px-5 text-sm font-medium transition-colors outline-none hover:bg-accent focus-visible:ring-2 focus-visible:ring-ring";
 const QUIET_LINK =
-  "inline-flex h-9 items-center rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
+  "h-9 items-center whitespace-nowrap rounded-md px-3 text-sm font-medium text-muted-foreground transition-colors outline-none hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring";
 
 const STEPS = [
   {
@@ -288,12 +288,12 @@ export function Landing() {
             <a href="#pricing" className={`${QUIET_LINK} hidden sm:inline-flex`}>
               Pricing
             </a>
-            <Link href="/signin" className={QUIET_LINK}>
+            <Link href="/signin" className={`${QUIET_LINK} inline-flex`}>
               Sign in
             </Link>
             <Link
               href="/signin"
-              className="inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
+              className="shrink-0 whitespace-nowrap inline-flex h-9 items-center rounded-lg bg-primary px-4 text-sm font-medium text-primary-foreground outline-none hover:bg-primary/90 focus-visible:ring-2 focus-visible:ring-ring"
             >
               Get started
             </Link>
@@ -311,8 +311,7 @@ export function Landing() {
               </h1>
               <p className="mt-4 max-w-xl text-base leading-relaxed text-muted-foreground sm:text-lg">
                 Tell Synkrave what you want in English, Urdu or Hindi. Get the screens, data tables and API routes for a website, web
-                platform, mobile app, automation or AI agent. Change it, then download it or push it to your own repository. Paid plans can
-                also build starter code (beta).
+                platform, mobile app, automation or AI agent. Change it, then download it or push it to your own repository. Paid plans can also build starter code (beta).
               </p>
               <div className="mt-6 flex flex-col gap-3 sm:flex-row">
                 <Link href="/signin" className={PRIMARY_BUTTON}>

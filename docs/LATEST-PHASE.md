@@ -1,15 +1,15 @@
-# LATEST PHASE: 47c, Fable removed (2027-01-02)
+# LATEST PHASE: 47d, screen fixes and Cancel plan (2027-01-02)
 
 ## Built
-Changed: config/models.ts, codegen/limits.ts, edit-limits.ts, two tests, web model-picker.tsx, pricing page, mobile useModelCatalog.ts, docs.
+Changed: backend/src/routes/billing.ts, web landing.tsx, account-screen.tsx, cancel-plan.tsx (new), lib/api/billing.ts, refunds page, mobile account.tsx and lib/api.ts, docs.
 
 ## Tested
 Syntax check only.
 
 ## NOT tested
-Typecheck with packages, unit and database tests, builds of both apps.
+Typecheck, tests, any screen on a device, a real Paddle cancel.
 
 ## Open problems
-See PROJECT-BRIEF.md, phase 47c.
+Very small phones may still scroll.
 
-Phase 47c complete. Only 48 (owner test) and 49 (go live) remain.
+Phase 47d complete. Only 48 (owner test) and 49 (go live) remain.

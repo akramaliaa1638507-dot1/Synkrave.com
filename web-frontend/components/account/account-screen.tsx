@@ -4,6 +4,7 @@ import { ArrowLeft, FileText, LifeBuoy, Lock, LogOut, MessageSquare, Settings, T
 import Link from "next/link";
 import { useState } from "react";
 import { AccountRow } from "@/components/account/account-row";
+import { CancelPlan } from "@/components/account/cancel-plan";
 import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { FeedbackForm } from "@/components/account/feedback-form";
 import { UserAvatar } from "@/components/app/user-avatar";
@@ -47,7 +48,7 @@ export function AccountScreen({ user }: { user: AuthUser }) {
   };
 
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex min-h-full flex-col gap-3">
       <div className="relative flex h-10 items-center justify-center">
         <Link
           href="/"
@@ -60,15 +61,15 @@ export function AccountScreen({ user }: { user: AuthUser }) {
       </div>
 
       <div className="flex items-center gap-3.5">
-        <UserAvatar user={user} className={cn("size-11 text-base", tierBadgeClass(user.tier).split(" ")[0])} />
+        <UserAvatar user={user} className={cn("size-14 text-lg", tierBadgeClass(user.tier).split(" ")[0])} />
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
-          <p className="truncate text-[19px] font-bold">{displayName}</p>
-          <p className="truncate text-sm text-muted-foreground">{user.email}</p>
+          <p className="truncate text-[21px] font-bold">{displayName}</p>
+          <p className="truncate text-[15px] text-muted-foreground">{user.email}</p>
           {user.role === "admin" && <p className="mt-0.5 text-[10px] font-bold tracking-[0.16em] text-brand">ADMIN</p>}
         </div>
       </div>
 
-      <section className="flex flex-col gap-1 rounded-2xl border bg-card px-4 py-3">
+      <section className="flex flex-col gap-1.5 rounded-2xl border bg-card px-4 py-4">
         <div className="flex items-center justify-between">
           <p className="text-[11px] font-semibold tracking-[0.18em] text-muted-foreground">CURRENT PLAN</p>
           <span
@@ -77,17 +78,20 @@ export function AccountScreen({ user }: { user: AuthUser }) {
             {user.plan.name}
           </span>
         </div>
-        <p className="text-xl font-bold">{priceOf(user.plan)}</p>
-        <p className="text-[13px] text-muted-foreground">{limitOf(user.plan)}</p>
-        <Button asChild variant={isFree ? "default" : "outline"} className={cn("mt-1 h-10", !isFree && "w-fit text-brand")}>
+        <p className="text-2xl font-bold">{priceOf(user.plan)}</p>
+        <p className="text-[15px] text-muted-foreground">{limitOf(user.plan)}</p>
+        <div className={cn("mt-2 flex items-center gap-2", isFree && "flex-col items-stretch")}>
+        <Button asChild variant={isFree ? "default" : "outline"} className={cn("h-11", !isFree && "w-fit text-brand")}>
           <Link href={APP_LINKS.plans}>
             {isFree ? <TrendingUp aria-hidden="true" className="size-4" /> : <Settings aria-hidden="true" className="size-4" />}
             {isFree ? "Upgrade" : "Manage plan"}
           </Link>
         </Button>
+        {!isFree && <CancelPlan />}
+        </div>
       </section>
 
-      <section className="flex flex-col rounded-2xl border bg-card p-2">
+      <section className="flex flex-1 flex-col rounded-2xl border bg-card p-2 [&>*]:flex-1 [&>*]:text-base">
         <AccountRow
           icon={<LifeBuoy aria-hidden="true" className="size-[17px]" />}
           label="Contact support"
@@ -117,17 +121,11 @@ export function AccountScreen({ user }: { user: AuthUser }) {
         <Button
           variant="outline"
           onClick={openDelete}
-          disabled={!isFree}
-          className="h-11 w-full border-destructive text-destructive hover:text-destructive"
+          className="h-12 w-full border-destructive text-destructive hover:text-destructive"
         >
           <Trash2 aria-hidden="true" className="size-4" />
           Delete account
         </Button>
-        {!isFree && (
-          <p className="text-[12.5px] leading-[17px] text-muted-foreground">
-            Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends.
-          </p>
-        )}
       </section>
 
       <Sheet open={logoutOpen} onOpenChange={setLogoutOpen} title="Log out">
@@ -150,7 +148,18 @@ export function AccountScreen({ user }: { user: AuthUser }) {
       </Sheet>
 
       <Sheet open={deleteOpen} onOpenChange={setDeleteOpen} title="Delete your account">
-        <DeleteAccountForm onCancel={() => setDeleteOpen(false)} />
+        {isFree ? (
+          <DeleteAccountForm onCancel={() => setDeleteOpen(false)} />
+        ) : (
+          <>
+            <p className="text-sm text-muted-foreground">
+              Your paid plan is still active. Cancel your subscription first, then you can delete your account once the plan ends.
+            </p>
+            <Button variant="outline" className="h-12 shrink-0" onClick={() => setDeleteOpen(false)}>
+              Close
+            </Button>
+          </>
+        )}
       </Sheet>
     </div>
   );

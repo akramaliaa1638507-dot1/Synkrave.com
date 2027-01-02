@@ -41,6 +41,10 @@ Owner decision 2027-01-02: Claude Fable 5.2 is removed from the product; add a b
 Read again: Paddle billing sync, credit reserve and settle, password reset. Not read: most of the rest.
 Open, low: a Paddle refund removes unused credits but does not cancel the subscription (do it by hand in Paddle). Forgot password answers slower for existing accounts.
 
+### Phase 47d [Done, CI pending]: owner's screen fixes
+Landing header on phones. Account screen fills the display, Cancel plan beside Manage plan (new GET /api/billing/subscription and POST /api/billing/cancel), delete warning only in the pop up. Web and mobile.
+Phase 48 must also try Cancel plan in the sandbox and look at both screens on a phone.
+
 ### Phase 48 [Pending]: first real test (owner, assistant guides one step at a time)
 First: CI of 44 to 47 green (send logs if red) and read the Dependency audit job. Then: Anthropic credit, separate test deployment with its own database, Paddle sandbox, low daily caps. Buy Starter, build all four types, fix, accept, undo, ZIP, npm run build, deploy, failed build refund, Paddle refund, cancel, pause drill, one Elite build on Fable. Record cost of each. Then fix what breaks and set caps from real numbers.
 

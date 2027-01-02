@@ -1,8 +1,9 @@
 import { Feather } from "@expo/vector-icons";
 import { router } from "expo-router";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   ActivityIndicator,
+  Alert,
   Linking,
   Modal,
   Pressable,
@@ -16,7 +17,7 @@ import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { BottomTabBar } from "@/components/BottomTabBar";
 import { useColors } from "@/hooks/useColors";
 import { BRAND, supportMailto } from "@/constants/brand";
-import { isApiError, userFacingMessage } from "@/lib/api";
+import { api, isApiError, userFacingMessage } from "@/lib/api";
 import { avatarUrlOf } from "@/lib/avatar";
 import { goBack } from "@/lib/goBack";
 import { limitOf, priceOf, tierToneFor } from "@/lib/planDisplay";
@@ -78,6 +79,41 @@ export default function AccountScreen() {
   const displayName = user.displayName?.trim() || user.email.split("@")[0] || user.email;
 
   const goToPlans = () => router.push("/plans");
+
+  const [canCancel, setCanCancel] = useState(false);
+  useEffect(() => {
+    if (isFreeTier) return;
+    let active = true;
+    // No answer means no button: cancelling by email still works.
+    api
+      .getSubscription()
+      .then((state) => {
+        if (active) setCanCancel(state.canCancel);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [isFreeTier]);
+
+  const askCancel = () => {
+    Alert.alert("Cancel your subscription?", "Your plan stays active until the end of the period you already paid for.", [
+      { text: "Keep my plan", style: "cancel" },
+      {
+        text: "Yes, cancel",
+        style: "destructive",
+        onPress: () => {
+          api
+            .cancelSubscription()
+            .then(() => {
+              setCanCancel(false);
+              toast.success("Subscription cancelled", "It will not renew.");
+            })
+            .catch((error) => toast.error("Couldn't cancel", userFacingMessage(error)));
+        },
+      },
+    ]);
+  };
 
   const handleLogoutAll = () => {
     if (!confirmAllLogout) {
@@ -169,6 +205,7 @@ export default function AccountScreen() {
           <Text style={[styles.planPrice, { color: colors.foreground }]}>{priceOf(user.plan)}</Text>
           <Text style={[styles.planLimit, { color: colors.mutedForeground }]}>{limitOf(user.plan)}</Text>
 
+          <View style={isFreeTier ? undefined : styles.planActions}>
           <Pressable
             accessibilityRole="button"
             onPress={goToPlans}
@@ -193,6 +230,16 @@ export default function AccountScreen() {
               {isFreeTier ? "Upgrade" : "Manage plan"}
             </Text>
           </Pressable>
+          {!isFreeTier && canCancel ? (
+            <Pressable
+              accessibilityRole="button"
+              onPress={askCancel}
+              style={({ pressed }) => [styles.planButton, { borderColor: colors.destructive, opacity: pressed ? 0.75 : 1 }]}
+            >
+              <Text style={[styles.planButtonText, { color: colors.destructive }]}>Cancel plan</Text>
+            </Pressable>
+          ) : null}
+          </View>
         </View>
 
         {/* Routine actions. */}
@@ -233,9 +280,6 @@ export default function AccountScreen() {
             <Feather name="trash-2" size={16} color={colors.destructive} />
             <Text style={[styles.deleteButtonText, { color: colors.destructive }]}>Delete account</Text>
           </Pressable>
-          <Text style={[styles.dangerNote, { color: colors.mutedForeground }]}>
-            This permanently removes your account and all of its data. This cannot be undone.
-          </Text>
         </View>
 
         <FeedbackModal visible={feedbackOpen} onClose={() => setFeedbackOpen(false)} />
@@ -356,7 +400,7 @@ function MenuRow({
 }
 
 const styles = StyleSheet.create({
-  container: { paddingHorizontal: 20, paddingBottom: 48, gap: 20 },
+  container: { flexGrow: 1, justifyContent: "space-between", paddingHorizontal: 20, paddingBottom: 12, gap: 12 },
   headerRow: { flexDirection: "row", alignItems: "center", justifyContent: "space-between" },
   title: { fontSize: 17, fontWeight: "600" },
 
@@ -409,7 +453,7 @@ const styles = StyleSheet.create({
   menuLabel: { fontFamily: "Inter_500Medium", fontSize: 14.5 },
   menuSublabel: { fontFamily: "Inter_400Regular", fontSize: 12, marginTop: 1 },
 
-  dangerZone: { gap: 10, marginTop: 8 },
+  dangerZone: { gap: 8 },
   deleteButton: {
     alignItems: "center",
     alignSelf: "flex-start",
@@ -421,6 +465,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
   },
   deleteButtonText: { fontFamily: "Inter_600SemiBold", fontSize: 14 },
+  planActions: { flexDirection: "row", gap: 8 },
   dangerNote: { fontFamily: "Inter_400Regular", fontSize: 12.5, lineHeight: 17, maxWidth: 340 },
 
   modalOverlay: {

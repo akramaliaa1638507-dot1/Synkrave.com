@@ -784,6 +784,14 @@ export interface PasskeyInfo {
 }
 
 export const api = {
+  getSubscription(): Promise<{ canCancel: boolean; endsAt: string | null }> {
+    return request({ method: "GET", path: "/api/billing/subscription" });
+  },
+
+  async cancelSubscription(): Promise<void> {
+    await request({ method: "POST", path: "/api/billing/cancel", body: {} });
+  },
+
   async loginWithPasskey(): Promise<AuthSession> {
     const start = await request<{ challengeId: string; options: unknown }>({ method: "POST", path: "/api/auth/passkey/login/options" });
     const response = await getPasskey(start.options);

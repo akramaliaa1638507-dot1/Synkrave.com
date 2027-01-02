@@ -3,13 +3,7 @@ import { z } from "zod/v4";
 import { canAfford, ceilingFor, pricingFor, reserveCredits, settleFixCharge } from "../codegen/charge-store";
 import { isChargingEnabled } from "../codegen/charging-flag";
 import { callEdit } from "../codegen/edit-call";
-import {
-  editCostCapMicroUsd,
-  highestEditCostCapMicroUsd,
-  editMaxTokens,
-  maxEditsPerJob,
-  MAX_INSTRUCTION_CHARS,
-} from "../codegen/edit-limits";
+import { editCostCapMicroUsd, highestEditCostCapMicroUsd, editMaxTokens, maxEditsPerJob, MAX_INSTRUCTION_CHARS } from "../codegen/edit-limits";
 import { editOpsSchema, type FileChange } from "../codegen/edit-ops";
 import { proposeEdit } from "../codegen/edit-propose";
 import {

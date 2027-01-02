@@ -1,7 +1,9 @@
 import { MODELS, modelAllowedFor } from "../config/models";
+import { and, eq, inArray } from "drizzle-orm";
 import { Router } from "express";
 import { z } from "zod/v4";
 import { getEnv } from "../config/env";
+import { db, subscriptions } from "../db";
 import { PLANS, TIER_ORDER, getPlanVariants, toPublicPlan } from "../config/plans";
 import { HttpError, asyncHandler, parseBody } from "../lib/http";
 import { getAuth, requireAuth } from "../middleware/auth";
@@ -102,6 +104,59 @@ router.post(
   asyncHandler(async (req, res) => {
     const { user } = getAuth(req);
     await confirmUpgrade(user.id, parseBody(changeSchema, req.body).tier);
+    res.json({ success: true });
+  }),
+);
+
+/** The person's own Paddle subscriptions that are still running. */
+async function liveSubscriptions(userId: string) {
+  return db
+    .select()
+    .from(subscriptions)
+    .where(
+      and(
+        eq(subscriptions.userId, userId),
+        eq(subscriptions.provider, "paddle"),
+        inArray(subscriptions.status, ["active", "on_trial", "past_due"]),
+      ),
+    );
+}
+
+router.get(
+  "/billing/subscription",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    const rows = await liveSubscriptions(user.id);
+    const ending = rows.find((row: (typeof rows)[number]) => row.cancelled);
+    res.setHeader("Cache-Control", "private, no-store");
+    res.json({ canCancel: rows.some((row: (typeof rows)[number]) => !row.cancelled), endsAt: ending?.endsAt ?? null });
+  }),
+);
+
+/** Stops the next renewal. Paid access stays until the period ends; the webhook confirms the change. */
+router.post(
+  "/billing/cancel",
+  requireAuth,
+  asyncHandler(async (req, res) => {
+    const { user } = getAuth(req);
+    const open = (await liveSubscriptions(user.id)).filter((row: { cancelled: boolean }) => !row.cancelled);
+    if (open.length === 0) {
+      throw new HttpError(409, "nothing_to_cancel", "There is no active subscription to cancel.");
+    }
+    for (const row of open) {
+      const result = await paddleRequest("POST", `/subscriptions/${encodeURIComponent(row.providerSubscriptionId)}/cancel`, {
+        effective_from: "next_billing_period",
+      });
+      if (!result.ok) {
+        throw new HttpError(502, "cancel_unavailable", "Couldn't cancel right now. Try again, or email hello@synkrave.com.");
+      }
+      const effective: unknown = result.data?.scheduled_change?.effective_at;
+      await db
+        .update(subscriptions)
+        .set({ cancelled: true, renewsAt: null, ...(typeof effective === "string" ? { endsAt: new Date(effective) } : {}) })
+        .where(eq(subscriptions.id, row.id));
+    }
     res.json({ success: true });
   }),
 );
